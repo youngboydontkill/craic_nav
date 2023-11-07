@@ -2,91 +2,113 @@
 
 
 
-## Getting started
+## 基础信息
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+* 用户名：kuavo
+* 密码：kuavo_123456
+* Ubuntu 版本：22.04
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git
-git branch -M master
-git push -uf origin master
+```bash
+kuavo@kuavo-NUC12WSKi7:~$ lsb_release -a
+No LSB modules are available.
+Distributor ID:	Ubuntu
+Description:	Ubuntu 22.04.3 LTS
+Release:	22.04
+Codename:	jammy
 ```
 
-## Integrate with your tools
+* 系统内核版本：5.15.0-88-generic
 
-- [ ] [Set up project integrations](https://www.lejuhub.com/ros-application-team/kuavo_ros_application/-/settings/integrations)
+```bash
+kuavo@kuavo-NUC12WSKi7:~$ uname -r
+5.15.0-88-generic
+```
 
-## Collaborate with your team
+## 环境配置
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+* 原始镜像如果不包含 ssh 服务的话则无法远程登录，需要安装 ssh 服务
 
-## Test and Deploy
+可以使用下面的命令查看 ssh 服务是否已经安装
 
-Use the built-in continuous integration in GitLab.
+```bash
+dpkg -l | grep openssh-server
+```
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+如果系统已经安装了 ssh 服务，将会显示与 openssh-server 相关的信息。
 
-***
+```bash
+kuavo@kuavo-NUC12WSKi7:~$ dpkg -l | grep openssh-server
+ii  openssh-server                             1:8.2p1-4ubuntu0.9                  amd64        secure shell (SSH) server, for secure access from remote machines
+```
 
-# Editing this README
+如果没有显示任何输出或者输出中没有 openssh-server 相关的信息，则表示 SSH 服务尚未安装，可以通过下面的命令进行安装
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```bash
+sudo apt update
+sudo apt install openssh-server
+```
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+安装成功后可以通过 ssh 命令远程登录到系统中
 
-## Name
-Choose a self-explaining name for your project.
+* 从 Ubuntu 18.04 开始，net-tools（包含 ifconfig、netstat 等命令）不再是默认安装的软件包，而是被 iproute2 取代
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+如果想要使用 ifconfig 等命令需要执行下列命令进行安装
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```bash
+sudo apt install net-tools
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+使用 iproute2 中的 ip 命令查询当前的 ip 地址等信息
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```bash
+ip addr show
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## 开发环境配置
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+* C++ 版本：11.4.0
+* Python 版本：3.10.12
+* ROS2 版本：Humble Hawksbill，官方文档链接：https://docs.ros.org/en/humble/
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+安装步骤参考链接：https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debians.html
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+每次运行前需要执行 source 指令设置环境，执行下列指令将 source 指令添加到 bash 配置文件中，方便后续使用
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+```bash
+echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+安装完成后启动两个终端进行测试，在第一个终端启动 C++ talker
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```bash
+kuavo@kuavo-NUC12WSKi7:~$ ros2 run demo_nodes_cpp talker
+[INFO] [1699249788.302062448] [talker]: Publishing: 'Hello World: 1'
+[INFO] [1699249789.302019353] [talker]: Publishing: 'Hello World: 2'
+[INFO] [1699249790.302039400] [talker]: Publishing: 'Hello World: 3'
+[INFO] [1699249791.302076056] [talker]: Publishing: 'Hello World: 4'
+[INFO] [1699249792.302078688] [talker]: Publishing: 'Hello World: 5'
+[INFO] [1699249793.302099463] [talker]: Publishing: 'Hello World: 6'
+[INFO] [1699249794.302084377] [talker]: Publishing: 'Hello World: 7'
+[INFO] [1699249795.302111023] [talker]: Publishing: 'Hello World: 8'
+[INFO] [1699249796.302129680] [talker]: Publishing: 'Hello World: 9'
+```
 
-## License
-For open source projects, say how it is licensed.
+在另一个终端启动 Python listener
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```bash
+kuavo@kuavo-NUC12WSKi7:~$ ros2 run demo_nodes_py listener
+[INFO] [1699249818.312333211] [listener]: I heard: [Hello World: 31]
+[INFO] [1699249819.305027003] [listener]: I heard: [Hello World: 32]
+[INFO] [1699249820.304173906] [listener]: I heard: [Hello World: 33]
+[INFO] [1699249821.304101842] [listener]: I heard: [Hello World: 34]
+[INFO] [1699249822.304557827] [listener]: I heard: [Hello World: 35]
+[INFO] [1699249823.304052685] [listener]: I heard: [Hello World: 36]
+[INFO] [1699249824.304549274] [listener]: I heard: [Hello World: 37]
+```
+
+安装 rqt（在 ROS 2 中，rqt 是一个图形化工具框架，用于可视化和调试 ROS 2 系统。它提供了一系列的插件和界面，使用户能够以图形化的方式监视和控制 ROS 2 的各个方面）
+
+```bash
+sudo apt update
+sudo apt install ~nros-humble-rqt*
+```
