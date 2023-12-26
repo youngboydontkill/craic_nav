@@ -5,7 +5,7 @@
 ## 基础信息
 
 * 用户名：kuavo
-* 密码：kuavo_123456
+* 密码：leju_kuavo
 * Ubuntu 版本：22.04
 
 ```bash
@@ -17,11 +17,11 @@ Release:	22.04
 Codename:	jammy
 ```
 
-* 系统内核版本：5.15.0-88-generic
+* 系统内核版本：6.2.0-26-generic
 
 ```bash
 kuavo@kuavo-NUC12WSKi7:~$ uname -r
-5.15.0-88-generic
+6.2.0-26-generic
 ```
 
 ## 环境配置
@@ -38,7 +38,7 @@ dpkg -l | grep openssh-server
 
 ```bash
 kuavo@kuavo-NUC12WSKi7:~$ dpkg -l | grep openssh-server
-ii  openssh-server                             1:8.2p1-4ubuntu0.9                  amd64        secure shell (SSH) server, for secure access from remote machines
+ii  openssh-server                             1:8.9p1-3ubuntu0.5                  amd64        secure shell (SSH) server, for secure access from remote machines
 ```
 
 如果没有显示任何输出或者输出中没有 openssh-server 相关的信息，则表示 SSH 服务尚未安装，可以通过下面的命令进行安装
@@ -64,8 +64,8 @@ sudo apt install net-tools
 ip addr show
 ```
 
-## 开发环境配置
-
+## 开发环境配置  
+### 安装ros2  
 * C++ 版本：11.4.0
 * Python 版本：3.10.12
 * ROS2 版本：Humble Hawksbill，官方文档链接：https://docs.ros.org/en/humble/
@@ -106,9 +106,40 @@ kuavo@kuavo-NUC12WSKi7:~$ ros2 run demo_nodes_py listener
 [INFO] [1699249824.304549274] [listener]: I heard: [Hello World: 37]
 ```
 
-安装 rqt（在 ROS 2 中，rqt 是一个图形化工具框架，用于可视化和调试 ROS 2 系统。它提供了一系列的插件和界面，使用户能够以图形化的方式监视和控制 ROS 2 的各个方面）
+### 安装 rqt（在 ROS 2 中，rqt 是一个图形化工具框架，用于可视化和调试 ROS 2 系统。它提供了一系列的插件和界面，使用户能够以图形化的方式监视和控制 ROS 2 的各个方面）  
 
 ```bash
 sudo apt update
 sudo apt install ~nros-humble-rqt*
+```
+
+### 安装 colcon 工具（ROS 2中用于构建和管理软件包的工具）  
+
+```bash
+sudo apt install python3-colcon-common-extensions
+```
+
+### 安装librealsense SDK  
+1.添加公钥：  
+```bash
+sudo mkdir -p /etc/apt/keyrings
+curl -sSf https://librealsense.intel.com/Debian/librealsense.pgp | sudo tee /etc/apt/keyrings/librealsense.pgp > /dev/null
+```
+
+2.安装HTTPS支持：
+```bash
+sudo apt-get install apt-transport-https
+```
+
+3.将服务器添加到存储库列表
+```bash
+echo "deb [signed-by=/etc/apt/keyrings/librealsense.pgp] https://librealsense.intel.com/Debian/apt-repo `lsb_release -cs` main" | \
+sudo tee /etc/apt/sources.list.d/librealsense.list
+sudo apt-get update
+```
+
+4.安装库文件
+```bash
+sudo apt-get install ros-noetic-realsense2-camera
+sudo apt-get install librealsense2-utils
 ```
