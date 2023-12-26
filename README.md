@@ -64,8 +64,8 @@ sudo apt install net-tools
 ip addr show
 ```
 
-## 开发环境配置
-
+## 开发环境配置  
+### 安装ros2  
 * C++ 版本：11.4.0
 * Python 版本：3.10.12
 * ROS2 版本：Humble Hawksbill，官方文档链接：https://docs.ros.org/en/humble/
@@ -106,20 +106,20 @@ kuavo@kuavo-NUC12WSKi7:~$ ros2 run demo_nodes_py listener
 [INFO] [1699249824.304549274] [listener]: I heard: [Hello World: 37]
 ```
 
-安装 rqt（在 ROS 2 中，rqt 是一个图形化工具框架，用于可视化和调试 ROS 2 系统。它提供了一系列的插件和界面，使用户能够以图形化的方式监视和控制 ROS 2 的各个方面）
+### 安装 rqt（在 ROS 2 中，rqt 是一个图形化工具框架，用于可视化和调试 ROS 2 系统。它提供了一系列的插件和界面，使用户能够以图形化的方式监视和控制 ROS 2 的各个方面）  
 
 ```bash
 sudo apt update
 sudo apt install ~nros-humble-rqt*
 ```
 
-安装 colcon 工具（ROS 2中用于构建和管理软件包的工具）
+### 安装 colcon 工具（ROS 2中用于构建和管理软件包的工具）  
 
 ```bash
 sudo apt install python3-colcon-common-extensions
 ```
 
-安装librealsense SDK
+### 安装librealsense SDK  
 1.添加公钥：  
 ```bash
 sudo mkdir -p /etc/apt/keyrings
