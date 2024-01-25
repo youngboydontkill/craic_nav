@@ -24,6 +24,28 @@ kuavo@kuavo-NUC12WSKi7:~$ uname -r
 6.2.0-26-generic
 ```
 
+## ArTag识别 ROS1 快速构建 
+### （1） Quickstart
+Starting with a working ROS installation 快速开始构建自己的Tag识别
+
+```bash
+git clone https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git   # Clone Apriltag library
+cd ~/kuavo_ros_application
+git checkout ros1_main     # 切换为ros1_main分支
+rosdep install --from-paths src --ignore-src -r -y  # Install any missing packages
+catkin_make_isolated       # Build all packages in the workspace (catkin_make_isolated will work also)
+```
+### （2）Launch启动
+project launch list 
+```bash
+cd ~/kuavo_ros_application
+source ~/ros_catkin_ws/install_isolated/local_setup.bash  # 引入目录 也可输入镜像内置好的sros1
+source devel_isolated/setup.bash 
+
+roslaunch kuavo_robot_ros ar_track.launch  # 启动上位机Apriltag识别功能
+```
+
+
 ## 环境配置
 
 * 原始镜像如果不包含 ssh 服务的话则无法远程登录，需要安装 ssh 服务
