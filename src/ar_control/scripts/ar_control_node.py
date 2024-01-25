@@ -48,7 +48,7 @@ class ARControlNode(object):
         transform_stamped = TransformStamped()
         transform_stamped.header.stamp = rospy.Time.now()
         transform_stamped.header.frame_id = 'base_link'
-        transform_stamped.child_frame_id = 'tag_' + str(tag_id)
+        transform_stamped.child_frame_id = 'tag_origin_' + str(tag_id)
         transform_stamped.transform.translation.x = pose.position.x
         transform_stamped.transform.translation.y = pose.position.y
         transform_stamped.transform.translation.z = pose.position.z
