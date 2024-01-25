@@ -31,6 +31,7 @@ Starting with a working ROS installation 快速开始构建自己的Tag识别
 ```bash
 mkdir -p ~/catkin_ws/src                # Make a new workspace 
 cd ~/catkin_ws/src                      # Navigate to the source space
+git clone https://github.com/AprilRobotics/apriltag.git                            # clone apriltag源码仓库
 git clone https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git   # Clone Apriltag library
 git checkout ros1_main  # Clone Apriltag ROS wrapper
 cd ~/catkin_ws          # Navigate to the workspace
