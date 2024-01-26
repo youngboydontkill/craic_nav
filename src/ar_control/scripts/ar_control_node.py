@@ -30,10 +30,11 @@ class ARControlNode(object):
             transform = self.tf_buffer.lookup_transform('base_link', detection.pose.header.frame_id, detection.pose.header.stamp)
 
             # 注意这里需要使用 detection.pose.pose.pose 来获取实际的 Pose 对象
-            transformed_pose = tf2_geometry_msgs.do_transform_pose(detection.pose.pose.pose, transform)
+            # transformed_pose = tf2_geometry_msgs.do_transform_pose(detection.pose.pose.pose, transform)
+            transformed_pose = tf2_geometry_msgs.do_transform_pose(detection.pose.pose, transform)
 
             # 更新 detection.pose.pose.pose 为变换后的 Pose
-            detection.pose.pose.pose = transformed_pose
+            detection.pose.pose = transformed_pose
 
             # 发布
             new_msg.detections.append(detection)
@@ -49,10 +50,10 @@ class ARControlNode(object):
         transform_stamped.header.stamp = rospy.Time.now()
         transform_stamped.header.frame_id = 'base_link'
         transform_stamped.child_frame_id = 'tag_origin_' + str(tag_id)
-        transform_stamped.transform.translation.x = pose.position.x
-        transform_stamped.transform.translation.y = pose.position.y
-        transform_stamped.transform.translation.z = pose.position.z
-        transform_stamped.transform.rotation = pose.orientation
+        transform_stamped.transform.translation.x = pose.pose.position.x
+        transform_stamped.transform.translation.y = pose.pose.position.y
+        transform_stamped.transform.translation.z = pose.pose.position.z
+        transform_stamped.transform.rotation = pose.pose.orientation
 
         self.tf_broadcaster.sendTransform(transform_stamped)
 
