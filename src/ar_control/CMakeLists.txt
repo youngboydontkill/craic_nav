@@ -19,6 +19,7 @@ find_package(catkin REQUIRED COMPONENTS
   tf2_geometry_msgs
   geometry_msgs
   apriltag_ros
+  robot_state_publisher
 )
 
 ## System dependencies are found with CMake's conventions
