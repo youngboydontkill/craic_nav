@@ -42,7 +42,8 @@ cd ~/kuavo_ros_application
 source ~/ros_catkin_ws/install_isolated/local_setup.bash  # 引入目录 也可输入镜像内置好的sros1
 source devel_isolated/setup.bash 
 
-roslaunch kuavo_robot_ros ar_track.launch  # 启动上位机Apriltag识别功能
+roslaunch kuavo_robot_ros sensor_robot_enable.launch # 传感器使能
+roslaunch ar_control apriltag_tf_robot.launch # tag转换至base_link
 ```
 
 
