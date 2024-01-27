@@ -12,6 +12,8 @@
   <!-- 发布RealSense光学框架对于相机框架的静态坐标转换关系 -->
   <node pkg="tf2_ros" type="static_transform_publisher" name="camera_to_optical_frame" args="0 0 0 -1.5707 0 -1.5707 real_camera_link camera_color_optical_frame" />
 
+  <node pkg="tf2_ros" type="static_transform_publisher" name="camera_to_real_frame" args="0 0 0 0 0 0 real_camera_link camera_link" />
+  
   <!-- 启动 ARControlNode -->
   <node pkg="ar_control" type="ar_control_node.py" name="ar_control_node" output="screen" respawn="true" respawn_delay="5" />
 </launch>
