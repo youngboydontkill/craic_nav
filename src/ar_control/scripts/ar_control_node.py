@@ -30,13 +30,14 @@ class ARControlNode(object):
             transform = self.tf_buffer.lookup_transform('base_link', detection.pose.header.frame_id, detection.pose.header.stamp)
 
             # 注意这里需要使用 detection.pose.pose.pose 来获取实际的 Pose 对象
-            # transformed_pose = tf2_geometry_msgs.do_transform_pose(detection.pose.pose.pose, transform)
             transformed_pose = tf2_geometry_msgs.do_transform_pose(detection.pose.pose, transform)
+        
+            # 转换后的目标进行赋值
+            detection.pose.pose.pose.position = transformed_pose.pose.position  # position赋值
+            detection.pose.pose.pose.orientation = transformed_pose.pose.orientation  # orientation 赋值
+            detection.pose.header.frame_id = 'base_link' # 重新该标签是基于base_link的坐标
 
-            # 更新 detection.pose.pose.pose 为变换后的 Pose
-            detection.pose.pose = transformed_pose
-
-            # 发布
+            # 添加至队尾
             new_msg.detections.append(detection)
 
             # Broadcast transform to tf
