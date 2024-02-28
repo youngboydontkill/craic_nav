@@ -68,6 +68,7 @@ add_service_files(
   srvchangeCtlMode.srv
   changeArmCtrlMode.srv
   changeAMBACCtrlMode.srv
+  playmusic.srv
 )
 
 ## Generate actions in the 'action' folder
