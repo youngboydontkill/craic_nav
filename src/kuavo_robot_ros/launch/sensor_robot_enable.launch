@@ -25,4 +25,7 @@
   
     <!-- 启动 ARControlNode -->
     <node pkg="ar_control" type="ar_control_node.py" name="ar_control_node" output="screen" respawn="true" respawn_delay="5" />
+  
+    <!-- 启动 播放音乐服务 -->
+    <node pkg="kuavo_robot_ros" type="loundspeaker.py" name="play_music_node" output="screen" respawn="true" respawn_delay="5"/>
 </launch>
