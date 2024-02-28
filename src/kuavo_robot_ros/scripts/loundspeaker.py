@@ -4,7 +4,7 @@ from kuavo_robot_ros.srv import playmusic, playmusicResponse, playmusicRequest
 import os
 import subprocess  # 引入 subprocess 模块
 
-audio_path = os.environ['HOME'] + '/kuavo_ros_application/Music/'
+audio_path = os.environ['HOME'] + '/kuavo_ros_application/Music/hair_awe'
 
 print(audio_path)
 
