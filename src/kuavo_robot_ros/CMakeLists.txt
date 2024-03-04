@@ -72,6 +72,7 @@ add_service_files(
   actionBowing.srv
   actionFlower.srv
   actionHello.srv
+  srvChangeJoller.srv
 )
 
 ## Generate actions in the 'action' folder
