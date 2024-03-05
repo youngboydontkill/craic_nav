@@ -19,6 +19,8 @@ from kuavo_robot_ros.srv import srvClearPositionCMD, srvClearPositionCMDRequest,
 from kuavo_robot_ros.srv import changeAMBACCtrlMode, changeAMBACCtrlModeRequest, changeAMBACCtrlModeResponse
 from kuavo_robot_ros.srv import srvClearPositionCMD, srvClearPositionCMDRequest, srvClearPositionCMDResponse
 
+from kuavo_robot_ros.srv import srvChangeJoller, srvChangeJollerRequest, srvChangeJollerResponse
+
 from kuavo_robot_ros.msg import walkCommand       
 from sensor_msgs.msg import JointState
 
@@ -62,6 +64,7 @@ class kuavo:
         self._robot_AMBAC_ctrl_mode_client = rospy.ServiceProxy("/change_AMBAC_ctrl_mode", changeAMBACCtrlMode)
         self._robot_clear_position_client = rospy.ServiceProxy("/clear_position_cmd", srvClearPositionCMD)
         self._robot_music_play_client = rospy.ServiceProxy("/play_music", playmusic)
+        self._robot_change_joller_client = rospy.ServiceProxy("/change_joller_position", srvChangeJoller)
 
         # moveit client
         self._robot_moveit_action_Bowing = rospy.ServiceProxy("/kuavo_bowing_srv", actionBowing)
@@ -188,6 +191,22 @@ class kuavo:
             rospy.logerr(f"actionBowing_call Service call failed: {e}")
             return 0   
     
+    def srv_ChangeJoller_call(self, _left_pos:int, _right_pos:int)->bool:
+        try:
+            # 客户端发送request
+            request = srvChangeJollerRequest()
+            request.l_pos = _left_pos
+            request.r_pos = _right_pos
+
+            # 客户端接收
+            response = self._robot_change_joller_client(request)
+            
+            return response.result
+        
+        except rospy.ServiceException as e:
+            rospy.logerr(f"srv_ChangeJoller_call Service call failed: {e}")
+            return 0   
+        
     """ 功能函数 """
     def get_QVTau(self):
         """ 获取全身关节的位置、速度、力矩，前四个为躯干 """
@@ -248,7 +267,16 @@ class kuavo:
         result = self.srv_srvChangePhases(p_master_id, p_state_req, p_sub_state)
         rospy.loginfo(f"Service call /setPhase call: {result}")
         return result
-
+    
+    def set_robot_joller_position(self, l_position:int, r_position:int)->bool:
+        """ 设置末端机械爪的 左右位置
+        :param l_position: int32, 左边机械爪的位置 
+        :param r_position: int32, 右边机械爪的位置    
+        """
+        result = self.srv_ChangeJoller_call(l_position, r_position)
+        rospy.loginfo(f"Service call /change_joller_position call: {result}")
+        return result
+    
     def set_robot_arm_ctl_mode(self, p_control_mode:bool)->bool:
         """ 切换手臂规划模式 
         :param control_mode: bool, 控制模式
