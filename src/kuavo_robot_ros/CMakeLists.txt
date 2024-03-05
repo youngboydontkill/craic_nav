@@ -69,6 +69,10 @@ add_service_files(
   changeArmCtrlMode.srv
   changeAMBACCtrlMode.srv
   playmusic.srv
+  actionBowing.srv
+  actionFlower.srv
+  actionHello.srv
+  srvChangeJoller.srv
 )
 
 ## Generate actions in the 'action' folder
