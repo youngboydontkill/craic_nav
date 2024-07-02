@@ -1,7 +1,5 @@
 # kuavo_ros_application
-
-
-
+![Kuavo图片](./docs/imgs/banner-kuavo.jpg)
 ## 基础信息
 
 * 用户名：kuavo
