@@ -2,8 +2,9 @@
 import rospy
 import time
 
-# vision
+# music
 from dynamic_biped.srv import playmusic, playmusicRequest, playmusicResponse
+from dynamic_biped.srv import recordmusic, recordmusicRequest, recordmusicResponse
 
 # robot control
 from dynamic_biped.srv import changeArmCtrlMode, changeArmCtrlModeRequest, changeArmCtrlModeResponse
@@ -63,9 +64,12 @@ class kuavo:
         self._robot_ctrl_mode_client = rospy.ServiceProxy("/change_ctl_mode", srvchangeCtlMode)
         self._robot_AMBAC_ctrl_mode_client = rospy.ServiceProxy("/change_AMBAC_ctrl_mode", changeAMBACCtrlMode)
         self._robot_clear_position_client = rospy.ServiceProxy("/clear_position_cmd", srvClearPositionCMD)
-        self._robot_music_play_client = rospy.ServiceProxy("/play_music", playmusic)
         self._robot_change_joller_client = rospy.ServiceProxy("/change_joller_position", srvChangeJoller)
         self._robot_control_hand_client = rospy.ServiceProxy("/control_end_hand", controlEndHand)
+
+        # music client
+        self._robot_music_play_client = rospy.ServiceProxy("/play_music", playmusic)
+        self._robot_record_music_client = rospy.ServiceProxy("/record_music", recordmusic)
 
     """ ROS函数 """
     def get_walk_speed_callback(self, msg):
@@ -186,7 +190,23 @@ class kuavo:
         except rospy.ServiceException as e:
             rospy.logerr(f"playmusic_call Service call failed: {e}")
             return 0          
-    
+
+    def srv_recordmusic_call(self, music_file:str, time_out:int)->bool:
+        try:
+            # 客户端发送request
+            request = recordmusicRequest()
+            request.music_number = music_file
+            request.time_out = time_out
+
+            # 客户端接收
+            response = self._robot_record_music_client(request)
+            
+            return response.success_flag
+        
+        except rospy.ServiceException as e:
+            rospy.logerr(f"Record_music_call Service call failed: {e}")
+            return 0     
+        
     def srv_ChangeJoller_call(self, _left_pos:int, _right_pos:int)->bool:
         try:
             # 客户端发送request
@@ -354,5 +374,26 @@ class kuavo:
             print(f"An error occurred: {e}")
             
             rospy.loginfo("Service /play_music call: fail!...please check again!")
+            
+            return False
+
+    def set_robot_record_music(self, music_file_name:str, timeout:int)->bool:
+        """机器人录制音频文件
+        :param music_file_name, 音乐文件名字 str
+        :param timeout, 超时时间 int
+        :return: bool, 服务调用结果 
+        """
+        try:
+            result = self.srv_recordmusic_call(music_file_name, timeout)
+            
+            rospy.loginfo(f"Service call /record_music call: {result}")
+            
+            return result
+        
+        except Exception as e:
+            
+            print(f"An error occurred: {e}")
+            
+            rospy.loginfo("Service /record_music call: fail!...please check again!")
             
             return False

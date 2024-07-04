@@ -73,6 +73,7 @@ add_service_files(
   srvChangeJoller.srv
   controlEndHand.srv
   playmusic.srv
+  recordmusic.srv
 )
 
 ## Generate actions in the 'action' folder
