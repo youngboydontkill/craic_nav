@@ -47,4 +47,7 @@
 
     <!-- 启动 播放音乐服务 -->
     <node pkg="kuavo_audio_player" type="loundspeaker.py" name="play_music_node" output="screen" respawn="true" respawn_delay="5"/>
+
+    <!-- 启动 录制音频服务 -->
+    <node pkg="kuavo_audio_recorder" type="musicRecord.py" name="record_music_node" output="screen" respawn="true" respawn_delay="5"/>
 </launch>

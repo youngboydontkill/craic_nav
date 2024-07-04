@@ -12,4 +12,4 @@ python3 playmusic.py say_hello_sir   # 机器人播放 你好先生
 python3 playmusic.py say_goodbye     # 机器人播放 再见
 ```
 
-
+## 机器人录制语音

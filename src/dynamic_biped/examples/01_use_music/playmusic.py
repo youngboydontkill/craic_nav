@@ -14,6 +14,6 @@ if __name__ == "__main__":
 
     kuavo_robot = kuavo("kuavo_robot_3.5_awe")
 
-    result = kuavo_robot.set_robot_play_music(music_filename, 0)
+    result = kuavo_robot.set_robot_play_music(music_filename, 100) # 默认以100音量进行播放
 
     print(result)
