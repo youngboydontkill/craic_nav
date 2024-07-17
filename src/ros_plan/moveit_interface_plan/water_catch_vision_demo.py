@@ -66,7 +66,6 @@ MAX_TRAJECTORY_COUNT = 3
 # 初始化机器人
 robot_instance = kuavo("4_1_kuavo")
 # Y轴偏移量
-# Y_TO_MOVEIT_OFFSET = -0.01
 Y_TO_MOVEIT_OFFSET = 0
 
 # 定义灵巧手抓取函数
@@ -148,6 +147,10 @@ def detection_callback(msg):
     
     # 提取目标检测信息（假设只处理第一个检测结果）
     detection = msg.detections[0]
+    if detection.results[0].id == 39:
+        rospy.loginfo("Detected valid object with ID 39")
+    else:
+        return 
     x = detection.results[0].pose.pose.position.x
     y = detection.results[0].pose.pose.position.y
     z = detection.results[0].pose.pose.position.z  
@@ -156,7 +159,6 @@ def detection_callback(msg):
     target_pose_stamped.header.frame_id = "torso"
     target_pose_stamped.pose.position.x = x
     target_pose_stamped.pose.position.y = (y + Y_TO_MOVEIT_OFFSET)
-    #target_pose_stamped.pose.position.y = y
     target_pose_stamped.pose.position.z = z
 
     # 修改成斜着抓(老方法)
