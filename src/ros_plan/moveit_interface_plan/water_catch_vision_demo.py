@@ -141,20 +141,31 @@ def detection_callback(msg):
     global Y_TO_MOVEIT_OFFSET
     global planner, logger, publisher, executor 
 
+    # 安全检查
     if not msg.detections:
         rospy.logwarn("No detections in message.")
         return
     
-    # 提取目标检测信息（假设只处理第一个检测结果）
-    detection = msg.detections[0]
-    if detection.results[0].id == 39:
-        rospy.loginfo("Detected valid object with ID 39")
-    else:
-        return 
-    x = detection.results[0].pose.pose.position.x
-    y = detection.results[0].pose.pose.position.y
-    z = detection.results[0].pose.pose.position.z  
+    # 初始化一个变量来存储检测到的目标
+    target_detection = None
 
+    # 遍历所有检测结果，查找 ID 为 39 的目标
+    for detection in msg.detections:
+        if detection.results[0].id == 39:
+            rospy.loginfo("Detected valid object with ID 39")
+            target_detection = detection
+            break
+
+    # 如果没有找到 ID 为 39 的目标，则返回
+    if target_detection is None:
+        return 
+
+    # 提取目标检测信息
+    x = target_detection.results[0].pose.pose.position.x
+    y = target_detection.results[0].pose.pose.position.y
+    z = target_detection.results[0].pose.pose.position.z 
+
+    # 转换为pose_stamped
     target_pose_stamped = PoseStamped()
     target_pose_stamped.header.frame_id = "torso"
     target_pose_stamped.pose.position.x = x
