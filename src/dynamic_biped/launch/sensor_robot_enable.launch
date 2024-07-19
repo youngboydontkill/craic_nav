@@ -20,13 +20,10 @@
     <node pkg="tf2_ros" type="static_transform_publisher" name="camera_to_real_frame" args="0 0 0 0 0 0 head_camera camera_link" />
 
     <!-- 机器人全身关节tf树 biped_s4.urdf 发布 -->
-    <!-- <include file="$(find urdf_tutorial)/launch/display.launch">
+    <include file="$(find urdf_tutorial)/launch/display.launch">
         <arg name="model" value="$(find biped_s4)/urdf/biped_s4.urdf" />
-    </include> -->
-
-    <!-- Launch RViz 关节tf树由moveit节点发出，这里不需要重复发布 -->
-    <node name="rviz" pkg="rviz" type="rviz" args="-d $(find dynamic_biped)/new_tag_rviz.rviz" />
-
+    </include>
+    
     <!-- 启动yolov5 目标检测 及 分割节点 -->
     <node pkg="kuavo_vision_object" type="realsense_yolo_segment_ros.py" name="realsense_yolo_segment_node" output="screen">
     </node>
