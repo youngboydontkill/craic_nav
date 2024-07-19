@@ -100,14 +100,7 @@ source /opt/ros/noetic/setup.bash
 catkin build apriltag_ros  # 优先编译apriltag_ros
 catkin build               # 之前所有功能包进行编译
 ```
-### (2) Launch启动moveit规划服务节点
-```bash
-cd ~/kuavo_ros_application
-
-roslaunch kuavo40_moveit_config demo.launch 
-```
-
-### (3) Launch启动传感器感知节点(一键启动launch所有功能)
+### (2) Launch启动传感器感知节点(一键启动launch所有功能)
 ```bash
 cd ~/kuavo_ros_application
 source /opt/ros/noetic/setup.bash
@@ -115,6 +108,8 @@ source ~/kuavo_ros_application/devel_isolated/setup.bash
 
 roslaunch dynamic_biped sensor_robot_enable.launch 
 ```
+
+### (3) `根据个人对于上位机的使用需求，启动不同的demo的launch文件，具体可查看docs/How_to_use_demo的上位机案例`
 
 ## 环境配置
 
