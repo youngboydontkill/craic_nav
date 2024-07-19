@@ -1,9 +1,9 @@
 ## watch catch 视觉抓取水
 * 启动指南如下：
 ```bash
+cd ~/kuavo_ros_application/
 source ~/kuavo_ros_application/devel/setup.bash
-cd water_catch_ws/
-python3 water_catch_vision_demo.py
+roslaunch moveit_interface_plan vision_catch_water_demo.launch # 启动moveit规划器 + moveitPythonAPI视觉抓水案例
 ```
 
 
