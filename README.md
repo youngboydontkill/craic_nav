@@ -25,16 +25,20 @@ kuavo@kuavo-NUC12WSKi7:~$ uname -r
 ## 基础环境功能包讲解
 ```mermaid
 graph LR
-ros_robotModel---ROBOT_WORKSPACE
-ros_sensor_integration---ROBOT_WORKSPACE
-ROBOT_WORKSPACE---ros_audio
-ROBOT_WORKSPACE---ros_vision
+ros_robotModel---DDS
+ros_sensor_integration---DDS
+DDS---ros_plan
+DDS---ros_audio
+DDS---ros_vision
 
 
 ddynamic_reconfigure---ros_realsense
 realsense2_camera---ros_realsense
 realsense2_description---ros_realsense
 ros_realsense---ros_sensor_integration
+
+ros_plan---kuavo40_moveit_config
+ros_plan---moveit_interface_plan
 
 ros_audio---kuavo_audio_player
 ros_audio---kuavo_audio_recorder
@@ -74,6 +78,17 @@ detection_yolo
 * 将目标转换至机器人世界坐标系
 * 将识别出来的目标的进行点云分割（包含基于Boundingbox的分割 和 SegmentMask像素区域分割）
 ```
+
+* ros_plan:机器人手臂规划集合，用于通过接收外部的poseStamped，对机器人的抓取姿态进行轨迹规划
+```markdown
+kuavo40_moveit_config
+* 根据kuavo4代机器人配置的ROS启动功能包
+
+moveit_interface_plan
+* 包含了基于moveit服务的模式调用设计
+* moveit规划两种方式 关节正解joint规划 | 末端pose规划
+```
+
 ## 快速构建 & 快速启动
 ### (1) glone & build your workspace
 ```bash
@@ -81,9 +96,11 @@ git clone https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git
 cd ~/kuavo_ros_application
 git checkout ros1_main     # 切换为ros1_main分支
 source /opt/ros/noetic/setup.bash
-catkin_make_isolated       # Build all packages in the workspace (catkin_make_isolated will work also)
+
+catkin build apriltag_ros  # 优先编译apriltag_ros
+catkin build               # 之前所有功能包进行编译
 ```
-### (2) Launch启动(一键启动launch所有功能)
+### (2) Launch启动传感器感知节点(一键启动launch所有功能)
 ```bash
 cd ~/kuavo_ros_application
 source /opt/ros/noetic/setup.bash
@@ -91,6 +108,8 @@ source ~/kuavo_ros_application/devel_isolated/setup.bash
 
 roslaunch dynamic_biped sensor_robot_enable.launch 
 ```
+
+### (3) `根据个人对于上位机的使用需求，启动不同的demo的launch文件，具体可查看docs/How_to_use_demo的上位机案例`
 
 ## 环境配置
 
