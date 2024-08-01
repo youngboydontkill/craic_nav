@@ -120,18 +120,38 @@ def broadcast_tf_transforms(detection_msg, tf_broadcaster):
             tf_broadcaster.sendTransform(transform)
 
 # 将二维像素坐标转换为三维坐标
-def convert_to_3d(u, v, depth, camera_info):
+def convert_to_3d(u, v, depth_image, camera_info, box, region_factor=0.5):
     fx = camera_info.K[0]
     fy = camera_info.K[4]
     cx = camera_info.K[2]
     cy = camera_info.K[5]
 
-    z = depth / 1000.0  # 深度值通常以毫米为单位，需要转换为米
+    # 计算区域范围
+    box_width = box[2] - box[0]
+    box_height = box[3] - box[1]
+    region_width = int(box_width * region_factor)
+    region_height = int(box_height * region_factor)
+
+    # 提取区域内的深度值
+    u_min = max(0, u - region_width // 2)
+    u_max = min(depth_image.shape[1], u + region_width // 2)
+    v_min = max(0, v - region_height // 2)
+    v_max = min(depth_image.shape[0], v + region_height // 2)
+    
+    depth_region = depth_image[v_min:v_max, u_min:u_max]
+    depth_values = depth_region[depth_region > 0]  # 过滤掉无效深度值
+
+    if len(depth_values) == 0:
+        return None  # 没有有效深度值
+
+    median_depth = np.median(depth_values)
+
+    z = median_depth / 1000.0  # 深度值通常以毫米为单位，需要转换为米
     x = (u - cx) * z / fx
     y = (v - cy) * z / fy
     return x, y, z
 
-# 预处理、推理、后处理的函数
+# 修改process_frame函数中的调用
 def process_frame(yoloseg, input_image, depth_image, camera_info):
     global ROS_USE_SEGMENT_FLAG
     start_time = time.time()
@@ -175,10 +195,10 @@ def process_frame(yoloseg, input_image, depth_image, camera_info):
         u = int(detection.bbox.center.x)
         v = int(detection.bbox.center.y)
         if depth_image is not None:
-            depth = depth_image[v, u]
-            if depth > 0:  # 检查深度值是否有效
-                x, y, z = convert_to_3d(u, v, depth, camera_info)
-                rospy.loginfo(f"Depth at ({u}, {v}): {depth} mm, 3D position: ({x}, {y}, {z})")
+            result = convert_to_3d(u, v, depth_image, camera_info, box)
+            if result is not None:
+                x, y, z = result
+                rospy.loginfo(f"Depth at ({u}, {v}): Median depth, 3D position: ({x}, {y}, {z})")
                 detection.results[0].pose.pose.position.x = x
                 detection.results[0].pose.pose.position.y = y
                 detection.results[0].pose.pose.position.z = z
@@ -187,7 +207,7 @@ def process_frame(yoloseg, input_image, depth_image, camera_info):
                 detection.results[0].pose.pose.orientation.y = 0.0 
                 detection.results[0].pose.pose.orientation.z = 0.0 
                 detection.results[0].pose.pose.orientation.w = 1.0 
-            else:  # 如果深度无效，则将数值全赋值为0
+            else:  # 如果没有有效深度值，则将数值全赋值为0
                 detection.results[0].pose.pose.position.x = 0
                 detection.results[0].pose.pose.position.y = 0
                 detection.results[0].pose.pose.position.z = 0
@@ -197,20 +217,11 @@ def process_frame(yoloseg, input_image, depth_image, camera_info):
                 detection.results[0].pose.pose.orientation.z = 0.0 
                 detection.results[0].pose.pose.orientation.w = 1.0 
 
-                rospy.logwarn(f"Invalid depth at ({u}, {v}): {depth}")
+                rospy.logwarn(f"No valid depth values in the region at ({u}, {v})")
         else:
             rospy.logwarn(f"Depth image is None at ({u}, {v})")
 
         detection_msg.detections.append(detection)
-
-        # # 转换mask为ROS Image消息并添加到mask_msgs列表中
-        # try:
-        #     # 将mask转换为8位单通道图像
-        #     mask_8u = cv2.convertScaleAbs(mask, alpha=(255.0/np.max(mask)))
-        #     mask_msg = bridge.cv2_to_imgmsg(mask_8u, "mono8")
-        #     mask_msgs.append(mask_msg)
-        # except CvBridgeError as e:
-        #     rospy.logerr(f"Failed to convert mask image: {e}")
 
     return combined_img, detection_msg, mask_msgs
 
