@@ -21,8 +21,8 @@ sys.path.append(kuavo_sdk_dir)
 
 from geometry_msgs.msg import PoseStamped
 from moveit_msgs.srv import GetPositionIK, GetPositionIKRequest
-from vision_msgs.msg import Detection2DArray
 from sensor_msgs.msg import JointState
+from apriltag_ros.msg import AprilTagDetectionArray
 
 from planner import Planner
 from logger import Logger
@@ -97,7 +97,26 @@ def end_control_to_chosse(kuavo_robot, chosse_flag):
         kuavo_robot.set_end_control(catch_left_pose, catch_right_pose)
     elif chosse_flag == 2:
         kuavo_robot.set_end_control(open_left_pose, open_right_pose)
-        
+#  id: [2]
+#     size: [0.04]
+#     pose: 
+#       header: 
+#         seq: 183
+#         stamp: 
+#           secs: 1722596831
+#           nsecs: 116998672
+#         frame_id: "torso"
+#       pose: 
+#         pose: 
+#           position: 
+#             x: 0.5977108687518586
+#             y: 0.30289356735460526
+#             z: 0.047286603804560845
+#           orientation: 
+#             x: -0.01726684419236475
+#             y: 0.030777435391906402
+#             z: 0.9743550086375224
+#             w: -0.22223162633010823
 def detection_callback(msg):
     global IF_NEW_FLAG, trajectory_counter
     global FIRST_TRAJECTORY_FLAG, Failed_count
@@ -114,24 +133,23 @@ def detection_callback(msg):
     # 初始化一个变量来存储检测到的目标
     target_detection = None
 
-    # TODO: 实现规划抓起海绵块
+    # # 遍历所有检测结果，查找 ID 为 2 的目标
+    for detection in msg.detections:
+        print("Detected valid object with ID:", detection.id[0])
+        if detection.id[0] == 2:
+            rospy.loginfo("Detected valid object with ID 2")
+            target_detection = detection
+            break
 
-    # # 遍历所有检测结果，查找 ID 为 39 的目标
-    # for detection in msg.detections:
-    #     if detection.results[0].id == 39:
-    #         rospy.loginfo("Detected valid object with ID 39")
-    #         target_detection = detection
-    #         break
-
-    # # 如果没有找到 ID 为 39 的目标，则返回
-    # if target_detection is None:
-    #     return 
-    # TODO end
+    # 如果没有找到 ID 为 2 的目标，则返回
+    if target_detection is None:
+        return 
 
     # 提取目标检测信息
-    x = target_detection.results[0].pose.pose.position.x
-    y = target_detection.results[0].pose.pose.position.y
-    z = target_detection.results[0].pose.pose.position.z 
+    target_detection_pose=target_detection.pose.pose.pose
+    x = target_detection_pose.position.x
+    y = target_detection_pose.position.y
+    z = target_detection_pose.position.z 
     
     # 转换为pose_stamped
     target_pose_stamped = PoseStamped()
@@ -253,6 +271,8 @@ if __name__ == "__main__":
     logger.make_traj_dir()
     publisher.start_auto_publish()
 
+    robot_instance.set_robot_arm_ctl_mode(True)
+
     print("================= 固定点 轨迹规划 =====================")
     print("=====================================================")
     planner.set_start_state(Point_zero)
@@ -296,7 +316,7 @@ if __name__ == "__main__":
         joint_sub = rospy.Subscriber('/robot_arm_q_v_tau', robotArmQVVD, joint_callback)
 
     # 订阅 /robot_tag_info 话题
-    apriltag_sub = rospy.Subscriber("/robot_tag_info", Detection2DArray, detection_callback)
+    apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, detection_callback)
 
     # 设置频率为 10 Hz
     rate = rospy.Rate(10)
