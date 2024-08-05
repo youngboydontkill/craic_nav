@@ -34,6 +34,7 @@ from std_msgs.msg  import Header
 from kuavoRobotSDK import kuavo
 from enum import Enum
 
+# Left Arm Pos
 Point_zero = angle_to_rad([0, 0, 0, 0, 0, 0, 0])
 Point_1 = angle_to_rad([ 20, 50, 0,   0, 10,   0, 0])
 Point_2 = angle_to_rad([ 30, 90, 0, -50, 90, -30, 0])
@@ -261,9 +262,34 @@ def joint_callback(data):
     joint_state.name = ['l_arm_pitch', 'l_arm_roll', 'l_arm_yaw', 'l_forearm_pitch','l_hand_yaw', 'l_hand_pitch', 'l_hand_roll','r_arm_pitch', 'r_arm_roll', 'r_arm_yaw', 'r_forearm_pitch','r_hand_yaw', 'r_hand_pitch', 'r_hand_roll']
     joint_state.position = data.q[:7]
 
+
+def l_to_r(point):
+    point[1] = -point[1]
+    point[2] = -point[2]
+    point[4] = -point[4]
+    point[6] = -point[6]
+    return point
+
+def init_arm_position():
+    global Point_1
+    global Point_2
+    global Point_3
+    global Point_4
+    global Point_5
+
+    if planner.get_move_group_name() == "r_arm_group":
+       Point_1 = l_to_r(Point_1)
+       Point_2 = l_to_r(Point_2)
+       Point_3 = l_to_r(Point_3)
+       Point_4 = l_to_r(Point_4)
+       Point_5 = l_to_r(Point_5)
+
 if __name__ == "__main__":
     # 等待服务启动，按下inter键即可开始视觉抓取规划
     key = input("按下Enter键 开始进行视觉规划 -------------")
+
+    # 初始化固定的位置， 右手时需要调整
+    init_arm_position()
 
     # 开始进行demo抓取 
     end_control_to_chosse(robot_instance, 0)
