@@ -57,7 +57,9 @@ class Planner(Base):
         if check_num(orientation_tolerance):
             cls._move_group.set_goal_orientation_tolerance(orientation_tolerance)
     
-    
+    @classmethod
+    def get_move_group_name(cls) -> str:
+        return cls._move_group_name
     def _init_grasp(self) -> None:
         """ 初始化抓取 """
         self._grasp = moveit_msgs.msg.Grasp()
