@@ -76,12 +76,6 @@ robot_instance = kuavo("4_1_kuavo")
 # Y轴偏移量
 Y_TO_MOVEIT_OFFSET = 0
 
-class PickFlag(Enum):
-    HandZero = 0
-    LeftHandPick = 1
-    RightHandPick = 2
-    DoubleHandPick = 3
-    ReleasePick = 4
 # 定义灵巧手抓取函数
 def end_control_to_chosse(kuavo_robot, chosse_flag):
     zero_pose = [0, 0, 0, 0, 0, 0]
@@ -95,7 +89,7 @@ def end_control_to_chosse(kuavo_robot, chosse_flag):
     if chosse_flag == 0:
         kuavo_robot.set_end_control(zero_pose, zero_pose)
     elif chosse_flag == 1:
-        kuavo_robot.set_end_control(catch_left_pose, catch_right_pose)
+        kuavo_robot.set_end_control(open_left_pose, catch_right_pose)
     elif chosse_flag == 2:
         kuavo_robot.set_end_control(open_left_pose, open_right_pose)
 #  id: [2]
@@ -172,6 +166,9 @@ def detection_callback(msg):
     print(" now_joint_state : ", now_joint_state)
     print("=====================================================")
 
+    if not now_joint_state:
+        return
+        
     # 规划
     planner.set_start_state(now_joint_state)
     traj = planner.plan_to_target_pose(target_pose_stamped)
@@ -250,18 +247,18 @@ def detection_callback(msg):
         # 等待执行完毕 
         time.sleep(10)
 
+        end_control_to_chosse(robot_instance, 0)
         # ------------------- 结束 -------------------------
         rospy.loginfo("Planned 3 successful trajectories, shutting down...")
         rospy.signal_shutdown("Trajectory count limit reached")
 
 def joint_callback(data):
-    # 提取左手关节角度
+    # 提取右手关节角度
     global joint_state
     joint_state.header = Header()
     joint_state.header.stamp = rospy.Time.now()
-    joint_state.name = ['l_arm_pitch', 'l_arm_roll', 'l_arm_yaw', 'l_forearm_pitch','l_hand_yaw', 'l_hand_pitch', 'l_hand_roll','r_arm_pitch', 'r_arm_roll', 'r_arm_yaw', 'r_forearm_pitch','r_hand_yaw', 'r_hand_pitch', 'r_hand_roll']
-    joint_state.position = data.q[:7]
-
+    joint_state.name = ['r_arm_pitch', 'r_arm_roll', 'r_arm_yaw', 'r_forearm_pitch','r_hand_yaw', 'r_hand_pitch', 'r_hand_roll']
+    joint_state.position = data.q[-7:]
 
 def l_to_r(point):
     point[1] = -point[1]
@@ -285,8 +282,8 @@ def init_arm_position():
        Point_5 = l_to_r(Point_5)
 
 if __name__ == "__main__":
-    # 等待服务启动，按下inter键即可开始视觉抓取规划
-    key = input("按下Enter键 开始进行视觉规划 -------------")
+    # 等待服务启动，按下inter键即可开始AprilTag抓取规划
+    key = input("按下Enter键 开始进行 AprilTag 抓取规划 -------------")
 
     # 初始化固定的位置， 右手时需要调整
     init_arm_position()
@@ -339,6 +336,7 @@ if __name__ == "__main__":
     if ROBOT_IS_HALF:
         joint_sub = rospy.Subscriber('/robot_arm_q_v_tau', robotArmInfo, joint_callback)
     else:
+        print("Subscriber /robot_arm_q_v_tau ")
         joint_sub = rospy.Subscriber('/robot_arm_q_v_tau', robotArmQVVD, joint_callback)
 
     # 订阅 /robot_tag_info 话题
