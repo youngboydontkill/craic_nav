@@ -92,6 +92,43 @@ def end_control_to_chosse(kuavo_robot, chosse_flag):
         kuavo_robot.set_end_control(open_left_pose, catch_right_pose)
     elif chosse_flag == 2:
         kuavo_robot.set_end_control(open_left_pose, open_right_pose)
+
+# 调用逆解服务
+def calculate_inverse_kinematics(target_pose_stamped):
+    ik_service = rospy.ServiceProxy('/compute_ik', GetPositionIK)
+    ik_request = GetPositionIKRequest()
+    ik_request.ik_request.group_name = 'l_arm_group'  # 设置运动规划组名称
+    ik_request.ik_request.pose_stamped = target_pose_stamped  # 设置目标末端位姿
+    ik_request.ik_request.timeout = rospy.Duration(0.2)  # 设置逆解计算时间限制
+
+    try:
+        ik_response = ik_service(ik_request)
+        if ik_response.error_code.val == ik_response.error_code.SUCCESS:
+            return ik_response.solution.joint_state
+        else:
+            rospy.logerr("Inverse kinematics failed with error code: %d", ik_response.error_code.val)
+            return None
+    except rospy.ServiceException as e:
+        rospy.logerr("Service call failed: %s", str(e))
+        return None
+
+# 显示末端逆解的结果
+def display_inverse_kinematics_result(target_pose_stamped):
+    # 逆解出关节角度
+    joint_angles = calculate_inverse_kinematics(target_pose_stamped)
+    if joint_angles is None:
+        rospy.logerr("Failed to calculate inverse kinematics")
+        return
+
+    left_arm_angles_rad   = joint_angles.position[2:9]  # 左手的关节角度
+    right_arm_angles_rad  = joint_angles.position[19:26]  # 右手的关节角度
+
+    left_arm_angles_deg = [math.degrees(angle) for angle in left_arm_angles_rad]
+    right_arm_angles_deg = [math.degrees(angle) for angle in right_arm_angles_rad]
+
+    print("left_arm_angles_deg : ", left_arm_angles_deg)
+    print("right_arm_angles_deg : ", right_arm_angles_deg)
+
 #  id: [2]
 #     size: [0.04]
 #     pose: 
@@ -162,13 +199,15 @@ def detection_callback(msg):
         
     # 设置规划的初始点
     now_joint_state = joint_state.position
+    if not now_joint_state:
+        return
+    
     print("=====================================================")
     print(" now_joint_state : ", now_joint_state)
     print("=====================================================")
 
-    if not now_joint_state:
-        return
-        
+    display_inverse_kinematics_result(target_pose_stamped)
+
     # 规划
     planner.set_start_state(now_joint_state)
     traj = planner.plan_to_target_pose(target_pose_stamped)
@@ -187,6 +226,11 @@ def detection_callback(msg):
 
         # 加入等待
         time.sleep(3)
+
+        print("=====================================================")
+        print(" target pose now_joint_state : ", now_joint_state)
+        print("=====================================================")
+
     else:
         rospy.logerr("Failed to plan trajectory")
         Failed_count+=1
