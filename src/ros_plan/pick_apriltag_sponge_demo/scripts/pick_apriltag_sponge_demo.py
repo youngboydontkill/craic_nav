@@ -23,6 +23,7 @@ from geometry_msgs.msg import PoseStamped
 from moveit_msgs.srv import GetPositionIK, GetPositionIKRequest
 from sensor_msgs.msg import JointState
 from apriltag_ros.msg import AprilTagDetectionArray
+from apriltag_ros.msg import AprilTagDetection
 
 from planner import Planner
 from logger import Logger
@@ -97,7 +98,7 @@ def end_control_to_chosse(kuavo_robot, chosse_flag):
 def calculate_inverse_kinematics(target_pose_stamped):
     ik_service = rospy.ServiceProxy('/compute_ik', GetPositionIK)
     ik_request = GetPositionIKRequest()
-    ik_request.ik_request.group_name = 'l_arm_group'  # 设置运动规划组名称
+    ik_request.ik_request.group_name = 'r_arm_group'  # 设置运动规划组名称
     ik_request.ik_request.pose_stamped = target_pose_stamped  # 设置目标末端位姿
     ik_request.ik_request.timeout = rospy.Duration(0.2)  # 设置逆解计算时间限制
 
@@ -200,10 +201,15 @@ def detection_callback(msg):
     # 设置规划的初始点
     now_joint_state = joint_state.position
     if not now_joint_state:
+        print("now_joint_state is None")
         return
     
     print("=====================================================")
     print(" now_joint_state : ", now_joint_state)
+    print("=====================================================")
+
+    print("=====================================================")
+    print(" target_pose position : ", target_pose_stamped.pose.position)
     print("=====================================================")
 
     display_inverse_kinematics_result(target_pose_stamped)
@@ -386,9 +392,26 @@ if __name__ == "__main__":
     # 订阅 /robot_tag_info 话题
     apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, detection_callback)
 
+    # 测试
+    # time.sleep(2)
+    # det  = AprilTagDetection()
+    # det.id.append(2)
+    # det.size = 0.04
+    # det.pose.header.seq = 183
+    # det.pose.pose.pose.position.x = 0.2977108687518586
+    # det.pose.pose.pose.position.y = 0.30289356735460526
+    # det.pose.pose.pose.position.z = 0.047286603804560845
+    # det.pose.pose.pose.orientation.x = -0.01726684419236475 
+    # det.pose.pose.pose.orientation.y = 0.030777435391906402
+    # det.pose.pose.pose.orientation.z = 0.9743550086375224
+    # det.pose.pose.pose.orientation.w = -0.22223162633010823
+
+    msg=AprilTagDetectionArray()
+    msg.detections.append(det)
+    detection_callback(msg)
+
     # 设置频率为 10 Hz
     rate = rospy.Rate(10)
-
     while not rospy.is_shutdown():
         # 在循环中处理回调
         rate.sleep()
