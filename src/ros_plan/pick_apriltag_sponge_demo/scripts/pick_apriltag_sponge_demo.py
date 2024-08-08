@@ -10,8 +10,6 @@ import sys
 import rospy
 import moveit_commander
 import math
-import numpy as np
-import tf
 import os
 import sys
 
@@ -31,6 +29,7 @@ from publisher import Publisher
 from executor import Executor
 import time
 from utils import angle_to_rad
+from utils import rad_to_angle
 from std_msgs.msg  import Header
 from kuavoRobotSDK import kuavo
 from enum import Enum
@@ -98,7 +97,11 @@ def end_control_to_chosse(kuavo_robot, chosse_flag):
 def calculate_inverse_kinematics(target_pose_stamped):
     ik_service = rospy.ServiceProxy('/compute_ik', GetPositionIK)
     ik_request = GetPositionIKRequest()
+
     ik_request.ik_request.group_name = 'r_arm_group'  # 设置运动规划组名称
+    ik_request.ik_request.robot_state.joint_state.name = planner.get_current_joints()
+    ik_request.ik_request.robot_state.joint_state.name.pop()
+    ik_request.ik_request.robot_state.joint_state.position = joint_state.position
     ik_request.ik_request.pose_stamped = target_pose_stamped  # 设置目标末端位姿
     ik_request.ik_request.timeout = rospy.Duration(0.2)  # 设置逆解计算时间限制
 
@@ -119,16 +122,12 @@ def display_inverse_kinematics_result(target_pose_stamped):
     joint_angles = calculate_inverse_kinematics(target_pose_stamped)
     if joint_angles is None:
         rospy.logerr("Failed to calculate inverse kinematics")
-        return
+        return []
 
-    left_arm_angles_rad   = joint_angles.position[2:9]  # 左手的关节角度
-    right_arm_angles_rad  = joint_angles.position[19:26]  # 右手的关节角度
+    left_arm_angles_rad   = joint_angles.position[0:7]    # 左手的关节角度
+    right_arm_angles_rad  = joint_angles.position[15:22]  # 右手的关节角度
 
-    left_arm_angles_deg = [math.degrees(angle) for angle in left_arm_angles_rad]
-    right_arm_angles_deg = [math.degrees(angle) for angle in right_arm_angles_rad]
-
-    print("left_arm_angles_deg : ", left_arm_angles_deg)
-    print("right_arm_angles_deg : ", right_arm_angles_deg)
+    return right_arm_angles_rad
 
 #  id: [2]
 #     size: [0.04]
@@ -199,24 +198,29 @@ def detection_callback(msg):
     target_pose_stamped.pose.orientation.w = 0.6125633213777487
         
     # 设置规划的初始点
-    now_joint_state = joint_state.position
-    if not now_joint_state:
+    now_joint_state=joint_state.position
+    if not joint_state.position:
         print("now_joint_state is None")
         return
     
     print("=====================================================")
-    print(" now_joint_state : ", now_joint_state)
-    print("=====================================================")
-
-    print("=====================================================")
     print(" target_pose position : ", target_pose_stamped.pose.position)
     print("=====================================================")
 
-    display_inverse_kinematics_result(target_pose_stamped)
+    print("=====================================================")
+    print(" now_joint_state : ", rad_to_angle(now_joint_state))
+    print("=====================================================")
+
+    ik_joint_state=display_inverse_kinematics_result(target_pose_stamped)
+    if len(ik_joint_state) == 0:
+        print("=====================================================")
+        print(" ik joint_states : ", rad_to_angle(ik_joint_state))
+        print("=====================================================")
 
     # 规划
     planner.set_start_state(now_joint_state)
-    traj = planner.plan_to_target_pose(target_pose_stamped)
+    # traj = planner.plan_to_target_joints(ik_joint_state) 
+    traj = planner.plan_to_target_joints(target_pose_stamped)
 
     # 发布
     if traj:
@@ -234,7 +238,7 @@ def detection_callback(msg):
         time.sleep(3)
 
         print("=====================================================")
-        print(" target pose now_joint_state : ", now_joint_state)
+        print(" target_joint_state : ", rad_to_angle(joint_state.position))
         print("=====================================================")
 
     else:
@@ -381,34 +385,33 @@ if __name__ == "__main__":
 
     # 等待固定轨迹发布完毕
     time.sleep(7)
+    # sys.exit(0)
 
     # 订阅
     if ROBOT_IS_HALF:
         joint_sub = rospy.Subscriber('/robot_arm_q_v_tau', robotArmInfo, joint_callback)
     else:
-        print("Subscriber /robot_arm_q_v_tau ")
         joint_sub = rospy.Subscriber('/robot_arm_q_v_tau', robotArmQVVD, joint_callback)
 
     # 订阅 /robot_tag_info 话题
     apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, detection_callback)
 
     # 测试
-    # time.sleep(2)
+    # time.sleep(1)
     # det  = AprilTagDetection()
     # det.id.append(2)
     # det.size = 0.04
     # det.pose.header.seq = 183
-    # det.pose.pose.pose.position.x = 0.2977108687518586
-    # det.pose.pose.pose.position.y = 0.30289356735460526
-    # det.pose.pose.pose.position.z = 0.047286603804560845
-    # det.pose.pose.pose.orientation.x = -0.01726684419236475 
-    # det.pose.pose.pose.orientation.y = 0.030777435391906402
-    # det.pose.pose.pose.orientation.z = 0.9743550086375224
-    # det.pose.pose.pose.orientation.w = -0.22223162633010823
-
-    msg=AprilTagDetectionArray()
-    msg.detections.append(det)
-    detection_callback(msg)
+    # det.pose.pose.pose.position.x = 0.4066666
+    # det.pose.pose.pose.position.y = -0.15296
+    # det.pose.pose.pose.position.z = 0.157538
+    # det.pose.pose.pose.orientation.x = -0.05726684419236475 
+    # det.pose.pose.pose.orientation.y = -0.764621
+    # det.pose.pose.pose.orientation.z = -0.0577468
+    # det.pose.pose.pose.orientation.w = -0.639807
+    # msg=AprilTagDetectionArray()
+    # msg.detections.append(det)
+    # detection_callback(msg)
 
     # 设置频率为 10 Hz
     rate = rospy.Rate(10)
