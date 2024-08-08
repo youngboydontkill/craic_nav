@@ -35,8 +35,8 @@
         <joint name="r_hand_yaw" value="0"/>
     </group_state>
     <!--END EFFECTOR: Purpose: Represent information about an end effector.-->
-    <end_effector name="l_hand_end_virtual" parent_link="torso" group="l_arm_group"/>
-    <end_effector name="r_hand_end_virtual" parent_link="torso" group="r_arm_group"/>
+    <end_effector name="l_hand_eff" parent_link="l_hand_end_virtual" group="l_arm_group"/>
+    <end_effector name="r_hand_eff" parent_link="r_hand_end_virtual" group="r_arm_group"/>
     <!--DISABLE COLLISIONS: By default it is assumed that any link of the robot could potentially come into collision with any other link in the robot. This tag disables collision checking between a specified pair of links. -->
     <disable_collisions link1="head_camera" link2="l_l_bar_y" reason="Never"/>
     <disable_collisions link1="head_camera" link2="l_leg_pitch" reason="Never"/>
@@ -50,7 +50,6 @@
     <disable_collisions link1="head_camera" link2="r_r_bar_y" reason="Never"/>
     <disable_collisions link1="head_camera" link2="torso" reason="Adjacent"/>
     <disable_collisions link1="l_foot_pitch" link2="l_foot_roll" reason="Adjacent"/>
-    <disable_collisions link1="l_foot_pitch" link2="l_hand_end_virtual" reason="Never"/>
     <disable_collisions link1="l_foot_pitch" link2="l_knee" reason="Adjacent"/>
     <disable_collisions link1="l_foot_pitch" link2="l_l_bar_y" reason="Never"/>
     <disable_collisions link1="l_foot_pitch" link2="l_leg_pitch" reason="Never"/>
@@ -58,11 +57,6 @@
     <disable_collisions link1="l_foot_pitch" link2="r_hand_end_virtual" reason="Never"/>
     <disable_collisions link1="l_foot_roll" link2="l_l_bar_y" reason="Never"/>
     <disable_collisions link1="l_foot_roll" link2="l_r_bar_y" reason="Never"/>
-    <disable_collisions link1="l_hand_end_virtual" link2="l_l_bar_y" reason="Never"/>
-    <disable_collisions link1="l_hand_end_virtual" link2="r_foot_pitch" reason="Never"/>
-    <disable_collisions link1="l_hand_end_virtual" link2="r_hand_end_virtual" reason="Never"/>
-    <disable_collisions link1="l_hand_end_virtual" link2="r_l_bar_y" reason="Never"/>
-    <disable_collisions link1="l_hand_end_virtual" link2="torso" reason="Adjacent"/>
     <disable_collisions link1="l_knee" link2="l_l_bar_y" reason="Adjacent"/>
     <disable_collisions link1="l_knee" link2="l_leg_pitch" reason="Adjacent"/>
     <disable_collisions link1="l_knee" link2="l_r_bar_y" reason="Adjacent"/>
