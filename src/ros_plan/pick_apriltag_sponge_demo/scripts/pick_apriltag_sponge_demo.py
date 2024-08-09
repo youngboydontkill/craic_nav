@@ -33,7 +33,7 @@ from executor import Executor
 from kuavoRobotSDK import kuavo
 from joint_posestamped import JointPoseStamped
 
-# Left Arm Pos
+# 左手固定运动轨迹点
 Point_zero = angle_to_rad([0, 0, 0, 0, 0, 0, 0])
 Point_1 = angle_to_rad([ 20, 50, 0,   0, 10,   0, 0])
 Point_2 = angle_to_rad([ 30, 90, 0, -50, 90, -30, 0])
@@ -380,20 +380,6 @@ def l_to_r(point):
     point[6] = -point[6]
     return point
 
-def init_arm_position():
-    global Point_1
-    global Point_2
-    global Point_3
-    global Point_4
-    global Point_5
-
-    if planner.get_move_group_name() == "r_arm_group":
-       Point_1 = l_to_r(Point_1)
-       Point_2 = l_to_r(Point_2)
-       Point_3 = l_to_r(Point_3)
-       Point_4 = l_to_r(Point_4)
-       Point_5 = l_to_r(Point_5)
-
 def test():
     # 测试
     time.sleep(2)
@@ -415,17 +401,19 @@ def test():
 if __name__ == "__main__":
     # 等待服务启动，按下inter键即可开始AprilTag抓取规划
     key = input("按下Enter键 开始进行 AprilTag 抓取规划 -------------")
-
     # 初始化固定的位置， 右手时需要调整
-    init_arm_position()
-
-    # 开始进行demo抓取 
-    end_control_to_chosse(robot_instance, 0)
-    
+    if planner.get_move_group_name() == "r_arm_group":
+       Point_1 = l_to_r(Point_1)
+       Point_2 = l_to_r(Point_2)
+       Point_3 = l_to_r(Point_3)
+       Point_4 = l_to_r(Point_4)
+       Point_5 = l_to_r(Point_5)
+       
     logger.make_traj_dir()
     publisher.start_auto_publish()
 
     # 抓取准备
+    end_control_to_chosse(robot_instance, 0)
     go_to_ready_pose()
 
     # 订阅
