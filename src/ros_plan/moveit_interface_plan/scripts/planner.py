@@ -60,6 +60,10 @@ class Planner(Base):
     @classmethod
     def get_move_group_name(cls) -> str:
         return cls._move_group_name
+    
+    @classmethod
+    def get_joint_name(cls) -> list:
+        return cls._joint_name    
     def _init_grasp(self) -> None:
         """ 初始化抓取 """
         self._grasp = moveit_msgs.msg.Grasp()
