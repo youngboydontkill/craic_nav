@@ -33,6 +33,8 @@ from publisher import Publisher
 from executor import Executor
 from kuavoRobotSDK import kuavo
 from joint_posestamped import JointPoseStamped
+from arm_ik import ArmIk
+from pydrake.all import StartMeshcat
 
 # 左手固定运动轨迹点
 Point_zero = angle_to_rad([0, 0, 0, 0, 0, 0, 0])
@@ -63,8 +65,6 @@ else:
 IF_NEW_FLAG = True
 # 是否为第一次规划
 FIRST_TRAJECTORY_FLAG = True
-# 轨迹失败标志
-Failed_TRAJ_FLAG = False
 # 失败计数器
 Failed_count = 1          
 # 初始化计数器
@@ -87,6 +87,13 @@ class PickSpongeDemo(object):
         self._joint_name = planner.get_joint_name()
         self._kuavo_robot = kuavo("4_1_kuavo")
 
+        # ArmIK
+        end_frames_name = ['torso', 'l_hand_end_virtual', 'r_hand_end_virtual']
+        model_file_path = script_dir + "/../../../ros_robotModel/biped_s3/urdf/biped_s3_arm.urdf"
+        meshcat = StartMeshcat()
+        self._arm_ik = ArmIk(model_file_path, end_frames_name, meshcat)
+        self._arm_ik.init_state(0.0, 0.0, [0] * 14)
+
     def control_hand(self, pose:DexterousHandPose):
         zero_pose = [0, 0, 0, 0, 0, 0]
         hand_pose = [0, 0, 0, 0, 0, 0]
@@ -101,8 +108,25 @@ class PickSpongeDemo(object):
             self._kuavo_robot.set_end_control(zero_pose, hand_pose)
         else:
             self._kuavo_robot.set_end_control(hand_pose, zero_pose)
+
+    def computeIK(self, posestamp:PoseStamped):
+        joint_state_list = list(joint_state.position)
+        if self._move_group_name == "r_arm_group":
+            arm_joint_state = [0.0]*7 + joint_state_list
+            self._arm_ik.set_arm_joint_state(arm_joint_state)
+            curr_q = self._arm_ik.curr_q()
+            arm_q = self._arm_ik.computeArmIK(curr_q, None, posestamp)
+            if arm_q is not None:
+                return arm_q[-7:]
+        else:
+            arm_joint_state = joint_state_list + [0.0]*7
+            self._arm_ik.set_arm_joint_state(arm_joint_state)
+            curr_q = self._arm_ik.curr_q()
+            arm_q = self._arm_ik.computeArmIK(curr_q, posestamp, None)
+            if arm_q is not None:
+                return arm_q[:7]
+        return None
     
-    # 调用逆解服务
     def calculate_inverse_kinematics(self, target_pose_stamped):
         ik_service = rospy.ServiceProxy('/compute_ik', GetPositionIK)
         ik_request = GetPositionIKRequest()
@@ -218,8 +242,19 @@ class PickSpongeDemo(object):
         logger.dump_traj(traj, file_name="backto_p0")
         
         # 等待执行完毕 
-        time.sleep(7)
+        time.sleep(6)
 
+    def plan_to_target_pose(self, target_joint_state) -> bool:
+        planner.set_start_state(joint_state.position)
+        traj = planner.plan_to_target_joints(target_joint_state) 
+        if traj:
+            logger.dump_traj(traj, file_name="plan")
+            executor.execute_traj(traj, wait=True)
+            # 加入等待
+            time.sleep(2)
+            return True
+        
+        return False
     def detection_callback(self, msg:AprilTagDetectionArray):
         """
         AprilTagDetectionArray:
@@ -287,11 +322,25 @@ class PickSpongeDemo(object):
 
         # 修改成斜着抓(老方法)
         # [ x: -179.9671049, y: -75.5501686, z: -179.8963931 ]
-        target_pose_stamped.pose.orientation.x = -0.0005388071066334781
-        target_pose_stamped.pose.orientation.y = -0.7904212674887817
-        target_pose_stamped.pose.orientation.z = 0.00032694187655405566
-        target_pose_stamped.pose.orientation.w = 0.6125633213777487
-        
+        # Orientation 1
+        # target_pose_stamped.pose.orientation.x = -0.0005388071066334781
+        # target_pose_stamped.pose.orientation.y = -0.7904212674887817
+        # target_pose_stamped.pose.orientation.z = 0.00032694187655405566
+        # target_pose_stamped.pose.orientation.w = 0.6125633213777487
+
+        # Orientation 2 
+        # target_pose_stamped.pose.orientation.x = 0.228144
+        # target_pose_stamped.pose.orientation.y = -0.690828
+        # target_pose_stamped.pose.orientation.z = 0.253383
+        # target_pose_stamped.pose.orientation.w = 0.637577
+
+        # Orientation 3
+        target_pose_stamped.pose.orientation.x = 0.15568
+        target_pose_stamped.pose.orientation.y = -0.706849
+        target_pose_stamped.pose.orientation.z = 0.193863
+        target_pose_stamped.pose.orientation.w = 0.662227
+
+
         print("=====================================================")
         print("target pose_stamped:\n", target_pose_stamped.pose)
         print("=====================================================")
@@ -299,44 +348,38 @@ class PickSpongeDemo(object):
         print("=====================================================")
         print("current joint_state:\n", now_joint_state)
 
-        ik_joint_state = self.calculate_inverse_kinematics(target_pose_stamped)
-        # ik_joint_state = [-0.32778808,  0.37905822,  0.21207875, -0.75967366,  0.43354076 ,-0.60251327,-0.51235539]
+        ik_joint_state = self.computeIK(target_pose_stamped)
         if ik_joint_state is None:
-            rospy.logerr("IK failed!")
-            return 
-        print("ik joint_states:\n", rad_to_angle(ik_joint_state))
+            rospy.logerr("IK1111111 failed!")
+        else:    
+            print("ik joint_states1:\n", rad_to_angle(ik_joint_state))    
+        ik_joint_state = self.calculate_inverse_kinematics(target_pose_stamped)
+        if ik_joint_state is None:
+            rospy.logerr("IK22222 failed!")
+            return
+        
+        print("ik joint_states2:\n", rad_to_angle(ik_joint_state))
         print("=====================================================")
-
-        # 规划
-        planner.set_start_state(now_joint_state)
-        traj = planner.plan_to_target_joints(ik_joint_state) 
-        # traj = planner.plan_to_target_pose(target_pose_stamped)
-
-        # 发布
-        if traj:
+        
+        # 规划执行
+        flag = self.plan_to_target_pose(ik_joint_state)
+        if flag:
             if not IF_NEW_FLAG:
                 publisher.start_auto_publish()
                 IF_NEW_FLAG = True
-            print(" object traj success ! --- now is {0} traj ---".format(trajectory_counter))
-            logger.dump_traj(traj, file_name="pick_sponge")
             trajectory_counter += 1  # 增加计数器
             Failed_count = 0         # 失败计数器清0
-            # 执行 等待rviz执行结果
-            executor.execute_traj(traj, wait=True)
-
-            # 加入等待
-            time.sleep(3)
 
             print("=====================================================")
             print("target joint_state:\n", rad_to_angle(joint_state.position))
             print(joint_state.position)
             print("=====================================================")
-            print("apriltag pose_stamped:\n", target_pose_stamped.pose)
+            print("apriltag pose_stamped:\n", target_detection.pose.pose.pose)
             print("=====================================================")
 
             posestamped = joint_posestamped.posestamped('r_hand_end_virtual')
             if posestamped is not None:
-                print("joint pose_stamped:\n", posestamped.pose)
+                print("end_effector pose_stamped:\n", posestamped.pose)
                 print("=====================================================")
         else:
             rospy.logerr("Failed to plan trajectory")
@@ -347,14 +390,7 @@ class PickSpongeDemo(object):
 
         # 计数器
         if trajectory_counter >= MAX_TRAJECTORY_COUNT:
-            time.sleep(2)
-            # key = input("按下Enter键 开始抓取海绵块 -------------")
-            
-            planner.set_start_state(ik_joint_state)
-            traj = planner.plan_to_target_pose(target_pose_stamped)
-            executor.execute_traj(traj, wait=True)
-            time.sleep(2)
-
+            key = input("按下Enter键 开始抓取海绵块 -------------")
             # ------------------- 抓取服务 -------------------
             # 打开虎口
             self.control_hand(PickSpongeDemo.DexterousHandPose.Open)
@@ -385,9 +421,9 @@ class PickSpongeDemo(object):
         det.id.append(1)
         det.size = 0.04
         det.pose.header.seq = 183
-        det.pose.pose.pose.position.x = 0.35573596968235943
-        det.pose.pose.pose.position.y = -0.08740545708279363
-        det.pose.pose.pose.position.z = 0.2124433670557732
+        det.pose.pose.pose.position.x = 0.45405573596968235943
+        det.pose.pose.pose.position.y = -0.080740545708279363
+        det.pose.pose.pose.position.z = 0.1524433670557732
         det.pose.pose.pose.orientation.x = 0.0889 
         det.pose.pose.pose.orientation.y = -0.04944
         det.pose.pose.pose.orientation.z = -0.762769
@@ -418,7 +454,6 @@ if __name__ == "__main__":
     publisher.start_auto_publish()
 
     demo_instance = PickSpongeDemo()
-    
     # 准备抓取
     demo_instance.ready_catch()
 
