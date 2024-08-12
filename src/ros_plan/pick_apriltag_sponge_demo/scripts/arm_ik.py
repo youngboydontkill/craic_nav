@@ -53,7 +53,7 @@ class ArmIk:
     def set_arm_joint_state(self, joint_state:list):
         self.__curr_q[7:21] = joint_state # rad
         # TODO remove
-        self.__IK.set_arm_normal_q(self.__curr_q[7:21])
+        # self.__IK.set_arm_normal_q(self.__curr_q[7:21])
     def get_current_arm_q(self):
         return self.__curr_q[-14:]
     def get_current_r_arm_q(self):
