@@ -276,16 +276,16 @@ class PickSpongeDemo(object):
             raise ValueError("End-effector pose is not available.")
         
         closed_axis = 0.05
-        step = 0.025
         diff = getattr(target_pose_stamped.pose.position, axis) - getattr(posestamped.pose.position, axis)
         if abs(diff) < closed_axis:
             return
         
-        step = step * (-1 if diff < 0 else 1)
+        step = 0.035 * (-1 if diff < 0 else 1)
+        step_count = min(3, int(abs(diff) / abs(step)) + 1)
         target_axis = getattr(target_pose_stamped.pose.position, axis) - closed_axis * (-1 if diff < 0 else 1)
         float_range = np.linspace(getattr(posestamped.pose.position, axis), 
                                 target_axis,
-                                int(abs(diff) / abs(step)) + 1)
+                                step_count)
         for value in float_range:
             setattr(posestamped.pose.position, axis, value)
             ik_joint_state = self.calculate_inverse_kinematics(posestamped)
@@ -472,7 +472,7 @@ class PickSpongeDemo(object):
         box3_position = Point(0.35405573596968235943, -0.044880740545708279363, 0.08524433670557732) # ok
         box4_position = Point(0.40405573596968235943, -0.044880740545708279363, 0.08524433670557732) # fail
         box5_position = Point(0.41405573596968235943, -0.094880740545708279363, 0.15524433670557732) # fail
-        box_position = box3_position
+        box_position = box2_position
 
         marker = Marker()
         marker.header.frame_id = "torso"
