@@ -43,7 +43,9 @@ Point_1 = angle_to_rad([ 20, 50, 0,   0, 10,   0, 0])
 Point_2 = angle_to_rad([ 30, 90, 0, -50, 90, -30, 0])
 Point_3 = angle_to_rad([-15, 90, 0, -50, 45, -35, 0])
 Point_4 = angle_to_rad([-50, 50, 0, -30,  0, -20, -20])
-Point_5 = angle_to_rad([-50,  0, 0, -30,  0, -20, -10])
+# Point_5 = angle_to_rad([-50,  0, 0, -30,  0, -20, -10])
+Point_5 = angle_to_rad([-22.6, 15.0, 1.5, -23.5, 17.0, -50.0, 2.5])
+
 
 rospy.init_node("apriltag_pick_sponge_demo_node", anonymous=True)
 moveit_commander.roscpp_initialize(sys.argv)
@@ -87,13 +89,18 @@ class PickSpongeDemo(object):
         self._move_group_name = planner.get_move_group_name()
         self._joint_name = planner.get_joint_name()
         self._kuavo_robot = kuavo("4_1_kuavo")
-
+        
         # ArmIK
         end_frames_name = ['torso', 'l_hand_end_virtual', 'r_hand_end_virtual']
         model_file_path = script_dir + "/../../../ros_robotModel/biped_s3/urdf/biped_s3_arm.urdf"
         meshcat = StartMeshcat()
         self._arm_ik = ArmIk(model_file_path, end_frames_name, meshcat)
         self._arm_ik.init_state(0.0, 0.0, [0] * 14)
+
+        if self._move_group_name == "r_arm_group":
+            self.ee_name = "r_hand_end_virtual"
+        else:
+            self.ee_name = "l_hand_end_virtual"
 
     def control_hand(self, pose:DexterousHandPose):
         zero_pose = [0, 0, 0, 0, 0, 0]
@@ -256,62 +263,62 @@ class PickSpongeDemo(object):
             return True
         
         return False
-    def test1(self, taget_pose_stamped:PoseStamped):
-        posestamped = joint_posestamped.posestamped('r_hand_end_virtual')
+    def close_to_target(self, taget_pose_stamped:PoseStamped):
+        posestamped = joint_posestamped.posestamped(self.ee_name)
         if posestamped is None:
             return
         
-        x = taget_pose_stamped.pose.position.x - posestamped.pose.position.x
-        y = taget_pose_stamped.pose.position.y - posestamped.pose.position.y
-        z = taget_pose_stamped.pose.position.z - posestamped.pose.position.z
+        x_diff = taget_pose_stamped.pose.position.x - posestamped.pose.position.x
+        y_diff = taget_pose_stamped.pose.position.y - posestamped.pose.position.y
+        z_diff = taget_pose_stamped.pose.position.z - posestamped.pose.position.z
 
         step_x = 0.015
         step_y = 0.015
         step_z = 0.015
-        if x < 0:
+        if x_diff < 0:
             step_x = -step_x
-        if y < 0:
+        if y_diff < 0:
             step_y = -step_y
-        if z < 0:
+        if z_diff < 0:
             step_z = -step_z
 
-        print("x:", x)
-        print("y:", y)
-        print("z:", z)
+        print("x diff:", x_diff)
+        print("y diff:", y_diff)
+        print("z diff:", z_diff)
 
         float_range = np.arange(posestamped.pose.position.z, taget_pose_stamped.pose.position.z, step_z)
-        if z > 0.015 or z < -0.015:
+        if z_diff > 0.015 or z_diff < -0.015:
             for i_z in float_range:
                 posestamped.pose.position.z = i_z
                 ik_joint_state = self.calculate_inverse_kinematics(posestamped)
                 if ik_joint_state is not None:
                     self.plan_to_target_pose(ik_joint_state)
-                    p1 = joint_posestamped.posestamped('r_hand_end_virtual')
-                    print("ee_endeffector:", p1)
+                    ee_posestamped = joint_posestamped.posestamped(self.ee_name)
+                    print("ee_endeffector:", ee_posestamped)
                 else:
                     print("ik fail:", posestamped)  
 
         float_range = np.arange(posestamped.pose.position.y, taget_pose_stamped.pose.position.y, step_y)        
-        if y > 0.015 or y < -0.015:
+        if y_diff > 0.015 or y_diff < -0.015:
             for i_y in float_range:
                 posestamped.pose.position.y = i_y
                 ik_joint_state = self.calculate_inverse_kinematics(posestamped)
                 if ik_joint_state is not None:
                     self.plan_to_target_pose(ik_joint_state)
-                    p1 = joint_posestamped.posestamped('r_hand_end_virtual')
-                    print("ee_endeffector:", p1)
+                    ee_posestamped = joint_posestamped.posestamped(self.ee_name)
+                    print("ee_endeffector:", ee_posestamped)
                 else:
                     print("ik fail:", posestamped)    
         
         float_range = np.arange(posestamped.pose.position.x, taget_pose_stamped.pose.position.x, step_x)    
-        if x > 0.015 or x < -0.015:
+        if x_diff > 0.015 or x_diff < -0.015:
             for i_x in float_range:
                 posestamped.pose.position.x = i_x
                 ik_joint_state = self.calculate_inverse_kinematics(posestamped)
                 if ik_joint_state is not None:
                     self.plan_to_target_pose(ik_joint_state)
-                    p1 = joint_posestamped.posestamped('r_hand_end_virtual')
-                    print("ee_endeffector:", p1)
+                    ee_posestamped = joint_posestamped.posestamped(self.ee_name)
+                    print("ee_endeffector:", ee_posestamped)
                 else:
                     print("ik fail:", posestamped)
 
@@ -402,33 +409,26 @@ class PickSpongeDemo(object):
         target_pose_stamped.pose.orientation.z = 0.193863
         target_pose_stamped.pose.orientation.w = 0.662227
 
-        self.test1(target_pose_stamped)
-        target_pose_stamped.pose.orientation.x = -0.0005388071066334781
-        target_pose_stamped.pose.orientation.y = -0.7904212674887817
-        target_pose_stamped.pose.orientation.z = 0.00032694187655405566
-        target_pose_stamped.pose.orientation.w = 0.6125633213777487 
-
+        self.close_to_target(target_pose_stamped)
+        ee_pose_stamped = joint_posestamped.posestamped(self.ee_name)
         print("=====================================================")
         print("target pose_stamped:\n", target_pose_stamped.pose)
         print("=====================================================")
         print("current joint_state:\n", rad_to_angle(joint_state.position))
         print("=====================================================")
-        ee_pose_stamped = joint_posestamped.posestamped('r_hand_end_virtual')
         print("ee_endeffector pose_stamped:", ee_pose_stamped)
 
         ik_joint_state = self.computeIK(target_pose_stamped)
         if ik_joint_state is None:
-            rospy.logerr("IK1111111 failed!")
-        else:    
-            print("ik joint_states1:\n", rad_to_angle(ik_joint_state))
-        ik_joint_state = self.computeIK(target_pose_stamped)
-        if ik_joint_state is None:
-            rospy.logerr("IK22222 failed!")
-            return
-        
-        print("ik joint_states2:\n", rad_to_angle(ik_joint_state))
+            rospy.logerr("computeIK failed!")
+            # try IK 2 : calculate_inverse_kinematics
+            ik_joint_state = self.calculate_inverse_kinematics(target_pose_stamped)
+            if ik_joint_state is None:
+                rospy.logerr("calculate_inverse_kinematics failed!")
+                return
+            
+        print("ik joint_states:\n", rad_to_angle(ik_joint_state))
         print("=====================================================")
-        
         # 规划执行
         flag = self.plan_to_target_pose(ik_joint_state)
         if flag:
@@ -445,7 +445,7 @@ class PickSpongeDemo(object):
             print("apriltag pose_stamped:\n", target_detection.pose.pose.pose)
             print("=====================================================")
 
-            posestamped = joint_posestamped.posestamped('r_hand_end_virtual')
+            posestamped = joint_posestamped.posestamped(self.ee_name)
             if posestamped is not None:
                 print("end_effector pose_stamped:\n", posestamped.pose)
                 print("=====================================================")
@@ -485,14 +485,14 @@ class PickSpongeDemo(object):
         else:
             joint_state.position = data.q[:7] # 左手关节数据 rad
     
-    def test(self):
+    def fake_detection_apriltag(self):
         det  = AprilTagDetection()
         det.id.append(1)
         det.size = 0.04
         det.pose.header.seq = 183
         det.pose.pose.pose.position.x = 0.35405573596968235943
-        det.pose.pose.pose.position.y = -0.04880740545708279363
-        det.pose.pose.pose.position.z = 0.1524433670557732
+        det.pose.pose.pose.position.y = -0.084880740545708279363
+        det.pose.pose.pose.position.z = 0.08524433670557732
         det.pose.pose.pose.orientation.x = 0.0889 
         det.pose.pose.pose.orientation.y = -0.04944
         det.pose.pose.pose.orientation.z = -0.762769
@@ -538,7 +538,7 @@ if __name__ == "__main__":
     # 设置频率为 10 Hz
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
-        demo_instance.test()
+        demo_instance.fake_detection_apriltag()
         # 在循环中处理回调
         rate.sleep()
 
