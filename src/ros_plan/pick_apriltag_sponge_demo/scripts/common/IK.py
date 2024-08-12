@@ -13,7 +13,14 @@ class TorsoIK:
         self.__constraint_tol = constraint_tol
         self.__solver_tol = solver_tol
         self.__frames = [self.__plant.GetFrameByName(name) for name in frame_name_list]
+        self.__normal_q = np.array([-0.3928, 0.2608, 0.0143, -0.3927, 0.2970, -0.8364, 0.0589,
+                             -0.3678, 0.1778, 0.00284, -0.4253, 0.2398, -0.9134, -0.0256])
+        # self.__normal_q = np.array([-0.3928, 0.2608, 0.0143, -0.3927, 0.2970, -0.8364, 0.0589,
+        #                      -0.3928, -0.2608, -0.0143, -0.3927, -0.2970, -0.8364, -0.0589])
 
+    def set_arm_normal_q(self, q:list):
+        self.__normal_q = np.array(q)
+        
     def solve(self, pose_list, q0=[]):
         self.__IK = InverseKinematics(plant=self.__plant, with_joint_limits=True)
         for i, frame in enumerate(self.__frames):
@@ -27,10 +34,8 @@ class TorsoIK:
                                                 frameA=self.__plant.world_frame(),
                                                 p_AQ_lower=np.array(pose_list[i][1])-self.__constraint_tol,
                                                 p_AQ_upper=np.array(pose_list[i][1])+self.__constraint_tol)
-        q_normal = np.array([-0.3928, 0.2608, 0.0143, -0.3927, 0.2970, -0.8364, 0.0589,
-                             -0.3928, -0.2608, -0.0143, -0.3927, -0.2970, -0.8364, -0.0589])
         W = np.diag([0.1]*14)
-        self.__IK.prog().AddQuadraticErrorCost(W, q_normal, self.__IK.q()[-14:])
+        self.__IK.prog().AddQuadraticErrorCost(W, self.__normal_q, self.__IK.q()[-14:])
         result = Solve(self.__IK.prog(), q0)
         if result.is_success():
             return [True, result.GetSolution()]
