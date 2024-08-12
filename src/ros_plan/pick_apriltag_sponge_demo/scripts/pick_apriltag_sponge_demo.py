@@ -442,7 +442,7 @@ class PickSpongeDemo(object):
             # ------------------- 抓取服务 -------------------
             # 打开虎口
             self.control_hand(PickSpongeDemo.DexterousHandPose.Open)
-            time.sleep(1)
+            time.sleep(0.5)
             # 合并爪子
             self.control_hand(PickSpongeDemo.DexterousHandPose.Catch)
             time.sleep(1)
@@ -450,6 +450,7 @@ class PickSpongeDemo(object):
             # 回到初始位置
             self.back_to_ready()
             self.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
+            time.sleep(0.5)
             self.back_to_zero()
 
             # ------------------- 结束 -------------------------
@@ -470,8 +471,8 @@ class PickSpongeDemo(object):
         box2_position = Point(0.40405573596968235943, -0.044880740545708279363, 0.18524433670557732) # ok
         box3_position = Point(0.35405573596968235943, -0.044880740545708279363, 0.08524433670557732) # ok
         box4_position = Point(0.40405573596968235943, -0.044880740545708279363, 0.08524433670557732) # fail
-        box5_position = Point(0.41405573596968235943, -0.094880740545708279363, 0.15524433670557732) # 
-        box_position = box5_position
+        box5_position = Point(0.41405573596968235943, -0.094880740545708279363, 0.15524433670557732) # fail
+        box_position = box3_position
 
         marker = Marker()
         marker.header.frame_id = "torso"
