@@ -20,12 +20,13 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 kuavo_sdk_dir = script_dir + "/../../moveit_interface_plan/scripts/"
 sys.path.append(kuavo_sdk_dir)
 
-from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import PoseStamped, Point, Quaternion
 from moveit_msgs.srv import GetPositionIK, GetPositionIKRequest
 from sensor_msgs.msg import JointState
 from apriltag_ros.msg import AprilTagDetectionArray
 from apriltag_ros.msg import AprilTagDetection
-from std_msgs.msg  import Header
+from std_msgs.msg  import Header, ColorRGBA
+from visualization_msgs.msg import Marker
 
 from utils import angle_to_rad, rad_to_angle
 from planner import Planner
@@ -44,8 +45,9 @@ Point_2 = angle_to_rad([ 30, 90, 0, -50, 90, -30, 0])
 Point_3 = angle_to_rad([-15, 90, 0, -50, 45, -35, 0])
 Point_4 = angle_to_rad([-50, 50, 0, -30,  0, -20, -20])
 # Point_5 = angle_to_rad([-50,  0, 0, -30,  0, -20, -10])
-Point_5 = angle_to_rad([-22.6, 15.0, 1.5, -23.5, 17.0, -50.0, 2.5])
-
+# Point_5 = angle_to_rad([-22.6, 15.0, 1.5, -23.5, 17.0, -50.0, 2.5])
+# Point_5 = angle_to_rad([-21.7, 13.5, 1.7, -24.0, 15.8, -51.0, 2])
+Point_5 = angle_to_rad( [-21.4, 10.0, 0.7, -24.7, 14.0, -53.2, -0.5])
 
 rospy.init_node("apriltag_pick_sponge_demo_node", anonymous=True)
 moveit_commander.roscpp_initialize(sys.argv)
@@ -76,9 +78,11 @@ trajectory_counter = 1
 MAX_TRAJECTORY_COUNT = 3
 # Y轴偏移量
 Y_TO_MOVEIT_OFFSET = 0
+ # 启动测试
+TEST_FLAG=True 
 # 检测识别的 AprilTag ID
 AprilTagID = 1
-
+ 
 class PickSpongeDemo(object):
     class DexterousHandPose(Enum):
         Zero = 0
@@ -101,7 +105,9 @@ class PickSpongeDemo(object):
             self.ee_name = "r_hand_end_virtual"
         else:
             self.ee_name = "l_hand_end_virtual"
-
+            
+        if TEST_FLAG == True:
+            self._visualization_marker_pub = rospy.Publisher('/visualization_marker', Marker, queue_size=10)
     def control_hand(self, pose:DexterousHandPose):
         zero_pose = [0, 0, 0, 0, 0, 0]
         hand_pose = [0, 0, 0, 0, 0, 0]
@@ -269,21 +275,28 @@ class PickSpongeDemo(object):
         if posestamped is None:
             raise ValueError("End-effector pose is not available.")
         
+        closed_axis = 0.05
+        step = 0.025
         diff = getattr(target_pose_stamped.pose.position, axis) - getattr(posestamped.pose.position, axis)
-        step = 0.015 * (-1 if diff < 0 else 1)
-
-        if abs(diff) > abs(step):
-            float_range = np.linspace(getattr(posestamped.pose.position, axis), 
-                                    getattr(target_pose_stamped.pose.position, axis), 
-                                    int(abs(diff) / abs(step)) + 1)
-            for value in float_range:
-                setattr(posestamped.pose.position, axis, value)
-                ik_joint_state = self.calculate_inverse_kinematics(posestamped)
-                if ik_joint_state is not None:
-                    self.plan_to_target_pose(ik_joint_state)
-                    ee_posestamped = joint_posestamped.posestamped(self.ee_name)
-                else:
-                    pass
+        if abs(diff) < closed_axis:
+            return
+        
+        step = step * (-1 if diff < 0 else 1)
+        target_axis = getattr(target_pose_stamped.pose.position, axis) - closed_axis * (-1 if diff < 0 else 1)
+        float_range = np.linspace(getattr(posestamped.pose.position, axis), 
+                                target_axis,
+                                int(abs(diff) / abs(step)) + 1)
+        for value in float_range:
+            setattr(posestamped.pose.position, axis, value)
+            ik_joint_state = self.calculate_inverse_kinematics(posestamped)
+            if ik_joint_state is not None:
+                self.plan_to_target_pose(ik_joint_state)
+                ee_posestamped = joint_posestamped.posestamped(self.ee_name)
+                print("ee_posestamped: ", ee_posestamped)
+                # print("current joint_state:\n", rad_to_angle(joint_state.position))
+                # print("", joint_state.position)
+            else:
+                pass
 
     def close_to_target(self, target_pose_stamped: PoseStamped):
         posestamped = joint_posestamped.posestamped(self.ee_name)
@@ -295,8 +308,8 @@ class PickSpongeDemo(object):
         z_diff = target_pose_stamped.pose.position.z - posestamped.pose.position.z
 
         self.move_towards_target(target_pose_stamped, 'z')
-        # self.move_towards_target(target_pose_stamped, 'y')
-        # self.move_towards_target(target_pose_stamped, 'x')
+        self.move_towards_target(target_pose_stamped, 'y')
+        self.move_towards_target(target_pose_stamped, 'x')
         
     def detection_callback(self, msg:AprilTagDetectionArray):
         """
@@ -365,10 +378,10 @@ class PickSpongeDemo(object):
         # 修改成斜着抓(老方法)
         # [ x: -179.9671049, y: -75.5501686, z: -179.8963931 ]
         # Orientation 1
-        # target_pose_stamped.pose.orientation.x = -0.0005388071066334781
-        # target_pose_stamped.pose.orientation.y = -0.7904212674887817
-        # target_pose_stamped.pose.orientation.z = 0.00032694187655405566
-        # target_pose_stamped.pose.orientation.w = 0.6125633213777487
+        target_pose_stamped.pose.orientation.x = -0.0005388071066334781
+        target_pose_stamped.pose.orientation.y = -0.7904212674887817
+        target_pose_stamped.pose.orientation.z = 0.00032694187655405566
+        target_pose_stamped.pose.orientation.w = 0.6125633213777487
 
         # Orientation 2 
         # target_pose_stamped.pose.orientation.x = 0.228144
@@ -382,6 +395,7 @@ class PickSpongeDemo(object):
         target_pose_stamped.pose.orientation.z = 0.193863
         target_pose_stamped.pose.orientation.w = 0.662227
 
+        # closed to target 
         self.close_to_target(target_pose_stamped)
         ee_pose_stamped = joint_posestamped.posestamped(self.ee_name)
         print("=====================================================")
@@ -459,13 +473,35 @@ class PickSpongeDemo(object):
             joint_state.position = data.q[:7] # 左手关节数据 rad
     
     def fake_detection_apriltag(self):
+        box1_position = Point(0.35, -0.04, 0.15)                                                     # ok           
+        box2_position = Point(0.40405573596968235943, -0.044880740545708279363, 0.18524433670557732) # ok
+        box3_position = Point(0.35405573596968235943, -0.044880740545708279363, 0.08524433670557732) #
+        box_position = box3_position
+
+        if TEST_FLAG == True:
+            marker = Marker()
+            marker.header.frame_id = "torso"
+            marker.header.stamp = rospy.Time.now()
+            marker.ns = "cube"
+            marker.id = 0
+            marker.type = Marker.CUBE
+            marker.action = Marker.ADD
+            marker.pose.position = box_position
+            marker.pose.orientation = Quaternion(0, 0, 0, 1)
+
+            marker.scale.x = 0.042
+            marker.scale.y = 0.042
+            marker.scale.z = 0.042
+
+            marker.color = ColorRGBA(1.0, 0.0, 0.0, 1.0)
+            self._visualization_marker_pub.publish(marker)
+
+        # fake april tag
         det  = AprilTagDetection()
         det.id.append(1)
         det.size = 0.04
         det.pose.header.seq = 183
-        det.pose.pose.pose.position.x = 0.35405573596968235943
-        det.pose.pose.pose.position.y = -0.084880740545708279363
-        det.pose.pose.pose.position.z = 0.08524433670557732
+        det.pose.pose.pose.position = box_position
         det.pose.pose.pose.orientation.x = 0.0889 
         det.pose.pose.pose.orientation.y = -0.04944
         det.pose.pose.pose.orientation.z = -0.762769
@@ -507,7 +543,7 @@ if __name__ == "__main__":
         joint_sub = rospy.Subscriber('/robot_arm_q_v_tau', robotArmQVVD, demo_instance.joint_callback)
     # 订阅 /robot_tag_info 话题
     apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, demo_instance.detection_callback)
-
+    
     # 设置频率为 10 Hz
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
