@@ -15,6 +15,7 @@ import sys
 import time
 import numpy as np
 from enum import Enum
+from scipy.spatial.transform import Rotation
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
 kuavo_sdk_dir = script_dir + "/../../moveit_interface_plan/scripts/"
@@ -385,7 +386,6 @@ class PickSpongeDemo(object):
         print("=====================================================")
         print("current joint_state:\n", rad_to_angle(joint_state.position))
         print("=====================================================")
-        print("ee_endeffector pose_stamped:", ee_pose_stamped)
         
         ik_ok = False
         orientation_list = [orientation3, orientation2, orientation1]
@@ -428,6 +428,13 @@ class PickSpongeDemo(object):
             posestamped = joint_posestamped.posestamped(self.ee_name)
             if posestamped is not None:
                 print("end_effector pose_stamped:\n", posestamped.pose)
+                quat = [posestamped.pose.orientation.x,
+                posestamped.pose.orientation.y,
+                posestamped.pose.orientation.z,
+                posestamped.pose.orientation.w]
+                # 调整四元数顺序为 [x, y, z, w] 并转换为欧拉角
+                rpy = Rotation.from_quat(quat).as_euler('zyx', degrees=False)
+                print("ee_endeffector rpy:", rpy)
                 print("=====================================================")
         else:
             rospy.logerr("Failed to plan trajectory")
