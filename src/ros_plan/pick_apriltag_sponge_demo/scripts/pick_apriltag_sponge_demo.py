@@ -77,7 +77,7 @@ trajectory_counter = 1
 # 最大轨迹次数 2 规划一次 / 3 规划2次 / 4 规划3次
 MAX_TRAJECTORY_COUNT = 3
 # Y轴偏移量
-Y_TO_MOVEIT_OFFSET = 0
+Y_TO_MOVEIT_OFFSET = -0.015
  # 启动测试
 TEST_FLAG=True 
 # 检测识别的 AprilTag ID
@@ -175,30 +175,30 @@ class PickSpongeDemo(object):
         print("================= 固定点 轨迹规划 =====================")
         print("======================== ready to point_1 ========================")
         planner.set_start_state(Point_zero)
-        traj = planner.plan_to_target_joints(Point_1)
-        logger.dump_traj(traj, file_name="ready_p1")
-        executor.execute_traj(traj, wait=True)
+        # traj = planner.plan_to_target_joints(Point_1)
+        # logger.dump_traj(traj, file_name="ready_p1")
+        # executor.execute_traj(traj, wait=True)
 
-        print("======================== ready to point_2 ========================")
-        planner.set_start_state(Point_1)
-        traj = planner.plan_to_target_joints(Point_2)
-        logger.dump_traj(traj, file_name="ready_p2")
-        executor.execute_traj(traj, wait=True)
+        # print("======================== ready to point_2 ========================")
+        # planner.set_start_state(Point_1)
+        # traj = planner.plan_to_target_joints(Point_2)
+        # logger.dump_traj(traj, file_name="ready_p2")
+        # executor.execute_traj(traj, wait=True)
 
-        print("======================== ready to point_3 ========================")
-        planner.set_start_state(Point_2)
-        traj = planner.plan_to_target_joints(Point_3)
-        logger.dump_traj(traj, file_name="ready_p3")
-        executor.execute_traj(traj, wait=True)
+        # print("======================== ready to point_3 ========================")
+        # planner.set_start_state(Point_2)
+        # traj = planner.plan_to_target_joints(Point_3)
+        # logger.dump_traj(traj, file_name="ready_p3")
+        # executor.execute_traj(traj, wait=True)
 
-        print("======================== ready to point_4 ========================")
-        planner.set_start_state(Point_3)
-        traj = planner.plan_to_target_joints(Point_4)
-        logger.dump_traj(traj, file_name="ready_p4")
-        executor.execute_traj(traj, wait=True)
+        # print("======================== ready to point_4 ========================")
+        # planner.set_start_state(Point_3)
+        # traj = planner.plan_to_target_joints(Point_4)
+        # logger.dump_traj(traj, file_name="ready_p4")
+        # executor.execute_traj(traj, wait=True)
         
-        print("======================== ready to point_5 ========================")
-        planner.set_start_state(Point_4)
+        # print("======================== ready to point_5 ========================")
+        # planner.set_start_state(Point_4)
         traj = planner.plan_to_target_joints(Point_5)
         executor.execute_traj(traj, wait=True)
         logger.dump_traj(traj, file_name="ready_p5")
@@ -206,7 +206,7 @@ class PickSpongeDemo(object):
         print("======================== ready to pick sponge =======================")
 
         # 等待固定轨迹发布完毕
-        time.sleep(7)
+        time.sleep(2)
 
     def back_to_ready(self):
         """
@@ -467,12 +467,15 @@ class PickSpongeDemo(object):
             joint_state.position = data.q[:7] # 左手关节数据 rad
     
     def fake_detection_apriltag(self):
-        box1_position = Point(0.35, -0.04, 0.15)                                                     # ok           
-        box2_position = Point(0.40405573596968235943, -0.044880740545708279363, 0.18524433670557732) # ok
-        box3_position = Point(0.35405573596968235943, -0.044880740545708279363, 0.08524433670557732) # ok
-        box4_position = Point(0.40405573596968235943, -0.044880740545708279363, 0.08524433670557732) # fail
-        box5_position = Point(0.41405573596968235943, -0.094880740545708279363, 0.15524433670557732) # fail
-        box_position = box2_position
+        # right hand pick position range:
+        # 0.30, -0.14, 0.10  
+        #  |       |     |
+        # 0.42, -0.04, 0.23
+
+        # 0.40, -0.08, 0.15  Good!
+ 
+        case1_position = Point(0.40, -0.08, 0.15)
+        box_position = case1_position
 
         marker = Marker()
         marker.header.frame_id = "torso"
@@ -484,9 +487,9 @@ class PickSpongeDemo(object):
         marker.pose.position = box_position
         marker.pose.orientation = Quaternion(0, 0, 0, 1)
 
-        marker.scale.x = 0.042
-        marker.scale.y = 0.042
-        marker.scale.z = 0.042
+        marker.scale.x = 0.052
+        marker.scale.y = 0.052
+        marker.scale.z = 0.052
 
         marker.color = ColorRGBA(1.0, 0.0, 0.0, 1.0)
         self._visualization_marker_pub.publish(marker)
