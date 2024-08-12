@@ -107,7 +107,7 @@ class PickSpongeDemo(object):
             self.ee_name = "l_hand_end_virtual"
             
         if TEST_FLAG == True:
-            self._visualization_marker_pub = rospy.Publisher('/visualization_marker', Marker, queue_size=10)
+            self._visualization_marker_pub = rospy.Publisher('/visualization_marker', Marker, queue_size=10)   
     def control_hand(self, pose:DexterousHandPose):
         zero_pose = [0, 0, 0, 0, 0, 0]
         hand_pose = [0, 0, 0, 0, 0, 0]
@@ -299,14 +299,6 @@ class PickSpongeDemo(object):
                 pass
 
     def close_to_target(self, target_pose_stamped: PoseStamped):
-        posestamped = joint_posestamped.posestamped(self.ee_name)
-        if posestamped is None:
-            raise ValueError("End-effector pose is not available.")
-        
-        x_diff = target_pose_stamped.pose.position.x - posestamped.pose.position.x
-        y_diff = target_pose_stamped.pose.position.y - posestamped.pose.position.y
-        z_diff = target_pose_stamped.pose.position.z - posestamped.pose.position.z
-
         self.move_towards_target(target_pose_stamped, 'z')
         self.move_towards_target(target_pose_stamped, 'y')
         self.move_towards_target(target_pose_stamped, 'x')
@@ -378,23 +370,13 @@ class PickSpongeDemo(object):
         # 修改成斜着抓(老方法)
         # [ x: -179.9671049, y: -75.5501686, z: -179.8963931 ]
         # Orientation 1
-        target_pose_stamped.pose.orientation.x = -0.0005388071066334781
-        target_pose_stamped.pose.orientation.y = -0.7904212674887817
-        target_pose_stamped.pose.orientation.z = 0.00032694187655405566
-        target_pose_stamped.pose.orientation.w = 0.6125633213777487
-
+        orientation1 = Quaternion(-0.0005388071066334781, -0.7904212674887817, 0.00032694187655405566, 0.6125633213777487)
         # Orientation 2 
-        # target_pose_stamped.pose.orientation.x = 0.228144
-        # target_pose_stamped.pose.orientation.y = -0.690828
-        # target_pose_stamped.pose.orientation.z = 0.253383
-        # target_pose_stamped.pose.orientation.w = 0.637577
-
+        orientation2 = Quaternion(0.228144, -0.690828, 0.253383, 0.637577)
         # Orientation 3
-        target_pose_stamped.pose.orientation.x = 0.15568
-        target_pose_stamped.pose.orientation.y = -0.706849
-        target_pose_stamped.pose.orientation.z = 0.193863
-        target_pose_stamped.pose.orientation.w = 0.662227
-
+        orientation3 = Quaternion(0.15568, -0.706849, 0.193863, 0.662227)
+        
+        target_pose_stamped.pose.orientation = orientation3
         # closed to target 
         self.close_to_target(target_pose_stamped)
         ee_pose_stamped = joint_posestamped.posestamped(self.ee_name)
@@ -404,18 +386,29 @@ class PickSpongeDemo(object):
         print("current joint_state:\n", rad_to_angle(joint_state.position))
         print("=====================================================")
         print("ee_endeffector pose_stamped:", ee_pose_stamped)
-
-        ik_joint_state = self.computeIK(target_pose_stamped)
-        if ik_joint_state is None:
-            rospy.logerr("computeIK failed!")
-            # try IK 2 : calculate_inverse_kinematics
-            ik_joint_state = self.calculate_inverse_kinematics(target_pose_stamped)
+        
+        ik_ok = False
+        orientation_list = [orientation3, orientation2, orientation1]
+        for orientation in orientation_list:
+            target_pose_stamped.pose.orientation = orientation
+            ik_joint_state = self.computeIK(target_pose_stamped)
             if ik_joint_state is None:
-                rospy.logerr("calculate_inverse_kinematics failed!")
-                return
-            
-        print("ik joint_states:\n", rad_to_angle(ik_joint_state))
-        print("=====================================================")
+                rospy.logerr("computeIK failed!")
+                # try IK 2 : calculate_inverse_kinematics
+                ik_joint_state = self.calculate_inverse_kinematics(target_pose_stamped)
+                if ik_joint_state is None:
+                    rospy.logerr("calculate_inverse_kinematics failed!")
+                    continue
+          
+            print("ik joint_states:\n", rad_to_angle(ik_joint_state))
+            print("=====================================================")
+            ik_ok = True
+            break
+
+        if ik_ok == False:
+            rospy.logerr("All Orientations IK fail!")
+            return 
+        
         # 规划执行
         flag = self.plan_to_target_pose(ik_joint_state)
         if flag:
@@ -475,26 +468,27 @@ class PickSpongeDemo(object):
     def fake_detection_apriltag(self):
         box1_position = Point(0.35, -0.04, 0.15)                                                     # ok           
         box2_position = Point(0.40405573596968235943, -0.044880740545708279363, 0.18524433670557732) # ok
-        box3_position = Point(0.35405573596968235943, -0.044880740545708279363, 0.08524433670557732) #
-        box_position = box3_position
+        box3_position = Point(0.35405573596968235943, -0.044880740545708279363, 0.08524433670557732) # ok
+        box4_position = Point(0.40405573596968235943, -0.044880740545708279363, 0.08524433670557732) # fail
+        box5_position = Point(0.41405573596968235943, -0.094880740545708279363, 0.15524433670557732) # 
+        box_position = box5_position
 
-        if TEST_FLAG == True:
-            marker = Marker()
-            marker.header.frame_id = "torso"
-            marker.header.stamp = rospy.Time.now()
-            marker.ns = "cube"
-            marker.id = 0
-            marker.type = Marker.CUBE
-            marker.action = Marker.ADD
-            marker.pose.position = box_position
-            marker.pose.orientation = Quaternion(0, 0, 0, 1)
+        marker = Marker()
+        marker.header.frame_id = "torso"
+        marker.header.stamp = rospy.Time.now()
+        marker.ns = "cube"
+        marker.id = 0
+        marker.type = Marker.CUBE
+        marker.action = Marker.ADD
+        marker.pose.position = box_position
+        marker.pose.orientation = Quaternion(0, 0, 0, 1)
 
-            marker.scale.x = 0.042
-            marker.scale.y = 0.042
-            marker.scale.z = 0.042
+        marker.scale.x = 0.042
+        marker.scale.y = 0.042
+        marker.scale.z = 0.042
 
-            marker.color = ColorRGBA(1.0, 0.0, 0.0, 1.0)
-            self._visualization_marker_pub.publish(marker)
+        marker.color = ColorRGBA(1.0, 0.0, 0.0, 1.0)
+        self._visualization_marker_pub.publish(marker)
 
         # fake april tag
         det  = AprilTagDetection()
@@ -519,6 +513,7 @@ def l_to_r(point):
 
 if __name__ == "__main__":
     # 等待服务启动，按下inter键即可开始AprilTag抓取规划
+    
     key = input("按下Enter键 开始进行 AprilTag 抓取规划 -------------")
     
     # 初始化固定的位置， 右手时需要调整
@@ -547,7 +542,8 @@ if __name__ == "__main__":
     # 设置频率为 10 Hz
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
-        demo_instance.fake_detection_apriltag()
+        if TEST_FLAG == True:
+            demo_instance.fake_detection_apriltag()
         # 在循环中处理回调
         rate.sleep()
 
