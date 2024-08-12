@@ -214,7 +214,7 @@ class PickSpongeDemo(object):
         executor.execute_traj(traj, wait=True)
         logger.dump_traj(traj, file_name="backto_ready")
 
-        time.sleep(2)
+        time.sleep(1.50)
 
     def back_to_zero(self):
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
@@ -250,7 +250,7 @@ class PickSpongeDemo(object):
         logger.dump_traj(traj, file_name="backto_p0")
         
         # 等待执行完毕 
-        time.sleep(6)
+        time.sleep(5.50)
 
     def plan_to_target_pose(self, target_joint_state) -> bool:
         planner.set_start_state(joint_state.position)
@@ -259,72 +259,45 @@ class PickSpongeDemo(object):
             logger.dump_traj(traj, file_name="plan")
             executor.execute_traj(traj, wait=True)
             # 加入等待
-            time.sleep(2)
+            time.sleep(1.25)
             return True
         
         return False
-    def close_to_target(self, taget_pose_stamped:PoseStamped):
+    def move_towards_target(self, target_pose_stamped: PoseStamped, axis: str):
+        """Move the end effector towards the target pose along a specific axis."""
         posestamped = joint_posestamped.posestamped(self.ee_name)
         if posestamped is None:
-            return
+            raise ValueError("End-effector pose is not available.")
         
-        x_diff = taget_pose_stamped.pose.position.x - posestamped.pose.position.x
-        y_diff = taget_pose_stamped.pose.position.y - posestamped.pose.position.y
-        z_diff = taget_pose_stamped.pose.position.z - posestamped.pose.position.z
+        diff = getattr(target_pose_stamped.pose.position, axis) - getattr(posestamped.pose.position, axis)
+        step = 0.015 * (-1 if diff < 0 else 1)
 
-        step_x = 0.015
-        step_y = 0.015
-        step_z = 0.015
-        if x_diff < 0:
-            step_x = -step_x
-        if y_diff < 0:
-            step_y = -step_y
-        if z_diff < 0:
-            step_z = -step_z
-
-        print("x diff:", x_diff)
-        print("y diff:", y_diff)
-        print("z diff:", z_diff)
-
-        float_range = np.arange(posestamped.pose.position.z, taget_pose_stamped.pose.position.z, step_z)
-        if z_diff > 0.015 or z_diff < -0.015:
-            for i_z in float_range:
-                posestamped.pose.position.z = i_z
+        if abs(diff) > abs(step):
+            float_range = np.linspace(getattr(posestamped.pose.position, axis), 
+                                    getattr(target_pose_stamped.pose.position, axis), 
+                                    int(abs(diff) / abs(step)) + 1)
+            for value in float_range:
+                setattr(posestamped.pose.position, axis, value)
                 ik_joint_state = self.calculate_inverse_kinematics(posestamped)
                 if ik_joint_state is not None:
                     self.plan_to_target_pose(ik_joint_state)
                     ee_posestamped = joint_posestamped.posestamped(self.ee_name)
-                    print("ee_endeffector:", ee_posestamped)
                 else:
-                    print("ik fail:", posestamped)  
+                    pass
 
-        float_range = np.arange(posestamped.pose.position.y, taget_pose_stamped.pose.position.y, step_y)        
-        if y_diff > 0.015 or y_diff < -0.015:
-            for i_y in float_range:
-                posestamped.pose.position.y = i_y
-                ik_joint_state = self.calculate_inverse_kinematics(posestamped)
-                if ik_joint_state is not None:
-                    self.plan_to_target_pose(ik_joint_state)
-                    ee_posestamped = joint_posestamped.posestamped(self.ee_name)
-                    print("ee_endeffector:", ee_posestamped)
-                else:
-                    print("ik fail:", posestamped)    
+    def close_to_target(self, target_pose_stamped: PoseStamped):
+        posestamped = joint_posestamped.posestamped(self.ee_name)
+        if posestamped is None:
+            raise ValueError("End-effector pose is not available.")
         
-        float_range = np.arange(posestamped.pose.position.x, taget_pose_stamped.pose.position.x, step_x)    
-        if x_diff > 0.015 or x_diff < -0.015:
-            for i_x in float_range:
-                posestamped.pose.position.x = i_x
-                ik_joint_state = self.calculate_inverse_kinematics(posestamped)
-                if ik_joint_state is not None:
-                    self.plan_to_target_pose(ik_joint_state)
-                    ee_posestamped = joint_posestamped.posestamped(self.ee_name)
-                    print("ee_endeffector:", ee_posestamped)
-                else:
-                    print("ik fail:", posestamped)
+        x_diff = target_pose_stamped.pose.position.x - posestamped.pose.position.x
+        y_diff = target_pose_stamped.pose.position.y - posestamped.pose.position.y
+        z_diff = target_pose_stamped.pose.position.z - posestamped.pose.position.z
 
-        # key = input("按下Enter键  XYZ -------------")
-
-
+        self.move_towards_target(target_pose_stamped, 'z')
+        # self.move_towards_target(target_pose_stamped, 'y')
+        # self.move_towards_target(target_pose_stamped, 'x')
+        
     def detection_callback(self, msg:AprilTagDetectionArray):
         """
         AprilTagDetectionArray:
