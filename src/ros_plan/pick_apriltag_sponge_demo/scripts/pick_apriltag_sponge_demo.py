@@ -47,7 +47,6 @@ Point_3 = angle_to_rad([-15, 90, 0, -50, 45, -35, 0])
 Point_4 = angle_to_rad([-50, 50, 0, -30,  0, -20, -20])
 # Point_5 = angle_to_rad([-50,  0, 0, -30,  0, -20, -10])
 # Point_5 = angle_to_rad([-22.6, 15.0, 1.5, -23.5, 17.0, -50.0, 2.5])
-# Point_5 = angle_to_rad([-21.7, 13.5, 1.7, -24.0, 15.8, -51.0, 2])
 Point_5 = angle_to_rad( [-21.4, 10.0, 0.7, -24.7, 14.0, -53.2, -0.5])
 
 rospy.init_node("apriltag_pick_sponge_demo_node", anonymous=True)
@@ -176,30 +175,30 @@ class PickSpongeDemo(object):
         print("================= 固定点 轨迹规划 =====================")
         print("======================== ready to point_1 ========================")
         planner.set_start_state(Point_zero)
-        # traj = planner.plan_to_target_joints(Point_1)
-        # logger.dump_traj(traj, file_name="ready_p1")
-        # executor.execute_traj(traj, wait=True)
+        traj = planner.plan_to_target_joints(Point_1)
+        logger.dump_traj(traj, file_name="ready_p1")
+        executor.execute_traj(traj, wait=True)
 
-        # print("======================== ready to point_2 ========================")
-        # planner.set_start_state(Point_1)
-        # traj = planner.plan_to_target_joints(Point_2)
-        # logger.dump_traj(traj, file_name="ready_p2")
-        # executor.execute_traj(traj, wait=True)
+        print("======================== ready to point_2 ========================")
+        planner.set_start_state(Point_1)
+        traj = planner.plan_to_target_joints(Point_2)
+        logger.dump_traj(traj, file_name="ready_p2")
+        executor.execute_traj(traj, wait=True)
 
-        # print("======================== ready to point_3 ========================")
-        # planner.set_start_state(Point_2)
-        # traj = planner.plan_to_target_joints(Point_3)
-        # logger.dump_traj(traj, file_name="ready_p3")
-        # executor.execute_traj(traj, wait=True)
+        print("======================== ready to point_3 ========================")
+        planner.set_start_state(Point_2)
+        traj = planner.plan_to_target_joints(Point_3)
+        logger.dump_traj(traj, file_name="ready_p3")
+        executor.execute_traj(traj, wait=True)
 
-        # print("======================== ready to point_4 ========================")
-        # planner.set_start_state(Point_3)
-        # traj = planner.plan_to_target_joints(Point_4)
-        # logger.dump_traj(traj, file_name="ready_p4")
-        # executor.execute_traj(traj, wait=True)
+        print("======================== ready to point_4 ========================")
+        planner.set_start_state(Point_3)
+        traj = planner.plan_to_target_joints(Point_4)
+        logger.dump_traj(traj, file_name="ready_p4")
+        executor.execute_traj(traj, wait=True)
         
-        # print("======================== ready to point_5 ========================")
-        # planner.set_start_state(Point_4)
+        print("======================== ready to point_5 ========================")
+        planner.set_start_state(Point_4)
         traj = planner.plan_to_target_joints(Point_5)
         executor.execute_traj(traj, wait=True)
         logger.dump_traj(traj, file_name="ready_p5")
@@ -378,8 +377,10 @@ class PickSpongeDemo(object):
         orientation3 = Quaternion(0.15568, -0.706849, 0.193863, 0.662227)
         
         target_pose_stamped.pose.orientation = orientation3
+        
         # closed to target 
-        self.close_to_target(target_pose_stamped)
+        # self.close_to_target(target_pose_stamped)
+
         ee_pose_stamped = joint_posestamped.posestamped(self.ee_name)
         print("=====================================================")
         print("target pose_stamped:\n", target_pose_stamped.pose)
@@ -481,7 +482,7 @@ class PickSpongeDemo(object):
 
         # 0.40, -0.08, 0.15  Good!
  
-        case1_position = Point(0.40, -0.08, 0.15)
+        case1_position = Point(0.37, -0.10, 0.15)
         box_position = case1_position
 
         marker = Marker()
@@ -503,8 +504,8 @@ class PickSpongeDemo(object):
 
         # fake april tag
         det  = AprilTagDetection()
-        det.id.append(1)
-        det.size = 0.04
+        det.id.append(AprilTagID)
+        det.size = 0.042
         det.pose.header.seq = 183
         det.pose.pose.pose.position = box_position
         det.pose.pose.pose.orientation.x = 0.0889 
