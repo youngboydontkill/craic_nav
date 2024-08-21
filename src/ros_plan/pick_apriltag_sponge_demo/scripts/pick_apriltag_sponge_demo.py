@@ -79,7 +79,7 @@ MAX_TRAJECTORY_COUNT = 3
 # Y轴偏移量
 Y_TO_MOVEIT_OFFSET = -0.015
  # 启动测试
-TEST_FLAG=True 
+TEST_FLAG=False 
 # 检测识别的 AprilTag ID
 AprilTagID = 1
  
@@ -492,7 +492,7 @@ class PickSpongeDemo(object):
 
         # 0.40, -0.08, 0.15  Good!
  
-        case1_position = Point(0.30, -0.12, 0.12)
+        case1_position = Point(0.40, -0.12, 0.15)
         box_position = case1_position
 
         marker = Marker()
@@ -557,9 +557,10 @@ if __name__ == "__main__":
         joint_sub = rospy.Subscriber('/robot_arm_q_v_tau', robotArmInfo, demo_instance.joint_callback)
     else:
         joint_sub = rospy.Subscriber('/robot_arm_q_v_tau', robotArmQVVD, demo_instance.joint_callback)
-    # 订阅 /robot_tag_info 话题
-    apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, demo_instance.detection_callback)
-    
+    if TEST_FLAG == False:
+        # 订阅 /robot_tag_info 话题
+        apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, demo_instance.detection_callback)
+        
     # 设置频率为 10 Hz
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
