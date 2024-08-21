@@ -70,7 +70,7 @@ Stephen Brawner (brawner@gmail.com)
     name="head_camera"
     type="fixed">
     <origin
-      xyz="0.078507 0.00346635 0.47328"
+      xyz="0.078507 0.0146635 0.47328"
       rpy="0 0.87388303 0" />
     <parent
       link="torso" />
