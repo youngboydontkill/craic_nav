@@ -79,7 +79,7 @@ MAX_TRAJECTORY_COUNT = 3
 # Y轴偏移量
 Y_TO_MOVEIT_OFFSET = -0.015
  # 启动测试
-TEST_FLAG=False 
+TEST_FLAG=True 
 # 检测识别的 AprilTag ID
 AprilTagID = 1
  
@@ -161,7 +161,7 @@ class PickSpongeDemo(object):
                 else:
                     return left_arm_angles_rad
             else:
-                rospy.logerr("Inverse kinematics failed with error code: %d", ik_response.error_code.val)
+                # rospy.logerr("Inverse kinematics failed with error code: %d", ik_response.error_code.val)
                 return None
         except rospy.ServiceException as e:
             rospy.logerr("Service call failed: %s", str(e))
@@ -367,57 +367,55 @@ class PickSpongeDemo(object):
         target_pose_stamped.pose.position.y = (target_detection_pose.position.y + Y_TO_MOVEIT_OFFSET)
         target_pose_stamped.pose.position.z = target_detection_pose.position.z
 
-        # 修改成斜着抓(老方法)
-        # [ x: -179.9671049, y: -75.5501686, z: -179.8963931 ]
         # Orientation 1
         rpy1 = [0, -1.5707963, 0]
         rpy1_quat = Rotation.from_euler('xyz', rpy1).as_quat()
         orientation1 = Quaternion(rpy1_quat[0], rpy1_quat[1], rpy1_quat[2], rpy1_quat[3])
         # orientation1 = Quaternion(-0.0005388071066334781, -0.7904212674887817, 0.00032694187655405566, 0.6125633213777487)
+        
         # Orientation 2 
         rpy2= [0, -1.5707963, 1.5707963]
         rpy2_quat = Rotation.from_euler('xyz', rpy2).as_quat()
         orientation2 = Quaternion(rpy2_quat[0], rpy2_quat[1], rpy2_quat[2], rpy2_quat[3])
-        # orientation2 = Quaternion(0.228144, -0.690828, 0.253383, 0.637577)
         
         # Orientation 3
         rpy3 = [0, -1.5707963, 0.78539815]
         rpy3_quat = Rotation.from_euler('xyz', rpy3).as_quat()
         orientation3 = Quaternion(rpy3_quat[0], rpy3_quat[1], rpy3_quat[2], rpy3_quat[3])
-        # orientation3 = Quaternion(0.15568, -0.706849, 0.193863, 0.662227)
-        
+    
         target_pose_stamped.pose.orientation = orientation3
         
         # closed to target 
         # self.close_to_target(target_pose_stamped)
 
-        ee_pose_stamped = joint_posestamped.posestamped(self.ee_name)
-        print("=====================================================")
-        print("target pose_stamped:\n", target_pose_stamped.pose)
-        print("=====================================================")
-        print("current joint_state:\n", rad_to_angle(joint_state.position))
-        print("=====================================================")
-        
         ik_ok = False
         orientation_list = [orientation1, orientation2, orientation3]
         for orientation in orientation_list:
             target_pose_stamped.pose.orientation = orientation
             ik_joint_state = self.computeIK(target_pose_stamped)
             if ik_joint_state is None:
-                rospy.logerr("computeIK failed!")
+                rospy.logwarn("computeIK failed!")
                 # try IK 2 : calculate_inverse_kinematics
                 ik_joint_state = self.calculate_inverse_kinematics(target_pose_stamped)
                 if ik_joint_state is None:
-                    rospy.logerr("calculate_inverse_kinematics failed!")
+                    rospy.logwarn("calculate inverse kinematics failed!")
                     continue
-          
-            print("ik joint_states:\n", rad_to_angle(ik_joint_state))
+            
+            ee_pose_stamped = joint_posestamped.posestamped(self.ee_name)            
+            print("=====================================================")
+            print("target pose_stamped:\n", target_pose_stamped.pose)
+            print("=====================================================")
+            print("current joint_state:\n", rad_to_angle(joint_state.position))
+            print("=====================================================")      
+            print("ik joint_state:\n", rad_to_angle(ik_joint_state))
+            print("=====================================================")
+            print("ee pose_stamped:\n", ee_pose_stamped)
             print("=====================================================")
             ik_ok = True
             break
 
         if ik_ok == False:
-            rospy.logerr("All Orientations IK fail!")
+            rospy.logwarn("无法规划到改位置抓取，请放置在合理的区域内！")
             return 
         
         # 规划执行

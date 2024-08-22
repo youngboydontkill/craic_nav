@@ -51,7 +51,8 @@ cali_point5 = [0.43, -0.12, 0.15]
 cali_points = [cali_point1, cali_point2, cali_point3, cali_point4, cali_point5]
 
 offset = [0.0, 0.0, 0.0]
-cali_counter = 4
+cali_counter = 0
+
 rospy.init_node("apriltag_pick_sponge_cali_node", anonymous=True)
 moveit_commander.roscpp_initialize(sys.argv)
 
@@ -85,6 +86,21 @@ class PickSpongeDemo(object):
             self.ee_name = "r_hand_end_virtual"
         else:
             self.ee_name = "l_hand_end_virtual"
+    def control_hand(self, pose:DexterousHandPose):
+        zero_pose = [0, 0, 0, 0, 0, 0]
+        hand_pose = [0, 0, 0, 0, 0, 0]
+        if pose == PickSpongeDemo.DexterousHandPose.Zero:
+            hand_pose = [0, 0, 0, 0, 0, 0]      # Zero
+        elif pose == PickSpongeDemo.DexterousHandPose.Open:
+            hand_pose = [100, 0, 0, 0, 0, 0]    # Open
+        else:
+            hand_pose = [65, 65, 65, 65, 65, 65]# Catch
+
+        if self._move_group_name == "r_arm_group":  
+            self._kuavo_robot.set_end_control(zero_pose, hand_pose)
+        else:
+            self._kuavo_robot.set_end_control(hand_pose, zero_pose)
+
     def calculate_inverse_kinematics(self, target_pose_stamped):
         ik_service = rospy.ServiceProxy('/compute_ik', GetPositionIK)
         ik_request = GetPositionIKRequest()
@@ -162,11 +178,16 @@ class PickSpongeDemo(object):
         y = ee_pose_stamped.pose.position.y - april_tag.pose.pose.pose.position.y
         z = ee_pose_stamped.pose.position.z - april_tag.pose.pose.pose.position.z
 
-        new_offset = [(a + b) for a, b in zip([x, y, z], offset)]
-        offset = [a/(index+1) for a in new_offset]
         cali_counter += 1
-        print(f"index: {index}, offset: {offset}")
-        print("=====================================================")
+        new_offset = [(a + b) for a, b in zip([x, y, z], offset)]
+        offset = new_offset
+        xyz = [a/cali_counter for a in offset]
+        print(f"index: {index}, offset: {xyz}")
+        print(f"=====================================================")
+        with open(script_dir + '/data.txt', 'a') as f:
+                f.write(f"======================== point: {index} ==========================\n")
+                f.write(f"ee_pose:\n {ee_pose_stamped.pose}\ntag_pose:\n{april_tag.pose.pose.pose}\noffset: {xyz}\n")
+                f.write(("=============================================================\n"))
 
     def cali_camera_xyz(self, points: list):
         global joint_state
@@ -176,6 +197,9 @@ class PickSpongeDemo(object):
         quat = Rotation.from_euler('xyz', rpy).as_quat()
         orientation1 = Quaternion(quat[0], quat[1], quat[2], quat[3])
 
+        with open(script_dir + '/data.txt', 'w') as f:
+            f.write(f"==================== cali head_camera xyz ==================\n")
+                        
         for index in range(len(points)):
             # key = input(" 按下Enter键采集数据 -------------")
             target_pose_stamped = PoseStamped()
@@ -251,11 +275,18 @@ if __name__ == "__main__":
     
     # 准备抓取
     demo_instance.ready_catch()
+    key = input("按下Enter键 抓取海绵块测试 -------------")
+    demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
+    time.sleep(1)
+    demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Catch)
+    time.sleep(1)
+
     demo_instance.cali_camera_xyz(cali_points)
     demo_instance.back_to_ready()
     demo_instance.back_to_zero()
+    demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
 
-    xyz = [(a)/cali_counter for a in offset]
+    xyz = [a/cali_counter for a in offset]
 
-    print(f"cali_torso_xyz done, xyz: {xyz}")
+    rospy.logwarn(f"校准结束，请在 URDF 中 head_camera 原有基础上加上值(x,y,z): {xyz}")
     publisher.stop_auto_publish()

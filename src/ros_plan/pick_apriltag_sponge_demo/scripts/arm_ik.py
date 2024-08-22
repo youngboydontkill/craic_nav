@@ -112,8 +112,8 @@ class ArmIk:
             ]
             is_success, q = self.__IK.solve(pose_list, start_q)
             if not is_success:
-                print(f"left hand: rpy:{pose_list[1][0]}, xyz:{pose_list[1][1]}")
-                print(f"right hand: rpy:{pose_list[2][0]}, xyz:{pose_list[2][1]}")
+                # print(f"left hand: rpy:{pose_list[1][0]}, xyz:{pose_list[1][1]}")
+                # print(f"right hand: rpy:{pose_list[2][0]}, xyz:{pose_list[2][1]}")
                 return None
             else:
                 return q 
