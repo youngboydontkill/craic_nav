@@ -9,7 +9,6 @@
 import sys
 import rospy
 import moveit_commander
-import math
 import os
 import sys
 import time
@@ -368,18 +367,16 @@ class PickSpongeDemo(object):
         target_pose_stamped.pose.position.z = target_detection_pose.position.z
 
         # Orientation 1
-        rpy1 = [0, -1.5707963, 0]
+        rpy1 = [0, -1.5707963, 0.78539815/3.0]
         rpy1_quat = Rotation.from_euler('xyz', rpy1).as_quat()
         orientation1 = Quaternion(rpy1_quat[0], rpy1_quat[1], rpy1_quat[2], rpy1_quat[3])
-        # orientation1 = Quaternion(-0.0005388071066334781, -0.7904212674887817, 0.00032694187655405566, 0.6125633213777487)
         
-        # Orientation 2 
-        rpy2= [0, -1.5707963, 1.5707963]
+        rpy2 = [0, -1.5707963, 0]
         rpy2_quat = Rotation.from_euler('xyz', rpy2).as_quat()
         orientation2 = Quaternion(rpy2_quat[0], rpy2_quat[1], rpy2_quat[2], rpy2_quat[3])
         
         # Orientation 3
-        rpy3 = [0, -1.5707963, 0.78539815]
+        rpy3 = [0, -1.5707963, 0.78539815/2.0]
         rpy3_quat = Rotation.from_euler('xyz', rpy3).as_quat()
         orientation3 = Quaternion(rpy3_quat[0], rpy3_quat[1], rpy3_quat[2], rpy3_quat[3])
     
@@ -466,7 +463,7 @@ class PickSpongeDemo(object):
             # 回到初始位置
             self.back_to_ready()
             self.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
-            time.sleep(0.5)
+            time.sleep(1)
             self.back_to_zero()
 
             # ------------------- 结束 -------------------------
