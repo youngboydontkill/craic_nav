@@ -43,9 +43,9 @@ Point_4 = angle_to_rad([-50, 50, 0, -30,  0, -20, -20])
 Point_5 = angle_to_rad( [-21.4, 10.0, 0.7, -24.7, 14.0, -53.2, -0.5])
 ready_points = [Point_zero, Point_1, Point_2, Point_3, Point_4, Point_5]
 
-cali_point1 = [0.39, -0.12, 0.20]
-cali_point2 = [0.39, -0.06, 0.20]
-cali_point3 = [0.42, -0.08, 0.15]
+cali_point1 = [0.39, -0.12, 0.20] 
+cali_point2 = [0.39, -0.06, 0.20] 
+cali_point3 = [0.42, -0.08, 0.15] 
 cali_point4 = [0.42, -0.08, 0.15]
 cali_point5 = [0.43, -0.12, 0.15]
 cali_points = [cali_point1, cali_point2, cali_point3, cali_point4, cali_point5]
@@ -87,19 +87,15 @@ class PickSpongeDemo(object):
         else:
             self.ee_name = "l_hand_end_virtual"
     def control_hand(self, pose:DexterousHandPose):
-        zero_pose = [0, 0, 0, 0, 0, 0]
         hand_pose = [0, 0, 0, 0, 0, 0]
         if pose == PickSpongeDemo.DexterousHandPose.Zero:
             hand_pose = [0, 0, 0, 0, 0, 0]      # Zero
         elif pose == PickSpongeDemo.DexterousHandPose.Open:
-            hand_pose = [100, 0, 0, 0, 0, 0]    # Open
+            hand_pose = [0, 0, 0, 0, 0, 0]    # Open
         else:
-            hand_pose = [65, 65, 65, 65, 65, 65]# Catch
+            hand_pose = [0, 50, 50, 50, 50, 50]# Catch
 
-        if self._move_group_name == "r_arm_group":  
-            self._kuavo_robot.set_end_control(zero_pose, hand_pose)
-        else:
-            self._kuavo_robot.set_end_control(hand_pose, zero_pose)
+        self._kuavo_robot.set_end_control(hand_pose, hand_pose)
 
     def calculate_inverse_kinematics(self, target_pose_stamped):
         ik_service = rospy.ServiceProxy('/compute_ik', GetPositionIK)
@@ -163,8 +159,15 @@ class PickSpongeDemo(object):
         return False
 
     def record_data(self, index, target_pose:PoseStamped):
-        global offset, cali_counter
-        time.sleep(2.5)
+        global offset, cali_counter, april_tag
+        time.sleep(3)
+        if abs(april_tag.pose.pose.pose.position.x) < 1e-6 and \
+           abs(april_tag.pose.pose.pose.position.y) < 1e-6 and \
+           abs(april_tag.pose.pose.pose.position.z) < 1e-6  :
+            _ = input("\033[93mapriltag在该位置无法识别，请检查是否有遮挡，按 Enter 键继续\033[0m")
+            return
+
+        _ = input("按下Enter键 进行校准 -------------")
         ee_pose_stamped = joint_posestamped.posestamped(self.ee_name)    
         print("=====================================================")
         print("target pose_stamped:\n", target_pose.pose)
@@ -185,9 +188,9 @@ class PickSpongeDemo(object):
         print(f"index: {index}, offset: {xyz}")
         print(f"=====================================================")
         with open(script_dir + '/data.txt', 'a') as f:
-                f.write(f"======================== point: {index} ==========================\n")
-                f.write(f"ee_pose:\n {ee_pose_stamped.pose}\ntag_pose:\n{april_tag.pose.pose.pose}\noffset: {xyz}\n")
-                f.write(("=============================================================\n"))
+            f.write(f"======================== point: {index} ==========================\n")
+            f.write(f"ee_pose:\n {ee_pose_stamped.pose}\ntag_pose:\n{april_tag.pose.pose.pose}\noffset: {xyz}\n")
+            f.write(("=============================================================\n"))
 
     def cali_camera_xyz(self, points: list):
         global joint_state
@@ -201,7 +204,6 @@ class PickSpongeDemo(object):
             f.write(f"==================== cali head_camera xyz ==================\n")
                         
         for index in range(len(points)):
-            # key = input(" 按下Enter键采集数据 -------------")
             target_pose_stamped = PoseStamped()
             target_pose_stamped.pose.orientation = orientation1
             target_pose_stamped.header.frame_id = "torso"
@@ -240,8 +242,7 @@ class PickSpongeDemo(object):
         if target_detection is None:
             return
         
-        april_tag = target_detection
-        
+        april_tag = target_detection  
 def l_to_r(point):
     point[1] = -point[1]
     point[2] = -point[2]
@@ -249,8 +250,9 @@ def l_to_r(point):
     point[6] = -point[6]
     return point
 
-if __name__ == "__main__":
-    key = input("按下Enter键 开始进行校准 -------------")
+def main():
+    global Point_1, Point_2, Point_3, Point_4, Point_5, cali_points
+    _ = input("按下Enter键 开始进行校准 -------------")
     
     # 初始化固定的位置， 右手时需要调整
     if planner.get_move_group_name() == "r_arm_group":
@@ -273,20 +275,30 @@ if __name__ == "__main__":
     
     apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, demo_instance.detection_callback)
     
+    rospy.logwarn(f"校准模式：请使用使用 apriltag Id 为{AprilTagID}的海绵块进行校准")
     # 准备抓取
     demo_instance.ready_catch()
-    key = input("按下Enter键 抓取海绵块测试 -------------")
     demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
     time.sleep(1)
+    _ = input("\033[93m按下Enter键 抓取海绵块 -------------\033[0m")
     demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Catch)
-    time.sleep(1)
+    _ = input("\033[93m按下Enter键 继续校准 -------------\033[0m")
 
     demo_instance.cali_camera_xyz(cali_points)
     demo_instance.back_to_ready()
     demo_instance.back_to_zero()
     demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
 
-    xyz = [a/cali_counter for a in offset]
+    if cali_counter == 0:
+        rospy.logerr("校准失败，请重新校准")
+        exit()
 
+    xyz = [a/cali_counter for a in offset]
     rospy.logwarn(f"校准结束，请在 URDF 中 head_camera 原有基础上加上值(x,y,z): {xyz}")
     publisher.stop_auto_publish()
+
+if __name__ == "__main__":
+    try:
+       main()
+    except KeyboardInterrupt:
+        sys.exit(0)   
