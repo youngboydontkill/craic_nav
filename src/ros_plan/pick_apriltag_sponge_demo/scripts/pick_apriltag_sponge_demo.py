@@ -23,6 +23,9 @@ sys.path.append(kuavo_sdk_dir)
 from geometry_msgs.msg import PoseStamped, Point, Quaternion
 from moveit_msgs.srv import GetPositionIK, GetPositionIKRequest
 from sensor_msgs.msg import JointState
+from moveit_msgs.srv import GetPositionFK, GetPositionFKRequest
+from  moveit_msgs.msg import RobotState
+
 from apriltag_ros.msg import AprilTagDetectionArray
 from apriltag_ros.msg import AprilTagDetection
 from std_msgs.msg  import Header, ColorRGBA
@@ -140,6 +143,24 @@ class PickSpongeDemo(object):
                 return arm_q[:7]
         return None
     
+    def calculate_forward_kinematics(self, joint_state):
+        fk_service = rospy.ServiceProxy('/compute_fk', GetPositionFK)
+        fk_request = GetPositionFKRequest()
+        fk_request.header.frame_id = 'torso'    
+        fk_request.fk_link_names = [self.ee_name]
+        fk_request.robot_state = RobotState()
+        fk_request.robot_state.joint_state = joint_state
+        try:
+            fk_response = fk_service(fk_request)
+            if fk_response.error_code.val == fk_response.error_code.SUCCESS:
+                return fk_response.pose_stamped[0]
+            else:
+                rospy.logerr("Forward kinematics failed with error code: %d", fk_response.error_code.val)
+                return None
+        except rospy.ServiceException as e:
+            rospy.logerr("Service call failed: %s", str(e))
+            return None
+        
     def calculate_inverse_kinematics(self, target_pose_stamped):
         ik_service = rospy.ServiceProxy('/compute_ik', GetPositionIK)
         ik_request = GetPositionIKRequest()
@@ -369,24 +390,17 @@ class PickSpongeDemo(object):
         # Orientation 1
         rpy1 = [0, -1.5707963, 0.78539815/3.0]
         rpy1_quat = Rotation.from_euler('xyz', rpy1).as_quat()
-        orientation1 = Quaternion(rpy1_quat[0], rpy1_quat[1], rpy1_quat[2], rpy1_quat[3])
+        orientation1 = Quaternion(-0.0005388071066334781, -0.7904212674887817, 0.00032694187655405566, 0.6125633213777487)
         
-        rpy2 = [0, -1.5707963, 0]
+        rpy2 = [0, -1.308997, 0] #  [0, -1.5707963, 0] 
         rpy2_quat = Rotation.from_euler('xyz', rpy2).as_quat()
         orientation2 = Quaternion(rpy2_quat[0], rpy2_quat[1], rpy2_quat[2], rpy2_quat[3])
-        
-        # Orientation 3
-        rpy3 = [0, -1.5707963, 0.78539815/2.0]
-        rpy3_quat = Rotation.from_euler('xyz', rpy3).as_quat()
-        orientation3 = Quaternion(rpy3_quat[0], rpy3_quat[1], rpy3_quat[2], rpy3_quat[3])
-    
-        target_pose_stamped.pose.orientation = orientation3
         
         # closed to target 
         # self.close_to_target(target_pose_stamped)
 
         ik_ok = False
-        orientation_list = [orientation1, orientation2, orientation3]
+        orientation_list = [orientation2, orientation1]
         for orientation in orientation_list:
             target_pose_stamped.pose.orientation = orientation
             ik_joint_state = self.computeIK(target_pose_stamped)
@@ -430,6 +444,11 @@ class PickSpongeDemo(object):
             print("=====================================================")
             print("apriltag pose_stamped:\n", target_detection.pose.pose.pose)
             print("=====================================================")
+            
+            fk_posestamped = self.calculate_forward_kinematics(joint_state)
+            if fk_posestamped is not None:
+                print("fk posestamped:\n", fk_posestamped)
+                print("=====================================================")
 
             posestamped = joint_posestamped.posestamped(self.ee_name)
             if posestamped is not None:

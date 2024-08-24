@@ -18,6 +18,8 @@ sys.path.append(kuavo_sdk_dir)
 
 from geometry_msgs.msg import PoseStamped, Quaternion
 from moveit_msgs.srv import GetPositionIK, GetPositionIKRequest
+from moveit_msgs.srv import GetPositionFK, GetPositionFKRequest
+from  moveit_msgs.msg import RobotState
 from sensor_msgs.msg import JointState
 from std_msgs.msg  import Header
 
@@ -96,7 +98,24 @@ class PickSpongeDemo(object):
             hand_pose = [0, 50, 50, 50, 50, 50]# Catch
 
         self._kuavo_robot.set_end_control(hand_pose, hand_pose)
-
+    
+    def calculate_forward_kinematics(self, joint_state):
+        fk_service = rospy.ServiceProxy('/compute_fk', GetPositionFK)
+        fk_request = GetPositionFKRequest()
+        fk_request.header.frame_id = 'torso'    
+        fk_request.fk_link_names = [self.ee_name]
+        fk_request.robot_state = RobotState()
+        fk_request.robot_state.joint_state = joint_state
+        try:
+            fk_response = fk_service(fk_request)
+            if fk_response.error_code.val == fk_response.error_code.SUCCESS:
+                return fk_response.pose_stamped[0]
+            else:
+                rospy.logerr("Forward kinematics failed with error code: %d", fk_response.error_code.val)
+                return None
+        except rospy.ServiceException as e:
+            rospy.logerr("Service call failed: %s", str(e))
+            return None
     def calculate_inverse_kinematics(self, target_pose_stamped):
         ik_service = rospy.ServiceProxy('/compute_ik', GetPositionIK)
         ik_request = GetPositionIKRequest()
@@ -196,16 +215,15 @@ class PickSpongeDemo(object):
         global joint_state
         global planner, publisher, executor 
 
-        rpy = [0, -1.5707963, 0]
-        quat = Rotation.from_euler('xyz', rpy).as_quat()
-        orientation1 = Quaternion(quat[0], quat[1], quat[2], quat[3])
-
         with open(script_dir + '/data.txt', 'w') as f:
             f.write(f"==================== cali head_camera xyz ==================\n")
                         
         for index in range(len(points)):
             target_pose_stamped = PoseStamped()
-            target_pose_stamped.pose.orientation = orientation1
+            target_pose_stamped.pose.orientation.x = -0.0005388071066334781
+            target_pose_stamped.pose.orientation.y = -0.7904212674887817
+            target_pose_stamped.pose.orientation.z = 0.00032694187655405566
+            target_pose_stamped.pose.orientation.w = 0.6125633213777487
             target_pose_stamped.header.frame_id = "torso"
             target_pose_stamped.pose.position.x = points[index][0]
             target_pose_stamped.pose.position.y = points[index][1]
