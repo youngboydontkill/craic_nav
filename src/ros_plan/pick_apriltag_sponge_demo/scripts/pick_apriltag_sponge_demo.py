@@ -24,7 +24,7 @@ from geometry_msgs.msg import PoseStamped, Point, Quaternion
 from moveit_msgs.srv import GetPositionIK, GetPositionIKRequest
 from sensor_msgs.msg import JointState
 from moveit_msgs.srv import GetPositionFK, GetPositionFKRequest
-from  moveit_msgs.msg import RobotState
+from moveit_msgs.msg import RobotState
 
 from apriltag_ros.msg import AprilTagDetectionArray
 from apriltag_ros.msg import AprilTagDetection
@@ -47,9 +47,10 @@ Point_1 = angle_to_rad([ 20, 50, 0,   0, 10,   0, 0])
 Point_2 = angle_to_rad([ 30, 90, 0, -50, 90, -30, 0])
 Point_3 = angle_to_rad([-15, 90, 0, -50, 45, -35, 0])
 Point_4 = angle_to_rad([-50, 50, 0, -30,  0, -20, -20])
-# Point_5 = angle_to_rad([-50,  0, 0, -30,  0, -20, -10])
-# Point_5 = angle_to_rad([-22.6, 15.0, 1.5, -23.5, 17.0, -50.0, 2.5])
-Point_5 = angle_to_rad( [-21.4, 10.0, 0.7, -24.7, 14.0, -53.2, -0.5])
+# Point_ready = angle_to_rad([-50,  0, 0, -30,  0, -20, -10])
+# Point_ready = angle_to_rad([-22.6, 15.0, 1.5, -23.5, 17.0, -50.0, 2.5])
+Point_ready = angle_to_rad( [-21.4, 10.0, 0.7, -24.7, 14.0, -53.2, -0.5])
+ready_points = [Point_zero, Point_1, Point_2, Point_3, Point_4, Point_ready]
 
 rospy.init_node("apriltag_pick_sponge_demo_node", anonymous=True)
 moveit_commander.roscpp_initialize(sys.argv)
@@ -187,47 +188,13 @@ class PickSpongeDemo(object):
             rospy.logerr("Service call failed: %s", str(e))
             return None
     def ready_catch(self):
-        # 末端归零
-        self.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
-        
-        # 开启手臂规划模式
+        global ready_points        
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
-        print("================= 固定点 轨迹规划 =====================")
-        print("======================== ready to point_1 ========================")
-        planner.set_start_state(Point_zero)
-        traj = planner.plan_to_target_joints(Point_1)
-        logger.dump_traj(traj, file_name="ready_p1")
-        executor.execute_traj(traj, wait=True)
-
-        print("======================== ready to point_2 ========================")
-        planner.set_start_state(Point_1)
-        traj = planner.plan_to_target_joints(Point_2)
-        logger.dump_traj(traj, file_name="ready_p2")
-        executor.execute_traj(traj, wait=True)
-
-        print("======================== ready to point_3 ========================")
-        planner.set_start_state(Point_2)
-        traj = planner.plan_to_target_joints(Point_3)
-        logger.dump_traj(traj, file_name="ready_p3")
-        executor.execute_traj(traj, wait=True)
-
-        print("======================== ready to point_4 ========================")
-        planner.set_start_state(Point_3)
-        traj = planner.plan_to_target_joints(Point_4)
-        logger.dump_traj(traj, file_name="ready_p4")
-        executor.execute_traj(traj, wait=True)
-        
-        print("======================== ready to point_5 ========================")
-        planner.set_start_state(Point_4)
-        traj = planner.plan_to_target_joints(Point_5)
-        executor.execute_traj(traj, wait=True)
-        logger.dump_traj(traj, file_name="ready_p5")
-
-        print("======================== ready to pick sponge =======================")
-
-        # 等待固定轨迹发布完毕
-        time.sleep(2)
-
+        for index in range(len(ready_points)-1):
+            planner.set_start_state(ready_points[index])
+            traj = planner.plan_to_target_joints(ready_points[index+1])
+            executor.execute_traj(traj, wait=True)
+        time.sleep(3)
     def back_to_ready(self):
         """
         抓取完成，按照固定轨迹回去
@@ -236,48 +203,23 @@ class PickSpongeDemo(object):
         print("======================== back to ready ========================")
         curr_joint_state=joint_state.position
         planner.set_start_state(curr_joint_state)
-        traj = planner.plan_to_target_joints(Point_5)
+        traj = planner.plan_to_target_joints(Point_ready)
         executor.execute_traj(traj, wait=True)
         logger.dump_traj(traj, file_name="backto_ready")
 
         time.sleep(1.50)
 
     def back_to_zero(self):
+        points  = list(reversed(ready_points))
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
-        # 抓完回去
-        print("======================== back to point_4 ========================")
-        planner.set_start_state(Point_5)
-        traj = planner.plan_to_target_joints(Point_4)
-        executor.execute_traj(traj, wait=True)
-        logger.dump_traj(traj, file_name="backto_p4")
-
-        print("======================== back to point_3 ========================")
-        planner.set_start_state(Point_4)
-        traj = planner.plan_to_target_joints(Point_3)
-        executor.execute_traj(traj, wait=True)
-        logger.dump_traj(traj, file_name=".._p3")
-
-        print("======================== back to point_2 ========================")
-        planner.set_start_state(Point_3)
-        traj = planner.plan_to_target_joints(Point_2)
-        executor.execute_traj(traj, wait=True)
-        logger.dump_traj(traj, file_name="back_p2")
-
-        print("======================== back to point_1 ========================")
-        planner.set_start_state(Point_2)
-        traj = planner.plan_to_target_joints(Point_1)
-        executor.execute_traj(traj, wait=True)
-        logger.dump_traj(traj, file_name="backto_p1")
-
-        print("======================== back to point_0 ========================")
-        planner.set_start_state(Point_1)
-        traj = planner.plan_to_target_joints(Point_zero)
-        executor.execute_traj(traj, wait=True)
-        logger.dump_traj(traj, file_name="backto_p0")
+        for index in range(len(points)-1):
+            planner.set_start_state(points[index])
+            traj = planner.plan_to_target_joints(points[index+1])
+            executor.execute_traj(traj, wait=True)
         
         # 等待执行完毕 
         time.sleep(5.50)
-
+        
     def plan_to_target_pose(self, target_joint_state) -> bool:
         planner.set_start_state(joint_state.position)
         traj = planner.plan_to_target_joints(target_joint_state) 
@@ -392,7 +334,8 @@ class PickSpongeDemo(object):
         rpy1_quat = Rotation.from_euler('xyz', rpy1).as_quat()
         orientation1 = Quaternion(-0.0005388071066334781, -0.7904212674887817, 0.00032694187655405566, 0.6125633213777487)
         
-        rpy2 = [0, -1.308997, 0] #  [0, -1.5707963, 0] 
+        # 斜着抓
+        rpy2 = [0, -1.308997, 0] # [0, -1.5707963, 0] 
         rpy2_quat = Rotation.from_euler('xyz', rpy2).as_quat()
         orientation2 = Quaternion(rpy2_quat[0], rpy2_quat[1], rpy2_quat[2], rpy2_quat[3])
         
@@ -400,6 +343,7 @@ class PickSpongeDemo(object):
         # self.close_to_target(target_pose_stamped)
 
         ik_ok = False
+        ik_joint_state = None
         orientation_list = [orientation2, orientation1]
         for orientation in orientation_list:
             target_pose_stamped.pose.orientation = orientation
@@ -458,7 +402,7 @@ class PickSpongeDemo(object):
                 posestamped.pose.orientation.z,
                 posestamped.pose.orientation.w]
                 # 调整四元数顺序为 [x, y, z, w] 并转换为欧拉角
-                rpy = Rotation.from_quat(quat).as_euler('zyx', degrees=False)
+                rpy = Rotation.from_quat(quat).as_euler('xyz', degrees=False)
                 print("ee_endeffector rpy:", rpy)
                 print("=====================================================")
         else:
@@ -557,7 +501,7 @@ if __name__ == "__main__":
        Point_2 = l_to_r(Point_2)
        Point_3 = l_to_r(Point_3)
        Point_4 = l_to_r(Point_4)
-       Point_5 = l_to_r(Point_5)
+       Point_ready = l_to_r(Point_ready)
        
     logger.make_traj_dir()
     publisher.start_auto_publish()
@@ -574,7 +518,7 @@ if __name__ == "__main__":
     if TEST_FLAG == False:
         # 订阅 /robot_tag_info 话题
         apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, demo_instance.detection_callback)
-        
+    
     # 设置频率为 10 Hz
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
