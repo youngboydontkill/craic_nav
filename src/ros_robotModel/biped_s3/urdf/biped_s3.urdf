@@ -69,6 +69,7 @@ Stephen Brawner (brawner@gmail.com)
   <joint
     name="head_camera"
     type="fixed">
+    <!-- xyz="0.078507 0.0036635 0.47028" -->
     <origin
       xyz="0.078507 0.0146635 0.47328"
       rpy="0 0.87388303 0" />

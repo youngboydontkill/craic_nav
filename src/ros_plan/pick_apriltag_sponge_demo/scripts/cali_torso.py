@@ -188,6 +188,10 @@ class PickSpongeDemo(object):
             return 
 
         self.plan_to_target_pose(ik_joint_state)
+        posestamped = joint_posestamped.posestamped(self.ee_name)
+        if posestamped is not None:
+            print(f"adjust current pose_stamped:\n {posestamped.pose}")
+            
     def joint_callback(self, data):
         global joint_state
         joint_state.header = Header()
@@ -219,6 +223,7 @@ class PickSpongeDemo(object):
         print("\033[93m -------------------------------------------\n"
                   "position: x:[+:按键q,-:按键w], y:[+:按键a,-:按键s], z:[+:按键z,-:按键x]\n"
                   "rpy     : x:[+:按键e,-:按键r], y:[+:按键d,-:按键f], z:[+:按键c,-:按键v]\n"
+                  "exit    : 按键 b \n"
                   "---------------------------------------------\033[0m")
         while not rospy.is_shutdown():
             press_key = input("\033[93mPress a key to move the end effector:\033[0m")

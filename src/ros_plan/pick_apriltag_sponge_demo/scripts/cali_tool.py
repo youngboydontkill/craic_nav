@@ -3,9 +3,24 @@
 import rospy
 from apriltag_ros.msg import AprilTagDetectionArray
 from scipy.spatial.transform import Rotation
-import  sys
+import numpy as np
+
 # config:
 orientation_tolerance = 0.005
+degree_tolerance = 2.5
+
+def normalize_rpy(rpy):
+    """
+    规范化欧拉角（RPY），使其在 [-π, π] 范围内
+    """
+    roll, pitch, yaw = rpy
+    roll = (roll + np.pi) % (2 * np.pi) - np.pi
+    pitch = (pitch + np.pi) % (2 * np.pi) - np.pi
+    yaw = (yaw + np.pi) % (2 * np.pi) - np.pi
+    return np.array([roll, pitch, yaw])
+
+def rpy_degree(rpy:list)->list:    
+    return [r * 180.0 / np.pi for r in rpy] 
 
 class ARCaliToolNode(object):
     def __init__(self):
@@ -23,16 +38,26 @@ class ARCaliToolNode(object):
             z = detection.pose.pose.pose.orientation.z
             w = detection.pose.pose.pose.orientation.w
             quat = [x, y, z, w]
-            rpy = Rotation.from_quat(quat).as_euler('yxz', degrees=False)
+            # rpy = Rotation.from_quat(quat).as_euler('yxz', degrees=False)
+            
+            # print(f'tag position(x, y, z): {x}, {y}, {z}')
+            # print(f'tag rpy:{rpy}')
 
-            print(f'tag position(x, y, z): {x}, {y}, {z}')
-            print(f'tag rpy:{rpy}')
+            # if abs(y) < orientation_tolerance and abs(z) < orientation_tolerance:
+            #     quat = [x, y, z, w]
+            #     print(f'Found orientation:{detection.pose.pose.pose.orientation}')
+            #     print(f'Found rpy:{rpy}')
+            #     _ = input("-------- 找到 rpy ,按下 Ctrl + C 结束 -------------")
 
-            if abs(y) < orientation_tolerance and abs(z) < orientation_tolerance:
+            rpy = Rotation.from_quat(quat).as_euler('xyz', degrees=False)
+            rpy = normalize_rpy(rpy)
+            r, p, y = rpy_degree(rpy)
+            if abs(r) < degree_tolerance and abs(y) < degree_tolerance:
                 quat = [x, y, z, w]
                 print(f'Found orientation:{detection.pose.pose.pose.orientation}')
                 print(f'Found rpy:{rpy}')
                 _ = input("-------- 找到 rpy ,按下 Ctrl + C 结束 -------------")
+
 def main():
     try:
         ar_cali_node = ARCaliToolNode()
