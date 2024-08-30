@@ -47,9 +47,9 @@ Point_1 = angle_to_rad([ 20, 50, 0,   0, 10,   0, 0])
 Point_2 = angle_to_rad([ 30, 90, 0, -50, 90, -30, 0])
 Point_3 = angle_to_rad([-15, 90, 0, -50, 45, -35, 0])
 Point_4 = angle_to_rad([-50, 50, 0, -30,  0, -20, -20])
-# Point_ready = angle_to_rad([-50,  0, 0, -30,  0, -20, -10])
+Point_ready = angle_to_rad([-50,  0, 0, -30,  0, -20, -10])
 # Point_ready = angle_to_rad([-22.6, 15.0, 1.5, -23.5, 17.0, -50.0, 2.5])
-Point_ready = angle_to_rad( [-21.4, 10.0, 0.7, -24.7, 14.0, -53.2, -0.5])
+# Point_ready = angle_to_rad( [-21.4, 10.0, 0.7, -24.7, 14.0, -53.2, -0.5])
 ready_points = [Point_zero, Point_1, Point_2, Point_3, Point_4, Point_ready]
 
 rospy.init_node("apriltag_pick_sponge_demo_node", anonymous=True)
@@ -187,6 +187,21 @@ class PickSpongeDemo(object):
         except rospy.ServiceException as e:
             rospy.logerr("Service call failed: %s", str(e))
             return None
+    def arm_ik(self, target_pose_stamped:PoseStamped):
+        ik_joint_state = self.calculate_inverse_kinematics(target_pose_stamped)
+        if ik_joint_state is None:
+            ik_joint_state = self.computeIK(target_pose_stamped)
+        return ik_joint_state
+    def plan_to_target_pose(self, target_joint_state) -> bool:
+        planner.set_start_state(joint_state.position)
+        traj = planner.plan_to_target_joints(target_joint_state) 
+        if traj:
+            logger.dump_traj(traj, file_name="plan")
+            executor.execute_traj(traj, wait=True)
+            # 加入等待
+            time.sleep(1.25)
+            return True
+        return False    
     def ready_catch(self):
         global ready_points        
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
@@ -195,6 +210,10 @@ class PickSpongeDemo(object):
             traj = planner.plan_to_target_joints(ready_points[index+1])
             executor.execute_traj(traj, wait=True)
         time.sleep(3)
+        ee_pose_stamped = joint_posestamped.posestamped(self.ee_name)
+        print("ready_catch pose_stamped:\n", ee_pose_stamped)
+        key = input("\033[93m按下Enter键 开始抓取海绵块 -------------\033[0m")
+
     def back_to_ready(self):
         """
         抓取完成，按照固定轨迹回去
@@ -217,18 +236,14 @@ class PickSpongeDemo(object):
             executor.execute_traj(traj, wait=True)
         # 等待执行完毕 
         time.sleep(5.50)
+    def raise_hand(self):
+        current_pose = joint_posestamped.posestamped(self.ee_name)
+        if current_pose is None:
+            return
+        current_pose.pose.position.z += 0.03
+        ik_joint_state = self.arm_ik(current_pose)
+        self.plan_to_target_pose(ik_joint_state)
         
-    def plan_to_target_pose(self, target_joint_state) -> bool:
-        planner.set_start_state(joint_state.position)
-        traj = planner.plan_to_target_joints(target_joint_state) 
-        if traj:
-            logger.dump_traj(traj, file_name="plan")
-            executor.execute_traj(traj, wait=True)
-            # 加入等待
-            time.sleep(1.25)
-            return True
-        
-        return False
     def detection_callback(self, msg:AprilTagDetectionArray):
         """
         AprilTagDetectionArray:
@@ -299,13 +314,10 @@ class PickSpongeDemo(object):
         for rpy in [rpy1, rpy2]:
             quat = Rotation.from_euler('xyz', rpy).as_quat()
             target_pose_stamped.pose.orientation = Quaternion(quat[0], quat[1], quat[2], quat[3])
-            ik_joint_state = self.calculate_inverse_kinematics(target_pose_stamped)
+            ik_joint_state = self.arm_ik(target_pose_stamped)
             if ik_joint_state is None:
-                rospy.logwarn("calculate inverse kinematics failed!")
-                ik_joint_state = self.computeIK(target_pose_stamped)
-                if ik_joint_state is None:
-                    rospy.logwarn("computeIK failed!")
-                    continue
+                rospy.logwarn("arm ik failed!")
+                continue
             ik_ok = True
             break
 
@@ -367,6 +379,8 @@ class PickSpongeDemo(object):
             self.control_hand(PickSpongeDemo.DexterousHandPose.Catch)
             time.sleep(1)
 
+            # 抬手
+            self.raise_hand()
             # 回到初始位置
             self.back_to_ready()
             self.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
