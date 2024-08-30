@@ -767,7 +767,7 @@ Stephen Brawner (brawner@gmail.com)
     name="l_hand_end_virtual"
     type="fixed">
     <origin
-      xyz="0.00 -0.03 -0.17"
+      xyz="0.00 -0.03 -0.1655"
       rpy="0 0 0" />
     <parent
       link="l_hand_roll" />
@@ -789,7 +789,7 @@ Stephen Brawner (brawner@gmail.com)
     name="r_hand_end_virtual"
     type="fixed">
     <origin
-      xyz="0.00 0.03 -0.17"
+      xyz="0.00 0.03 -0.1655"
       rpy="0 0 0" />
     <parent
       link="r_hand_roll" />

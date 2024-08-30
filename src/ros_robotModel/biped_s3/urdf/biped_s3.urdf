@@ -70,9 +70,10 @@ Stephen Brawner (brawner@gmail.com)
     name="head_camera"
     type="fixed">
     <!-- xyz="0.078507 0.0036635 0.47028" -->
+    <!-- xyz="0.075507 0.0036635 0.47528" 6632251044444444 -->
     <origin
-      xyz="0.078507 0.0146635 0.47328"
-      rpy="0 0.87388303 0" />
+    xyz="0.075507 0.0036635 0.47528"
+    rpy="0 0.6632251045 0" />
     <parent
       link="torso" />
     <child
@@ -1445,7 +1446,7 @@ Stephen Brawner (brawner@gmail.com)
     name="l_hand_end_virtual"
     type="fixed">
     <origin
-      xyz="0.00 -0.03 -0.17"
+      xyz="0.00 -0.03 -0.1655"
       rpy="0 0 0" />
     <parent
       link="l_hand_roll" />
@@ -1467,7 +1468,7 @@ Stephen Brawner (brawner@gmail.com)
     name="r_hand_end_virtual"
     type="fixed">
     <origin
-      xyz="0.00 0.03 -0.17"
+      xyz="0.00 0.03 -0.1655"
       rpy="0 0 0" />
     <parent
       link="r_hand_roll" />
