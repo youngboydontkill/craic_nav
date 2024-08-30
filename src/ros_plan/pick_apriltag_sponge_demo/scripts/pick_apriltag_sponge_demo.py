@@ -79,7 +79,7 @@ Failed_count = 1
 trajectory_counter = 1
 # 最大轨迹次数 2 规划一次 / 3 规划2次 / 4 规划3次
 MAX_TRAJECTORY_COUNT = 3
-Y_TO_MOVEIT_OFFSET = 0.000  # Y轴偏移量
+Y_TO_MOVEIT_OFFSET = 0.015  # Y轴偏移量
 TEST_FLAG=False             # 启动测试
 AprilTagID = 2              # 检测识别的 AprilTag ID
 
@@ -120,7 +120,7 @@ class PickSpongeDemo(object):
         elif pose == PickSpongeDemo.DexterousHandPose.Open:
             hand_pose = [100, 0, 0, 0, 0, 0]    # Open  
         else:
-            hand_pose = [80, 80, 80, 80, 80, 80]# Catch
+            hand_pose = [70, 80, 80, 80, 80, 80]# Catch
 
         if self._move_group_name == "r_arm_group":  
             self._kuavo_robot.set_end_control(zero_pose, hand_pose)
@@ -307,7 +307,7 @@ class PickSpongeDemo(object):
         
         # Poses
         rpy1 = [0, -1.7007963, 0]
-        rpy2 = [-1.5707963/18.0, -1.7007963, 0]
+        rpy2 = [-1.5707963/9.0, -1.7007963, 0]
         
         ik_ok = False
         ik_joint_state = None
@@ -318,6 +318,7 @@ class PickSpongeDemo(object):
             if ik_joint_state is None:
                 rospy.logwarn("arm ik failed!")
                 continue
+            print("ee pose rpy:", rpy)
             ik_ok = True
             break
 
@@ -352,6 +353,7 @@ class PickSpongeDemo(object):
             print("apriltag pose_stamped:\n", target_detection.pose.pose.pose)
             print("=====================================================")
             
+            time.sleep(0.5)
             fk_posestamped = self.calculate_forward_kinematics(joint_state)
             if fk_posestamped is not None:
                 print("fk posestamped:\n", fk_posestamped.pose)
