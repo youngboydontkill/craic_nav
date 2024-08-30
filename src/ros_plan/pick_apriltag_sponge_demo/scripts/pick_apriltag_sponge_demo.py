@@ -79,13 +79,14 @@ Failed_count = 1
 trajectory_counter = 1
 # 最大轨迹次数 2 规划一次 / 3 规划2次 / 4 规划3次
 MAX_TRAJECTORY_COUNT = 3
-# Y轴偏移量
-Y_TO_MOVEIT_OFFSET = -0.015
- # 启动测试
-TEST_FLAG=True 
-# 检测识别的 AprilTag ID
-AprilTagID = 1
- 
+Y_TO_MOVEIT_OFFSET = 0.000  # Y轴偏移量
+TEST_FLAG=False             # 启动测试
+AprilTagID = 2              # 检测识别的 AprilTag ID
+
+def orientation_to_rpy(ori):
+    quat = [ori.x, ori.y, ori.z, ori.w]
+    return Rotation.from_quat(quat).as_euler('xyz', degrees=False)
+  
 class PickSpongeDemo(object):
     class DexterousHandPose(Enum):
         Zero = 0
@@ -119,7 +120,7 @@ class PickSpongeDemo(object):
         elif pose == PickSpongeDemo.DexterousHandPose.Open:
             hand_pose = [100, 0, 0, 0, 0, 0]    # Open  
         else:
-            hand_pose = [65, 65, 90, 90, 90, 90]# Catch
+            hand_pose = [80, 80, 80, 80, 80, 80]# Catch
 
         if self._move_group_name == "r_arm_group":  
             self._kuavo_robot.set_end_control(zero_pose, hand_pose)
@@ -182,7 +183,6 @@ class PickSpongeDemo(object):
                 else:
                     return left_arm_angles_rad
             else:
-                # rospy.logerr("Inverse kinematics failed with error code: %d", ik_response.error_code.val)
                 return None
         except rospy.ServiceException as e:
             rospy.logerr("Service call failed: %s", str(e))
@@ -206,7 +206,6 @@ class PickSpongeDemo(object):
         traj = planner.plan_to_target_joints(Point_ready)
         executor.execute_traj(traj, wait=True)
         logger.dump_traj(traj, file_name="backto_ready")
-
         time.sleep(1.50)
 
     def back_to_zero(self):
@@ -216,7 +215,6 @@ class PickSpongeDemo(object):
             planner.set_start_state(points[index])
             traj = planner.plan_to_target_joints(points[index+1])
             executor.execute_traj(traj, wait=True)
-        
         # 等待执行完毕 
         time.sleep(5.50)
         
@@ -231,40 +229,6 @@ class PickSpongeDemo(object):
             return True
         
         return False
-    def move_towards_target(self, target_pose_stamped: PoseStamped, axis: str):
-        """Move the end effector towards the target pose along a specific axis."""
-        posestamped = joint_posestamped.posestamped(self.ee_name)
-        if posestamped is None:
-            raise ValueError("End-effector pose is not available.")
-        
-        closed_axis = 0.05
-        diff = getattr(target_pose_stamped.pose.position, axis) - getattr(posestamped.pose.position, axis)
-        if abs(diff) < closed_axis:
-            return
-        
-        step = 0.035 * (-1 if diff < 0 else 1)
-        step_count = min(3, int(abs(diff) / abs(step)) + 1)
-        target_axis = getattr(target_pose_stamped.pose.position, axis) - closed_axis * (-1 if diff < 0 else 1)
-        float_range = np.linspace(getattr(posestamped.pose.position, axis), 
-                                target_axis,
-                                step_count)
-        for value in float_range:
-            setattr(posestamped.pose.position, axis, value)
-            ik_joint_state = self.calculate_inverse_kinematics(posestamped)
-            if ik_joint_state is not None:
-                self.plan_to_target_pose(ik_joint_state)
-                ee_posestamped = joint_posestamped.posestamped(self.ee_name)
-                print("ee_posestamped: ", ee_posestamped)
-                # print("current joint_state:\n", rad_to_angle(joint_state.position))
-                # print("", joint_state.position)
-            else:
-                pass
-
-    def close_to_target(self, target_pose_stamped: PoseStamped):
-        self.move_towards_target(target_pose_stamped, 'z')
-        self.move_towards_target(target_pose_stamped, 'y')
-        self.move_towards_target(target_pose_stamped, 'x')
-        
     def detection_callback(self, msg:AprilTagDetectionArray):
         """
         AprilTagDetectionArray:
@@ -303,7 +267,7 @@ class PickSpongeDemo(object):
         # 初始化一个变量来存储检测到的目标
         target_detection = None
 
-        # # 遍历所有检测结果，查找 ID 为 2 的目标
+        # # 遍历所有检测结果，查找 ID 为 AprilTagID 的目标
         for detection in msg.detections:
             print("Detected valid object with ID:", detection.id[0])
             if detection.id[0] == AprilTagID:
@@ -311,67 +275,54 @@ class PickSpongeDemo(object):
                 target_detection = detection
                 break
 
-        # 如果没有找到 ID 为 2 的目标，则返回
-        if target_detection is None:
-            return 
-
-        # 当前关节状态
-        if not joint_state.position:
-            rospy.logwarn("now_joint_state is None")
+        if target_detection is None or not joint_state.position:
+            rospy.logwarn("target_detection is None or now_joint_state is None")
             return
 
         # 提取目标检测信息
-        target_detection_pose=target_detection.pose.pose.pose 
-        # 转换为pose_stamped
+        target_detection_pose=target_detection.pose.pose.pose
         target_pose_stamped = PoseStamped()
         target_pose_stamped.header.frame_id = "torso"
         target_pose_stamped.pose.position.x = target_detection_pose.position.x
         target_pose_stamped.pose.position.y = (target_detection_pose.position.y + Y_TO_MOVEIT_OFFSET)
         target_pose_stamped.pose.position.z = target_detection_pose.position.z
-
-        # Orientation 1
-        rpy1 = [0, -1.5707963, 0.78539815/3.0]
-        rpy1_quat = Rotation.from_euler('xyz', rpy1).as_quat()
-        orientation1 = Quaternion(-0.0005388071066334781, -0.7904212674887817, 0.00032694187655405566, 0.6125633213777487)
+        target_pose_stamped.pose.orientation = Quaternion(-0.0005388071066334781, -0.7904212674887817, 0.00032694187655405566, 0.6125633213777487)
         
-        # 斜着抓
-        rpy2 = [0, -1.308997, 0] # [0, -1.5707963, 0] 
-        rpy2_quat = Rotation.from_euler('xyz', rpy2).as_quat()
-        orientation2 = Quaternion(rpy2_quat[0], rpy2_quat[1], rpy2_quat[2], rpy2_quat[3])
+        print("target pose_stamped:\n", target_pose_stamped.pose)
         
-        # closed to target 
-        # self.close_to_target(target_pose_stamped)
-
+        # Poses
+        rpy1 = [0, -1.7007963, 0]
+        rpy2 = [-1.5707963/18.0, -1.7007963, 0]
+        
         ik_ok = False
         ik_joint_state = None
-        orientation_list = [orientation2, orientation1]
-        for orientation in orientation_list:
-            target_pose_stamped.pose.orientation = orientation
-            ik_joint_state = self.computeIK(target_pose_stamped)
+        for rpy in [rpy1, rpy2]:
+            quat = Rotation.from_euler('xyz', rpy).as_quat()
+            target_pose_stamped.pose.orientation = Quaternion(quat[0], quat[1], quat[2], quat[3])
+            ik_joint_state = self.calculate_inverse_kinematics(target_pose_stamped)
             if ik_joint_state is None:
-                rospy.logwarn("computeIK failed!")
-                # try IK 2 : calculate_inverse_kinematics
-                ik_joint_state = self.calculate_inverse_kinematics(target_pose_stamped)
+                rospy.logwarn("calculate inverse kinematics failed!")
+                ik_joint_state = self.computeIK(target_pose_stamped)
                 if ik_joint_state is None:
-                    rospy.logwarn("calculate inverse kinematics failed!")
+                    rospy.logwarn("computeIK failed!")
                     continue
-            
-            ee_pose_stamped = joint_posestamped.posestamped(self.ee_name)            
-            print("=====================================================")
-            print("target pose_stamped:\n", target_pose_stamped.pose)
-            print("=====================================================")
-            print("current joint_state:\n", rad_to_angle(joint_state.position))
-            print("=====================================================")      
-            print("ik joint_state:\n", rad_to_angle(ik_joint_state))
-            print("=====================================================")
-            print("ee pose_stamped:\n", ee_pose_stamped)
-            print("=====================================================")
             ik_ok = True
             break
 
         if ik_ok == False:
             rospy.logwarn("无法规划到改位置抓取，请放置在合理的区域内！")
-            return 
+            return
+                    
+        print("=====================================================")
+        print("target pose_stamped:\n", target_pose_stamped.pose)
+        print("=====================================================")
+        print("current joint_state:\n", rad_to_angle(joint_state.position))
+        print("=====================================================")      
+        print("ik joint_state:\n", rad_to_angle(ik_joint_state))
+        print("=====================================================")
+        ee_pose_stamped = joint_posestamped.posestamped(self.ee_name)
+        print("ee pose_stamped:\n", ee_pose_stamped)
+        print("=====================================================")
         
         # 规划执行
         flag = self.plan_to_target_pose(ik_joint_state)
@@ -391,19 +342,12 @@ class PickSpongeDemo(object):
             
             fk_posestamped = self.calculate_forward_kinematics(joint_state)
             if fk_posestamped is not None:
-                print("fk posestamped:\n", fk_posestamped)
+                print("fk posestamped:\n", fk_posestamped.pose)
                 print("=====================================================")
-
             posestamped = joint_posestamped.posestamped(self.ee_name)
             if posestamped is not None:
                 print("end_effector pose_stamped:\n", posestamped.pose)
-                quat = [posestamped.pose.orientation.x,
-                posestamped.pose.orientation.y,
-                posestamped.pose.orientation.z,
-                posestamped.pose.orientation.w]
-                # 调整四元数顺序为 [x, y, z, w] 并转换为欧拉角
-                rpy = Rotation.from_quat(quat).as_euler('xyz', degrees=False)
-                print("ee_endeffector rpy:", rpy)
+                print("end_effector rpy:", orientation_to_rpy(posestamped.pose.orientation))
                 print("=====================================================")
         else:
             rospy.logerr("Failed to plan trajectory")
@@ -414,7 +358,7 @@ class PickSpongeDemo(object):
 
         # 计数器
         if trajectory_counter >= MAX_TRAJECTORY_COUNT:
-            key = input("按下Enter键 开始抓取海绵块 -------------")
+            key = input("\033[93m按下Enter键 开始抓取海绵块 -------------\033[0m")
             # ------------------- 抓取服务 -------------------
             # 打开虎口
             self.control_hand(PickSpongeDemo.DexterousHandPose.Open)
@@ -492,8 +436,7 @@ def l_to_r(point):
     return point
 
 if __name__ == "__main__":
-    # 等待服务启动，按下inter键即可开始AprilTag抓取规划
-    key = input("按下Enter键 开始进行 AprilTag 抓取规划 -------------")
+    key = input("\033[93m按下Enter键 开始进行 AprilTag 抓取规划 -------------\033[93m")
     
     # 初始化固定的位置， 右手时需要调整
     if planner.get_move_group_name() == "r_arm_group":
