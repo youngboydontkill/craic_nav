@@ -62,9 +62,9 @@ trajectory_counter = 1 # 初始化计数器
 ####   ----- 配置项 -----
 TAG_ID = 2                  # 检测识别的 AprilTag ID
 MAX_TRAJECTORY_COUNT = 3    # 最大轨迹次数 2 规划一次 / 3 规划2次 / 4 规划3次
-X_TO_MOVEIT_OFFSET = 0.015  # X轴偏移量
-Y_TO_MOVEIT_OFFSET = -0.015 # Y轴偏移量
-Z_TO_MOVEIT_OFFSET = 0.015  # Z轴偏移量
+X_TO_MOVEIT_OFFSET = 0.015  # X轴偏移量 +1.5cm
+Y_TO_MOVEIT_OFFSET = -0.015 # Y轴偏移量 -1.5cm
+Z_TO_MOVEIT_OFFSET = 0.015  # Z轴偏移量 +1.5cm
 TEST_FLAG=False             # 测试模式: 规划到给定的位置
 TEST_POSTION = Point(0.40, -0.08, 0.15) # 给定的位置
 
@@ -74,24 +74,29 @@ Point_1 = angle_to_rad([ 20, 50, 0,   0, 10,   0, 0])
 Point_2 = angle_to_rad([ 30, 90, 0, -50, 90, -30, 0])
 Point_3 = angle_to_rad([-15, 90, 0, -50, 45, -35, 0])
 Point_4 = angle_to_rad([-50, 50, 0, -30,  0, -20, -20])
-Point_ready = angle_to_rad([-50,  0, 0, -30,  0, -20, -10])
+Point_ready = angle_to_rad([-50,  20, 0, -30,  0, -20, -10])
 ready_points = [Point_0, Point_1, Point_2, Point_3, Point_4, Point_ready]
 
 # 末端执器抓取的姿态
-pose1_rpy = [-1.75308487, -1.03491955,  1.99132322]
+pose1_rpy = [-1.78308487, -1.03491955,  1.99132322]
 pose2_rpy = [1.5707963/18.0, -1.7007963, 1.5707963/6.0]
 pose3_rpy = [-1.43798843, -0.94898864,  1.71157395] # Quaternion(0.13097846817384481, 0.670168928338911, -0.3095140628070015, -0.6617547077948237)
 pose4_rpy = [-1.45556747, -0.72811687, 1.86692764]  # Quaternion(-0.156287, -0.6561, 0.4210, 0.6064)
 pose5_rpy = [-1.36301882, -0.58394214,  1.79082344] # Quaternion(0.20527206931054925, 0.6100630959779163, -0.46960326069990077, -0.604284017682766)
 catch_poses = [pose1_rpy]
+
 def orientation_to_rpy(ori):
     quat = [ori.x, ori.y, ori.z, ori.w]
     return Rotation.from_quat(quat).as_euler('xyz', degrees=False)
-  
+
+def rpy_to_orientation(rpy):
+    quat = Rotation.from_euler('xyz', rpy).as_quat()
+    return Quaternion(quat[0], quat[1], quat[2], quat[3])
+
 class PickSpongeDemo(object):
     class DexterousHandPose(Enum):
         Zero = 0
-        Open = 1,
+        Ready = 1,
         Catch = 2
 
     def __init__(self):
@@ -118,10 +123,10 @@ class PickSpongeDemo(object):
         hand_pose = [0, 0, 0, 0, 0, 0]
         if pose == PickSpongeDemo.DexterousHandPose.Zero:
             hand_pose = [0, 0, 0, 0, 0, 0]      # Zero
-        elif pose == PickSpongeDemo.DexterousHandPose.Open:
-            hand_pose = [85, 0, 0, 0, 0, 0]    # Open  
+        elif pose == PickSpongeDemo.DexterousHandPose.Ready:
+            hand_pose = [0, 100, 0, 0, 0, 0]    # Open  
         else:
-            hand_pose = [100, 55, 80, 80, 80, 80]# Catch
+            hand_pose = [100, 60, 60, 60, 60, 60]# Catch 或 [100, 55, 80, 80, 80, 80]
 
         if self._move_group_name == "r_arm_group":  
             self._kuavo_robot.set_end_control(hand_pose, hand_pose)
@@ -206,7 +211,7 @@ class PickSpongeDemo(object):
             logger.dump_traj(traj, file_name="plan")
             executor.execute_traj(traj, wait=True)
             # 加入等待
-            time.sleep(1.25)
+            time.sleep(0.5)
             return True
         return False  
 
@@ -227,7 +232,7 @@ class PickSpongeDemo(object):
         traj = planner.plan_to_target_joints(Point_ready)
         executor.execute_traj(traj, wait=True)
         logger.dump_traj(traj, file_name="backto_ready")
-        time.sleep(1.50)
+        time.sleep(1)
 
     def back_to_zero(self):
         points  = list(reversed(ready_points))
@@ -243,15 +248,17 @@ class PickSpongeDemo(object):
         current_pose = joint_posestamped.posestamped(self.ee_name)
         if current_pose is None:
             return
-        current_pose.pose.position.z += 0.05 # 手抬高
+        current_pose.pose.position.y -= 0.04     
+        current_pose.pose.position.z += 0.06 # 手抬高
+        current_pose.pose.orientation = rpy_to_orientation([1.5707963/18.0, -1.7007963, 1.5707963/6.0])
         ik_joint_state = self.arm_ik(current_pose)
         if ik_joint_state is not None:
             self.plan_to_target_pose(ik_joint_state)
 
     def catch_finish(self):
         self.back_to_ready()
+        time.sleep(1)
         self.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
-        time.sleep(1.5)
         self.back_to_zero()
         rospy.signal_shutdown("catch_finish!")    
 
@@ -316,8 +323,7 @@ class PickSpongeDemo(object):
     
         ik_joint_state = None
         for rpy in catch_poses:
-            quat = Rotation.from_euler('xyz', rpy).as_quat()
-            target_pose_stamped.pose.orientation = Quaternion(quat[0], quat[1], quat[2], quat[3])
+            target_pose_stamped.pose.orientation = rpy_to_orientation(rpy)
             ik_joint_state = self.arm_ik(target_pose_stamped)
             if ik_joint_state is not None:
                 print("ee pose rpy:", rpy)
@@ -326,7 +332,7 @@ class PickSpongeDemo(object):
         if ik_joint_state is None:
             rospy.logwarn("无法规划到改位置抓取，请放置在合理的区域内！")
             self.catch_finish()
-                    
+
         # 规划执行
         if self.plan_to_target_pose(ik_joint_state):
             if not IF_NEW_FLAG:
@@ -366,8 +372,8 @@ class PickSpongeDemo(object):
         # 计数器
         if trajectory_counter >= MAX_TRAJECTORY_COUNT:
             key = input("\033[93m按下Enter键 抓取海绵块 -------------\033[0m")
-            self.control_hand(PickSpongeDemo.DexterousHandPose.Open)  # 张开
-            time.sleep(0.5)
+            self.control_hand(PickSpongeDemo.DexterousHandPose.Ready)  # 张开
+            time.sleep(1.5)
             self.control_hand(PickSpongeDemo.DexterousHandPose.Catch) # 抓取
             time.sleep(1.0)
 
@@ -416,12 +422,11 @@ class PickSpongeDemo(object):
         self.detection_callback(msg)
 
 def l_to_r(point):
-    r_point = point[:]
-    r_point[1] = -point[1]
-    r_point[2] = -point[2]
-    r_point[4] = -point[4]
-    r_point[6] = -point[6]
-    return r_point
+    point[1] = -point[1]
+    point[2] = -point[2]
+    point[4] = -point[4]
+    point[6] = -point[6]
+    return point
 
 if __name__ == "__main__":
     key = input("\033[93m按下Enter键 开始进行 AprilTag 抓取规划 -------------\033[93m")
