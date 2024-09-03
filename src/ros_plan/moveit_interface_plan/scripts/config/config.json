@@ -5,7 +5,7 @@
 
     "planner_id"                :"RRTstar",
     "num_planning"              :3,
-    "planning_time"             :0.3,
+    "planning_time"             :0.2,
     "planning_frame"            :"base_link",
 
     "max_vel_scaling_factor"    :1,

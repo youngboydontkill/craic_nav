@@ -78,12 +78,13 @@ Point_ready = angle_to_rad([-50,  20, 0, -30,  0, -20, -10])
 ready_points = [Point_0, Point_1, Point_2, Point_3, Point_4, Point_ready]
 
 # 末端执器抓取的姿态
-pose1_rpy = [-1.78308487, -1.03491955,  1.99132322]
-pose2_rpy = [1.5707963/18.0, -1.7007963, 1.5707963/6.0]
-pose3_rpy = [-1.43798843, -0.94898864,  1.71157395] # Quaternion(0.13097846817384481, 0.670168928338911, -0.3095140628070015, -0.6617547077948237)
-pose4_rpy = [-1.45556747, -0.72811687, 1.86692764]  # Quaternion(-0.156287, -0.6561, 0.4210, 0.6064)
-pose5_rpy = [-1.36301882, -0.58394214,  1.79082344] # Quaternion(0.20527206931054925, 0.6100630959779163, -0.46960326069990077, -0.604284017682766)
-catch_poses = [pose1_rpy]
+sloping_rpy = [-1.78308487, -1.03491955,  1.99132322]   # 斜着抓取
+sloping1_rpy = [-1.43798843, -0.94898864,  1.71157395] # Quaternion(0.13097846817384481, 0.670168928338911, -0.3095140628070015, -0.6617547077948237)
+sloping2_rpy = [-1.45556747, -0.72811687, 1.86692764]  # Quaternion(-0.156287, -0.6561, 0.4210, 0.6064)
+sloping3_rpy = [-1.36301882, -0.58394214,  1.79082344] # Quaternion(0.20527206931054925, 0.6100630959779163, -0.46960326069990077, -0.604284017682766)
+pose2_rpy = [1.5707963/18.0, -1.7007963, 1.5707963/6.0] # 正着垂直抓取
+
+catch_poses = [sloping_rpy] # 抓取姿态
 
 def orientation_to_rpy(ori):
     quat = [ori.x, ori.y, ori.z, ori.w]
@@ -229,6 +230,7 @@ class PickSpongeDemo(object):
         
         # 从 Point_0 原点规划到 ready_point
         ready_traj = planner.retime_trajectory(ready_traj)
+        logger.dump_traj(ready_traj, file_name="ready_traj")
         executor.execute_traj(ready_traj, wait=True)
         time.sleep(3.5)
 
@@ -258,6 +260,7 @@ class PickSpongeDemo(object):
         
         # 从ready_point 规划到 Point_0 原点
         goback_traj = planner.retime_trajectory(goback_traj)
+        logger.dump_traj(goback_traj, file_name="goback_traj")
         executor.execute_traj(goback_traj, wait=True)
 
         time.sleep(4.50)
