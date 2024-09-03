@@ -107,7 +107,8 @@ class PickSpongeDemo(object):
         self._move_group_name = planner.get_move_group_name()
         self._joint_name = planner.get_joint_name()
         self._kuavo_robot = kuavo("4_1_kuavo")
-        
+        self._ready_ok = False
+
         # ArmIK
         end_frames_name = ['torso', 'l_hand_end_virtual', 'r_hand_end_virtual']
         model_file_path = script_dir + "/../../../ros_robotModel/biped_s3/urdf/biped_s3_arm.urdf"
@@ -220,6 +221,10 @@ class PickSpongeDemo(object):
             return True
         return False  
 
+    def arm_reset(self):
+        self._kuavo_robot.set_robot_arm_ctl_mode(True)
+        self.plan_to_target_pose(Point_0)
+
     def ready_catch(self):
         global ready_points        
         
@@ -238,7 +243,7 @@ class PickSpongeDemo(object):
         logger.dump_traj(ready_traj, file_name="ready_traj")
         executor.execute_traj(ready_traj, wait=True)
         time.sleep(3.5)
-
+        self._ready_ok = True
     def back_to_ready(self):
         global joint_state
         print("======================== back to ready ========================")
@@ -317,6 +322,10 @@ class PickSpongeDemo(object):
         global joint_state
         global Y_TO_MOVEIT_OFFSET, X_TO_MOVEIT_OFFSET, Z_TO_MOVEIT_OFFSET
 
+        if not self._ready_ok:
+            rospy.logwarn("Not Ready.")
+            return
+        
         # 安全检查
         if not msg.detections:
             rospy.logwarn("No detections in message.")
@@ -469,7 +478,6 @@ if __name__ == "__main__":
     publisher.start_auto_publish()
 
     demo_instance = PickSpongeDemo()
-    demo_instance.ready_catch()         # 准备抓取
 
     # 订阅
     if ROBOT_IS_HALF:
@@ -480,6 +488,14 @@ if __name__ == "__main__":
         # 订阅 /robot_tag_info 话题
         apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, demo_instance.detection_callback)
     
+    # waiting for joint state
+    # while not joint_state.position:
+    #     pass
+
+    # demo_instance.arm_reset()   # 归位
+    demo_instance.ready_catch() # 准备抓取
+
+
     # 设置频率为 10 Hz
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
