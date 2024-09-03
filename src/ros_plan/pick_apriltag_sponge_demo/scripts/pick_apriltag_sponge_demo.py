@@ -230,20 +230,22 @@ class PickSpongeDemo(object):
         
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
         planner.set_start_state(ready_points[0])
-        ready_traj = planner.plan_to_target_joints(ready_points[1])
+        ready_traj = planner.plan_to_target_joints(ready_points[1], optimize=True, add_queue=False)
         
         for index in range(1, len(ready_points)-1):
             planner.set_start_state(ready_points[index])
-            traj = planner.plan_to_target_joints(ready_points[index+1])
+            traj = planner.plan_to_target_joints(ready_points[index+1], optimize=True, add_queue=False)
             for point in traj.joint_trajectory.points:
                 ready_traj.joint_trajectory.points.append(point) # 合并轨迹
         
         # 从 Point_0 原点规划到 ready_point
         ready_traj = planner.retime_trajectory(ready_traj)
         logger.dump_traj(ready_traj, file_name="ready_traj")
+        planner.push_trajectory(ready_traj)
         executor.execute_traj(ready_traj, wait=True)
         time.sleep(3.5)
         self._ready_ok = True
+        
     def back_to_ready(self):
         global joint_state
         print("======================== back to ready ========================")
@@ -260,17 +262,18 @@ class PickSpongeDemo(object):
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
         
         planner.set_start_state(back_points[0])
-        goback_traj = planner.plan_to_target_joints(back_points[1])
+        goback_traj = planner.plan_to_target_joints(back_points[1], optimize=True, add_queue=False)
         
         for index in range(1, len(back_points)-1):
             planner.set_start_state(back_points[index])
-            traj = planner.plan_to_target_joints(back_points[index+1])
+            traj = planner.plan_to_target_joints(back_points[index+1], optimize=True, add_queue=False)
             for point in traj.joint_trajectory.points:
                 goback_traj.joint_trajectory.points.append(point) # 合并轨迹
         
         # 从ready_point 规划到 Point_0 原点
         goback_traj = planner.retime_trajectory(goback_traj)
         logger.dump_traj(goback_traj, file_name="goback_traj")
+        planner.push_trajectory(goback_traj)
         executor.execute_traj(goback_traj, wait=True)
 
         time.sleep(4.50)
