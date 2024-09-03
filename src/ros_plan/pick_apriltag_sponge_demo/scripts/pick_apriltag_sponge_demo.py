@@ -174,7 +174,6 @@ class PickSpongeDemo(object):
         global joint_state
         ik_service = rospy.ServiceProxy('/compute_ik', GetPositionIK)
         ik_request = GetPositionIKRequest()
-        
         ik_request.ik_request.group_name = planner.get_move_group_name()  # 设置运动规划组名称
         ik_request.ik_request.robot_state.joint_state.name = self._joint_name
         ik_request.ik_request.robot_state.joint_state.position = joint_state.position
@@ -217,12 +216,21 @@ class PickSpongeDemo(object):
 
     def ready_catch(self):
         global ready_points        
+        
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
-        for index in range(len(ready_points)-1):
+        planner.set_start_state(ready_points[0])
+        ready_traj = planner.plan_to_target_joints(ready_points[1])
+        
+        for index in range(1, len(ready_points)-1):
             planner.set_start_state(ready_points[index])
             traj = planner.plan_to_target_joints(ready_points[index+1])
-            executor.execute_traj(traj, wait=True)
-        time.sleep(3)
+            for point in traj.joint_trajectory.points:
+                ready_traj.joint_trajectory.points.append(point) # 合并轨迹
+        
+        # 从 Point_0 原点规划到 ready_point
+        ready_traj = planner.retime_trajectory(ready_traj)
+        executor.execute_traj(ready_traj, wait=True)
+        time.sleep(3.5)
 
     def back_to_ready(self):
         global joint_state
@@ -235,14 +243,24 @@ class PickSpongeDemo(object):
         time.sleep(1)
 
     def back_to_zero(self):
-        points  = list(reversed(ready_points))
+        global ready_points
+        back_points  = list(reversed(ready_points))
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
-        for index in range(len(points)-1):
-            planner.set_start_state(points[index])
-            traj = planner.plan_to_target_joints(points[index+1])
-            executor.execute_traj(traj, wait=True)
-        # 等待执行完毕 
-        time.sleep(5.50)
+        
+        planner.set_start_state(back_points[0])
+        goback_traj = planner.plan_to_target_joints(back_points[1])
+        
+        for index in range(1, len(back_points)-1):
+            planner.set_start_state(back_points[index])
+            traj = planner.plan_to_target_joints(back_points[index+1])
+            for point in traj.joint_trajectory.points:
+                goback_traj.joint_trajectory.points.append(point) # 合并轨迹
+        
+        # 从ready_point 规划到 Point_0 原点
+        goback_traj = planner.retime_trajectory(goback_traj)
+        executor.execute_traj(goback_traj, wait=True)
+
+        time.sleep(4.50)
 
     def raise_hand(self):
         current_pose = joint_posestamped.posestamped(self.ee_name)

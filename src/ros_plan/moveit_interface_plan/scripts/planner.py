@@ -407,6 +407,9 @@ class Planner(Base):
         
         return traj
 
+    def retime_trajectory(self, traj_in):
+        return self._optimizer.retime_traj(traj_in)
+        # return self._move_group.retime_trajectory(self._move_group.get_current_state(), traj_in)
 
 
 
