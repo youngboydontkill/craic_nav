@@ -101,13 +101,17 @@ class PickSpongeDemo(object):
     class DexterousHandPose(Enum):
         Zero = 0
         Ready = 1,
-        Catch = 2
+        Catch = 2,
+        Ok = 3,
+        Fist = 4
 
     def __init__(self):
         self._move_group_name = planner.get_move_group_name()
         self._joint_name = planner.get_joint_name()
         self._kuavo_robot = kuavo("4_1_kuavo")
         self._ready_ok = False
+        self._has_apriltag = False
+        self._apriltag = AprilTagDetection()
 
         # ArmIK
         end_frames_name = ['torso', 'l_hand_end_virtual', 'r_hand_end_virtual']
@@ -124,6 +128,7 @@ class PickSpongeDemo(object):
             self.ee_catch_poses = l_catch_poses
             
         if TEST_FLAG == True:
+            self._has_apriltag = True
             self._visualization_marker_pub = rospy.Publisher('/visualization_marker', Marker, queue_size=10)   
     def control_hand(self, pose:DexterousHandPose):
         zero_pose = [0, 0, 0, 0, 0, 0]
@@ -131,9 +136,13 @@ class PickSpongeDemo(object):
         if pose == PickSpongeDemo.DexterousHandPose.Zero:
             hand_pose = [0, 0, 0, 0, 0, 0]      # Zero
         elif pose == PickSpongeDemo.DexterousHandPose.Ready:
-            hand_pose = [0, 100, 0, 0, 0, 0]    # Open  
-        else:
-            hand_pose = [100, 60, 60, 60, 60, 60]# Catch 或 [100, 55, 80, 80, 80, 80]
+            hand_pose = [0, 100, 0, 0, 0, 0]    # Open
+        elif pose == PickSpongeDemo.DexterousHandPose.Fist:
+            hand_pose = [65, 65, 90, 80, 80, 90] # Fist     
+        elif pose == PickSpongeDemo.DexterousHandPose.Ok:
+            hand_pose = [65, 65, 0, 0, 0, 0]  # OK
+        elif pose == PickSpongeDemo.DexterousHandPose.Catch:
+            hand_pose = [100, 60, 60, 60, 60, 60] # Catch 或 [100, 55, 80, 80, 80, 80]
 
         if self._move_group_name == "r_arm_group":  
             self._kuavo_robot.set_end_control(hand_pose, hand_pose)
@@ -217,17 +226,33 @@ class PickSpongeDemo(object):
             logger.dump_traj(traj, file_name="plan")
             executor.execute_traj(traj, wait=True)
             # 加入等待
-            time.sleep(0.5)
+            time.sleep(1)
             return True
         return False  
 
     def arm_reset(self):
+        global joint_state
+        
+        ready_joint_state = JointState()
+        ready_joint_state.header = Header()
+        ready_joint_state.header.stamp = rospy.Time.now()
+        ready_joint_state.name = self._joint_name
+        ready_joint_state.position = Point_ready
+        ee_ready_posestamped = self.calculate_forward_kinematics(ready_joint_state)
+        curr_posestamped = self.calculate_forward_kinematics(joint_state)
+        if curr_posestamped is not None:
+            if (self._move_group_name == 'r_arm_group' and ee_ready_posestamped.pose.position.y > curr_posestamped.pose.position.y) or \
+               (self._move_group_name == 'l_arm_group' and ee_ready_posestamped.pose.position.y < curr_posestamped.pose.position.y):
+                self.back_to_ready()
+                return
+
+        # else
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
         self.plan_to_target_pose(Point_0)
 
     def ready_catch(self):
         global ready_points        
-        
+        self.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
         planner.set_start_state(ready_points[0])
         ready_traj = planner.plan_to_target_joints(ready_points[1], optimize=True, add_queue=False)
@@ -294,8 +319,13 @@ class PickSpongeDemo(object):
         time.sleep(1)
         self.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
         self.back_to_zero()
-        rospy.signal_shutdown("catch_finish!")    
+        rospy.signal_shutdown("catch_finish!")
 
+    def check_apriltag_valid(self) -> bool:
+        if TEST_FLAG:
+            return True
+        # TODO
+        return True
     def detection_callback(self, msg:AprilTagDetectionArray):
         """
         AprilTagDetectionArray:
@@ -324,11 +354,6 @@ class PickSpongeDemo(object):
         global FIRST_TRAJECTORY_FLAG, Failed_count
         global joint_state
         global Y_TO_MOVEIT_OFFSET, X_TO_MOVEIT_OFFSET, Z_TO_MOVEIT_OFFSET
-
-        if not self._ready_ok:
-            rospy.logwarn("Not Ready.")
-            return
-        
         # 安全检查
         if not msg.detections:
             rospy.logwarn("No detections in message.")
@@ -343,12 +368,17 @@ class PickSpongeDemo(object):
             if detection.id[0] == TAG_ID:
                 rospy.loginfo("Detected valid object with ID: %d", detection.id[0])
                 target_detection = detection
+                self._has_apriltag = True
+                self._apriltag = detection
                 break
 
         if target_detection is None or not joint_state.position:
             rospy.logwarn("target_detection is None or now_joint_state is None")
             return
-
+       
+        if not self._ready_ok:
+            return # 还没有到达准备就绪点
+    
         # 提取目标检测信息
         target_detection_pose=target_detection.pose.pose.pose
         target_pose_stamped = PoseStamped()
@@ -466,9 +496,7 @@ def l_to_r(point):
     point[6] = -point[6]
     return point
 
-if __name__ == "__main__":
-    key = input("\033[93m按下Enter键 开始进行 AprilTag 抓取规划 -------------\033[93m")
-    
+if __name__ == "__main__":    
     # 初始化固定的位置， 右手时需要调整(左手镜像)
     if planner.get_move_group_name() == "r_arm_group":
        Point_1 = l_to_r(Point_1)
@@ -492,12 +520,35 @@ if __name__ == "__main__":
         apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, demo_instance.detection_callback)
     
     # waiting for joint state
-    # while not joint_state.position:
-    #     pass
+    print("\033[93m等待 Kuavo ROS 节点启动 \033[0m")
+    while not joint_state.position:
+        pass
 
-    # demo_instance.arm_reset()   # 归位
+    demo_instance.arm_reset()   # 归位
+    demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
+
+    print("\033[93m \n ******** 请放置海绵块到标定的合理区间内，且不要移动， 参考范围如下:********")
+    print("  x:") # TODO    
+    print("  y:") # TODO
+    print("  z:") # TODO
+    print("当海绵块摆放在合理区间时，灵巧手会摆出 OK 的手势，如果无法到达该点进行抓取则会握紧拳头。")
+    print("\033[0m")
+
+    # waiting for apriltag detection
+    while not demo_instance._has_apriltag:
+        pass
+
+    if False == demo_instance.check_apriltag_valid():
+        demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Fist)
+        time.sleep(1.0)
+        print("\033[93m \n ******** 无法在该位置抓取海绵块， 请重新摆放到新位置后重新启动 ********\033[0m")
+        rospy.signal_shutdown("exit!")
+        exit(0)
+
+    demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Ok)
+    time.sleep(1.0)
+    key = input("\033[93m按下Enter键 开始进行 AprilTag 抓取规划 -------------\033[0m")
     demo_instance.ready_catch() # 准备抓取
-
 
     # 设置频率为 10 Hz
     rate = rospy.Rate(10)
