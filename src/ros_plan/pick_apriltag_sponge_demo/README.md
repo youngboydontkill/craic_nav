@@ -143,6 +143,8 @@ catkin build # 编译
 
 - 配置与实物机器人相符合的 URDF 模型
 
+- 配置抓取的apriltag ID
+
 - moveit 配置抓取手臂和规划容忍度
 
 #### 1.配置 kuavo 的 topic 发布频率
@@ -217,7 +219,14 @@ source ~/.bashrc #保存退出后，执行
     </include>
 ```
 
-#### 5. moveit 配置抓取手臂和规划容忍度
+#### 5. 配置抓取的apriltag ID
+
+**注意：** apriltag 上有对应的 ID， 请修改文件`src/ros_plan/pick_apriltag_sponge_demo/scripts/pick_apriltag_sponge_demo.py`代码中如下内容与其一致：
+```
+TAG_ID = 2                  # 检测识别的 AprilTag ID
+```
+
+#### 6. moveit 配置抓取手臂和规划容忍度
 
 **如果您是非开发使用人员，可直接跳过此步骤。**
 
