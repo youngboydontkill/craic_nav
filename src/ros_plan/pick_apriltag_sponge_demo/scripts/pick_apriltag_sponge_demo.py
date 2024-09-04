@@ -48,18 +48,7 @@ executor = Executor()
 joint_posestamped = JointPoseStamped()
 joint_state = JointState()
 
-# 机器人版本(True 半身版本 | False 全身版本)
-ROBOT_IS_HALF = False
-if ROBOT_IS_HALF:
-    from dynamic_biped.msg import robotArmInfo
-else:
-    from dynamic_biped.msg import robotArmQVVD
-FIRST_TRAJECTORY_FLAG = True # 是否为第一次规划
-IF_NEW_FLAG = True  # 初始化标志变量
-Failed_count = 1    # 失败计数器
-trajectory_counter = 1 # 初始化计数器
-
-####   ----- 配置项 -----
+####   ----- 配置项 begin
 TAG_ID = 2                  # 检测识别的 AprilTag ID
 MAX_TRAJECTORY_COUNT = 3    # 最大轨迹次数 2 规划一次 / 3 规划2次 / 4 规划3次
 X_TO_MOVEIT_OFFSET = 0.015  # X轴偏移量 +1.5cm
@@ -67,12 +56,13 @@ Y_TO_MOVEIT_OFFSET = -0.015 # Y轴偏移量 -1.5cm
 Z_TO_MOVEIT_OFFSET = 0.015  # Z轴偏移量 +1.5cm
 TEST_FLAG=False             # 测试模式: 规划到给定的位置
 TEST_POSTION = Point(0.40, -0.08, 0.15) # 给定的位置
+ROBOT_IS_HALF = False       # 机器人版本(True 半身版本 | False 全身版本)
 
 # 左手固定运动轨迹点
 Point_0 = angle_to_rad([0, 0, 0, 0, 0, 0, 0])
 Point_1 = angle_to_rad([ 20, 50, 0,   0, 10,   0, 0])
 Point_2 = angle_to_rad([ 30, 90, 0, -50, 90, -30, 0])
-Point_3 = angle_to_rad([-15, 90, 0, -50, 45, -35, 0])
+Point_3 = angle_to_rad([-15, 90, 0, -50, 45, -30, 0])
 Point_4 = angle_to_rad([-50, 50, 0, -30,  0, -20, -20])
 Point_ready = angle_to_rad([-50,  20, 0, -30,  0, -20, -10])
 ready_points = [Point_0, Point_1, Point_2, Point_3, Point_4, Point_ready]
@@ -80,7 +70,7 @@ ready_points = [Point_0, Point_1, Point_2, Point_3, Point_4, Point_ready]
 # 末端执器抓取的姿态
 r_sloping_rpy = [-1.78308487, -1.03491955,  1.99132322]  # 斜着抓取
 r_sloping1_rpy = [-1.43798843, -0.94898864,  1.71157395] # Quaternion(0.13097846817384481, 0.670168928338911, -0.3095140628070015, -0.6617547077948237)
-r_sloping2_rpy = [-1.45556747, -0.72811687, 1.86692764]  # Quaternion(-0.156287, -0.6561, 0.4210, 0.6064)
+r_sloping2_rpy = [-1.45556747, -0.72811687, 1.86692764]  #a Quaternion(-0.156287, -0.6561, 0.4210, 0.6064)
 r_sloping3_rpy = [-1.36301882, -0.58394214,  1.79082344] # Quaternion(0.20527206931054925, 0.6100630959779163, -0.46960326069990077, -0.604284017682766)
 r_pose2_rpy = [1.5707963/18.0, -1.7007963, 1.5707963/6.0] # 正着垂直抓取
 
@@ -89,6 +79,24 @@ l_sloping_rpy = [1.81113426, -1.19459714, -2.0690475]
 r_catch_poses = [r_sloping_rpy] # 右手抓取姿态
 l_catch_poses = [l_sloping_rpy] # 左手抓取姿态
 
+####   ----- 配置项 end
+
+if ROBOT_IS_HALF:
+    from dynamic_biped.msg import robotArmInfo
+else:
+    from dynamic_biped.msg import robotArmQVVD
+Failed_count = 1        # 失败计数器
+trajectory_counter = 1  # 初始化计数器
+r_ee_position_range = {
+    "x" : [0.34, 0.45],
+    "y" : [-0.18, -0.04],
+    "z" : [0.07, 0.22],
+}
+l_ee_position_range = {
+    'x' : [0.4, 0.6],
+    'y' : [0.4, 0.6],
+    'z' : [0.4, 0.6],
+}
 def orientation_to_rpy(ori):
     quat = [ori.x, ori.y, ori.z, ori.w]
     return Rotation.from_quat(quat).as_euler('xyz', degrees=False)
@@ -123,12 +131,16 @@ class PickSpongeDemo(object):
         if self._move_group_name == "r_arm_group":
             self.ee_name = "r_hand_end_virtual"
             self.ee_catch_poses = r_catch_poses
+            self.ee_position_range = r_ee_position_range
         else:
             self.ee_name = "l_hand_end_virtual"
             self.ee_catch_poses = l_catch_poses
-            
+            self.ee_position_range = l_ee_position_range
+
+        # test    
         if TEST_FLAG == True:
             self._has_apriltag = True
+            self._apriltag.pose.pose.pose.position = TEST_POSTION
             self._visualization_marker_pub = rospy.Publisher('/visualization_marker', Marker, queue_size=10)   
     def control_hand(self, pose:DexterousHandPose):
         zero_pose = [0, 0, 0, 0, 0, 0]
@@ -149,9 +161,8 @@ class PickSpongeDemo(object):
         else:
             self._kuavo_robot.set_end_control(hand_pose, zero_pose)
 
-    def computeIK(self, posestamp:PoseStamped):
-        global joint_state
-        joint_state_list = list(joint_state.position)
+    def computeIK(self, curr_joint_state, posestamp:PoseStamped):
+        joint_state_list = list(curr_joint_state.position)
         if self._move_group_name == "r_arm_group":
             arm_joint_state = [0.0]*7 + joint_state_list
             self._arm_ik.set_arm_joint_state(arm_joint_state)
@@ -186,13 +197,12 @@ class PickSpongeDemo(object):
             rospy.logerr("Service call failed: %s", str(e))
             return None
         
-    def calculate_inverse_kinematics(self, target_pose_stamped):
-        global joint_state
+    def calculate_inverse_kinematics(self, curr_joint_state, target_pose_stamped):
         ik_service = rospy.ServiceProxy('/compute_ik', GetPositionIK)
         ik_request = GetPositionIKRequest()
         ik_request.ik_request.group_name = planner.get_move_group_name()  # 设置运动规划组名称
         ik_request.ik_request.robot_state.joint_state.name = self._joint_name
-        ik_request.ik_request.robot_state.joint_state.position = joint_state.position
+        ik_request.ik_request.robot_state.joint_state.position = curr_joint_state.position
         ik_request.ik_request.pose_stamped = target_pose_stamped  # 设置目标末端位姿
         ik_request.ik_request.timeout = rospy.Duration(0.2)  # 设置逆解计算时间限制
 
@@ -211,11 +221,12 @@ class PickSpongeDemo(object):
             rospy.logerr("Service call failed: %s", str(e))
             return None
 
-    def arm_ik(self, target_pose_stamped:PoseStamped):
-        ik_joint_state = self.calculate_inverse_kinematics(target_pose_stamped)
+    def arm_ik(self,target_pose_stamped:PoseStamped):
+        global joint_state
+        ik_joint_state = self.calculate_inverse_kinematics(joint_state, target_pose_stamped)
         if ik_joint_state is None:
             rospy.logerr("Calculate Inverse kinematics failed")
-            ik_joint_state = self.computeIK(target_pose_stamped)
+            ik_joint_state = self.computeIK(joint_state, target_pose_stamped)
         return ik_joint_state
 
     def plan_to_target_pose(self, target_joint_state) -> bool:
@@ -266,6 +277,7 @@ class PickSpongeDemo(object):
         # 从 Point_0 原点规划到 ready_point
         ready_traj = planner.retime_trajectory(ready_traj)
         logger.dump_traj(ready_traj, file_name="ready_traj")
+        
         planner.push_trajectory(ready_traj)
         executor.execute_traj(ready_traj, wait=True)
         time.sleep(3.5)
@@ -322,9 +334,41 @@ class PickSpongeDemo(object):
         rospy.signal_shutdown("catch_finish!")
 
     def check_apriltag_valid(self) -> bool:
-        if TEST_FLAG:
-            return True
-        # TODO
+        if self._has_apriltag == False:
+            return False
+        
+        x = self._apriltag.pose.pose.pose.position.x
+        y = self._apriltag.pose.pose.pose.position.y
+        z = self._apriltag.pose.pose.pose.position.z
+
+        ready_joint_state = JointState()
+        ready_joint_state.header = Header()
+        ready_joint_state.header.stamp = rospy.Time.now()
+        ready_joint_state.name = self._joint_name
+        ready_joint_state.position = Point_ready
+
+        target_pose_stamped = PoseStamped()
+        target_pose_stamped.header.frame_id ="torso"
+        target_pose_stamped.pose.position.x = (x + X_TO_MOVEIT_OFFSET)
+        target_pose_stamped.pose.position.y = (y + Y_TO_MOVEIT_OFFSET)
+        target_pose_stamped.pose.position.z = (z + Z_TO_MOVEIT_OFFSET)
+
+        for rpy in self.ee_catch_poses:
+            target_pose_stamped.pose.orientation = rpy_to_orientation(rpy)
+            ik_joint_state = self.calculate_inverse_kinematics(ready_joint_state, target_pose_stamped)
+            if ik_joint_state is not None:
+                return True
+            else:
+                ik_joint_state = self.computeIK(ready_joint_state, target_pose_stamped)
+                if ik_joint_state is not None:
+                    return True
+
+        pos_range = self.ee_position_range
+        if (x < pos_range['x'][0] or x > pos_range['x'][1]) or \
+           (y < pos_range['y'][0] or y > pos_range['y'][1]) or \
+           (z < pos_range['z'][0] or z > pos_range['z'][1]):
+            return False
+        
         return True
     def detection_callback(self, msg:AprilTagDetectionArray):
         """
@@ -350,8 +394,7 @@ class PickSpongeDemo(object):
                     z: 0.9743550086375224
                     w: -0.22223162633010823
         """  
-        global IF_NEW_FLAG, trajectory_counter
-        global FIRST_TRAJECTORY_FLAG, Failed_count
+        global trajectory_counter, Failed_count
         global joint_state
         global Y_TO_MOVEIT_OFFSET, X_TO_MOVEIT_OFFSET, Z_TO_MOVEIT_OFFSET
         # 安全检查
@@ -371,7 +414,7 @@ class PickSpongeDemo(object):
                 self._apriltag = detection
                 break
         if target_detection is None:
-            rospy.logwarn("未识别到 ID 为 %d 的AprilTag 海绵快， 请摆放在合理的位置", TAG_ID)
+            rospy.logwarn("未识别到 ID 为 %d 的AprilTag 海绵块，请摆放在合理的位置", TAG_ID)
             return
        
         if not self._ready_ok:
@@ -398,54 +441,56 @@ class PickSpongeDemo(object):
         if ik_joint_state is None:
             rospy.logwarn("无法规划到改位置抓取，请放置在合理的区域内！")
             self.catch_finish()
+            return
 
-        # 规划执行
-        if self.plan_to_target_pose(ik_joint_state):
-            if not IF_NEW_FLAG:
+        while trajectory_counter < MAX_TRAJECTORY_COUNT:
+            # 规划执行
+            if self.plan_to_target_pose(ik_joint_state):
                 publisher.start_auto_publish()
-                IF_NEW_FLAG = True
-            trajectory_counter += 1  # 增加计数器
-            Failed_count = 0         # 失败计数器清0
+                trajectory_counter += 1
+            else:
+                rospy.logerr("Failed to plan trajectory")
+                Failed_count+=1
 
-            print("=====================================================")      
-            print("ik joint_state:\n", rad_to_angle(ik_joint_state))
-            print(ik_joint_state)
-            print("=====================================================")
-            print("target joint_state:\n", rad_to_angle(joint_state.position))
-            print(joint_state.position)
-            print("=====================================================")
-            print("apriltag pose_stamped:\n", target_detection.pose.pose.pose)
-            print("=====================================================")
-            print("target pose_stamped:\n", target_pose_stamped.pose)
-            print("=====================================================")
-            time.sleep(0.5)
-            fk_posestamped = self.calculate_forward_kinematics(joint_state)
-            if fk_posestamped is not None:
-                print("fk posestamped:\n", fk_posestamped.pose)
-                print("=====================================================")
-            posestamped = joint_posestamped.posestamped(self.ee_name)
-            if posestamped is not None:
-                print("end_effector pose_stamped:\n", posestamped.pose)
-                print("end_effector rpy:", orientation_to_rpy(posestamped.pose.orientation))
-                print("=====================================================")
-        else:
-            rospy.logerr("Failed to plan trajectory")
-            Failed_count+=1
-            if Failed_count < 2:
-                publisher.stop_auto_publish()
-                IF_NEW_FLAG = False
+            if Failed_count > MAX_TRAJECTORY_COUNT:
+                break
 
-        # 计数器
-        if trajectory_counter >= MAX_TRAJECTORY_COUNT:
-            key = input("\033[93m按下Enter键 抓取海绵块 -------------\033[0m")
-            self.control_hand(PickSpongeDemo.DexterousHandPose.Ready)  # 张开
-            time.sleep(1.5)
-            self.control_hand(PickSpongeDemo.DexterousHandPose.Catch) # 抓取
-            time.sleep(1.0)
+        if Failed_count > MAX_TRAJECTORY_COUNT:
+            rospy.logwarn("规划失败次数过多")
+            self.catch_finish()
+            return
 
-            # --- finish ----
-            self.raise_hand()   # 抓完抬手
-            self.catch_finish() # 抓取完成, 返回原位
+        print("=====================================================")      
+        print("ik joint_state:\n", rad_to_angle(ik_joint_state))
+        print(ik_joint_state)
+        print("=====================================================")
+        print("target joint_state:\n", rad_to_angle(joint_state.position))
+        print(joint_state.position)
+        print("=====================================================")
+        print("apriltag pose_stamped:\n", target_detection.pose.pose.pose)
+        print("=====================================================")
+        print("target pose_stamped:\n", target_pose_stamped.pose)
+        print("=====================================================")
+        time.sleep(0.5)
+        fk_posestamped = self.calculate_forward_kinematics(joint_state)
+        if fk_posestamped is not None:
+            print("fk posestamped:\n", fk_posestamped.pose)
+            print("=====================================================")
+        posestamped = joint_posestamped.posestamped(self.ee_name)
+        if posestamped is not None:
+            print("end_effector pose_stamped:\n", posestamped.pose)
+            print("end_effector rpy:", orientation_to_rpy(posestamped.pose.orientation))
+            print("=====================================================")
+
+        _ = input("\033[93m按下Enter键 抓取海绵块 -------------\033[0m")
+        self.control_hand(PickSpongeDemo.DexterousHandPose.Ready)  # 张开
+        time.sleep(1.5)
+        self.control_hand(PickSpongeDemo.DexterousHandPose.Catch) # 抓取
+        time.sleep(1.0)
+
+        # --- finish ----
+        self.raise_hand()   # 抓完抬手
+        self.catch_finish() # 抓取完成, 返回原位
 
     def joint_callback(self, data):
         global joint_state
@@ -494,6 +539,24 @@ def l_to_r(point):
     point[6] = -point[6]
     return point
 
+def print_ascii_text_ok():
+    print("\033[92m" '''
+   ____  _  __
+  / __ \| |/ /
+ | |  | | ' / 
+ | |  | |  <  
+ | |__| | . \ 
+  \____/|_|\_\         
+    ''' "\033[0m")
+def print_ascii_text_bad():
+    print("\033[91m" '''
+  _               _ 
+ | |__   __ _  __| |
+ | '_ \ / _` |/ _` |
+ | |_) | (_| | (_| |
+ |_.__/ \__,_|\__,_|                     
+    ''' "\033[0m")
+
 if __name__ == "__main__":    
     # 初始化固定的位置， 右手时需要调整(左手镜像)
     if planner.get_move_group_name() == "r_arm_group":
@@ -507,7 +570,7 @@ if __name__ == "__main__":
     publisher.start_auto_publish()
 
     demo_instance = PickSpongeDemo()
-
+        
     # 订阅
     if ROBOT_IS_HALF:
         joint_sub = rospy.Subscriber('/robot_arm_q_v_tau', robotArmInfo, demo_instance.joint_callback)
@@ -518,38 +581,45 @@ if __name__ == "__main__":
         apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, demo_instance.detection_callback)
     
     # waiting for joint state
-    print("\033[93m等待 Kuavo ROS 节点启动 \033[0m")
-    while not joint_state.position:
-        pass
+    print("\033[93m ******** 等待 Kuavo ROS 节点启动 ******** \033[0m")
+    rate = rospy.Rate(10)     # 设置频率为 10 Hz
+    while not joint_state.position and not rospy.is_shutdown():
+        rate.sleep()
 
-    demo_instance.arm_reset()   # 归位
+    demo_instance.arm_reset()   # 归位到原点
     demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
-
+    time.sleep(0.5)
+    
+    # waiting for apriltag detection
     print("\033[93m \n ******** 请放置海绵块到标定的合理区间内，且不要移动， 参考范围如下:********")
-    print("  x:") # TODO    
-    print("  y:") # TODO
-    print("  z:") # TODO
-    print("当海绵块摆放在合理区间时，灵巧手会摆出 OK 的手势，如果无法到达该点进行抓取则会握紧拳头。")
+    print("  x:", demo_instance.ee_position_range['x'])    
+    print("  y:", demo_instance.ee_position_range['y']) 
+    print("  z:", demo_instance.ee_position_range['z'])
+    print("当海绵块摆放在合理区间时，会摆出 OK 的手势，并输出 `OK`")
+    print("如果无法到达该点进行抓取则会握紧拳头，并输出 `BAD`")
     print("\033[0m")
 
-    # waiting for apriltag detection
-    while not demo_instance._has_apriltag:
-        pass
+    demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Fist)
+    print_bad_flag = False
+    while False == demo_instance.check_apriltag_valid() and not rospy.is_shutdown():
+        if print_bad_flag == False:
+            print_ascii_text_bad()
+            print_bad_flag  = True
+        rate.sleep()
 
-    if False == demo_instance.check_apriltag_valid():
-        demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Fist)
-        time.sleep(1.0)
-        print("\033[93m \n ******** 无法在该位置抓取海绵块， 请重新摆放到新位置后重新启动 ********\033[0m")
-        rospy.signal_shutdown("exit!")
+    if rospy.is_shutdown():
+        publisher.stop_auto_publish()
         exit(0)
 
+    # OK, 在该位置可以抓取
     demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Ok)
     time.sleep(1.0)
-    key = input("\033[93m按下Enter键 开始进行 AprilTag 抓取规划 -------------\033[0m")
-    demo_instance.ready_catch() # 准备抓取
+    print_ascii_text_ok()
+    
+    # 准备抓取
+    _ = input("\033[92m按下Enter键 开始进行 AprilTag 抓取规划 \033[0m")
+    demo_instance.ready_catch() 
 
-    # 设置频率为 10 Hz
-    rate = rospy.Rate(10)
     while not rospy.is_shutdown():
         if TEST_FLAG == True:
             demo_instance.fake_detection_apriltag()
@@ -558,3 +628,4 @@ if __name__ == "__main__":
 
     # 结束自动发布
     publisher.stop_auto_publish()
+    exit(0)
