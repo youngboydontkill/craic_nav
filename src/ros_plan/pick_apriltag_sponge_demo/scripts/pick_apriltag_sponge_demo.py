@@ -140,7 +140,7 @@ class PickSpongeDemo(object):
         elif pose == PickSpongeDemo.DexterousHandPose.Fist:
             hand_pose = [65, 65, 90, 80, 80, 90] # Fist     
         elif pose == PickSpongeDemo.DexterousHandPose.Ok:
-            hand_pose = [65, 65, 0, 0, 0, 0]  # OK
+            hand_pose = [65, 65, 60, 0, 0, 0]  # OK
         elif pose == PickSpongeDemo.DexterousHandPose.Catch:
             hand_pose = [100, 60, 60, 60, 60, 60] # Catch 或 [100, 55, 80, 80, 80, 80]
 
@@ -356,7 +356,6 @@ class PickSpongeDemo(object):
         global Y_TO_MOVEIT_OFFSET, X_TO_MOVEIT_OFFSET, Z_TO_MOVEIT_OFFSET
         # 安全检查
         if not msg.detections:
-            rospy.logwarn("No detections in message.")
             return
         
         # 初始化一个变量来存储检测到的目标
@@ -364,16 +363,15 @@ class PickSpongeDemo(object):
 
         # # 遍历所有检测结果，查找 ID 为 TAG_ID 的目标
         for detection in msg.detections:
-            print("Detected valid object with ID:", detection.id[0])
+            # print("Detected valid object with ID:", detection.id[0])
             if detection.id[0] == TAG_ID:
-                rospy.loginfo("Detected valid object with ID: %d", detection.id[0])
+                # rospy.loginfo("Detected object with ID: %d", detection.id[0])
                 target_detection = detection
                 self._has_apriltag = True
                 self._apriltag = detection
                 break
-
-        if target_detection is None or not joint_state.position:
-            rospy.logwarn("target_detection is None or now_joint_state is None")
+        if target_detection is None:
+            rospy.logwarn("未识别到 ID 为 %d 的AprilTag 海绵快， 请摆放在合理的位置", TAG_ID)
             return
        
         if not self._ready_ok:
