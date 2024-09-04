@@ -51,9 +51,9 @@ joint_state = JointState()
 ####   ----- 配置项 begin
 TAG_ID = 2                  # 检测识别的 AprilTag ID
 MAX_TRAJECTORY_COUNT = 3    # 最大轨迹次数 2 规划一次 / 3 规划2次 / 4 规划3次
-X_TO_MOVEIT_OFFSET = 0.015  # X轴偏移量 +1.5cm
-Y_TO_MOVEIT_OFFSET = -0.015 # Y轴偏移量 -1.5cm
-Z_TO_MOVEIT_OFFSET = 0.015  # Z轴偏移量 +1.5cm
+X_TO_MOVEIT_OFFSET = -0.010  # X轴偏移量 -1.0cm
+Y_TO_MOVEIT_OFFSET = -0.010 # Y轴偏移量 -1.0cm
+Z_TO_MOVEIT_OFFSET = 0.010  # Z轴偏移量 +1.0cm
 TEST_FLAG=False             # 测试模式: 规划到给定的位置
 TEST_POSTION = Point(0.40, -0.08, 0.15) # 给定的位置
 ROBOT_IS_HALF = False       # 机器人版本(True 半身版本 | False 全身版本)
@@ -154,7 +154,7 @@ class PickSpongeDemo(object):
         elif pose == PickSpongeDemo.DexterousHandPose.Ok:
             hand_pose = [65, 65, 60, 0, 0, 0]  # OK
         elif pose == PickSpongeDemo.DexterousHandPose.Catch:
-            hand_pose = [100, 60, 60, 60, 60, 60] # Catch 或 [100, 55, 80, 80, 80, 80]
+            hand_pose = [100, 50, 60, 60, 65, 65] # Catch 或 [100, 55, 80, 80, 80, 80]
 
         if self._move_group_name == "r_arm_group":  
             self._kuavo_robot.set_end_control(hand_pose, hand_pose)
@@ -353,15 +353,22 @@ class PickSpongeDemo(object):
         target_pose_stamped.pose.position.y = (y + Y_TO_MOVEIT_OFFSET)
         target_pose_stamped.pose.position.z = (z + Z_TO_MOVEIT_OFFSET)
 
+        ik_joint_state = None
         for rpy in self.ee_catch_poses:
             target_pose_stamped.pose.orientation = rpy_to_orientation(rpy)
             ik_joint_state = self.calculate_inverse_kinematics(ready_joint_state, target_pose_stamped)
             if ik_joint_state is not None:
+                # print("check_apriltag_valid calculate_inverse_kinematics: ", ik_joint_state)
                 return True
             else:
                 ik_joint_state = self.computeIK(ready_joint_state, target_pose_stamped)
                 if ik_joint_state is not None:
+                    # print("check_apriltag_valid calculate_inverse_kinematics: ", ik_joint_state)
                     return True
+        
+        if ik_joint_state is None:
+            # print("check_apriltag_valid ik fail!")
+            return False
 
         pos_range = self.ee_position_range
         if (x < pos_range['x'][0] or x > pos_range['x'][1]) or \
