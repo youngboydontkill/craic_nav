@@ -16,7 +16,7 @@
 
 ## 物料准备
 
-本小节内容请阅读 **物料说明与标定** 文档，请打印该目录下`打印材料-`开头的PDF文件。
+本小节内容请阅读**物料说明与标定**文档，并打印该目录下`打印材料-`开头的PDF文件。
 
 ## 预备知识
 
@@ -103,7 +103,7 @@ sudo sh src/ros_plan/pick_apriltag_sponge_demo/tools/install_deps.sh
 git clone -b chenmingfu/dev/apriltag-pick-sponge-demo \
 https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git
 
-cd kuavo_ros_application
+cd ~/kuavo_ros_application # 替换成您实际
 
 # 安装依赖
 sudo sh src/ros_plan/pick_apriltag_sponge_demo/tools/install_deps.sh 
