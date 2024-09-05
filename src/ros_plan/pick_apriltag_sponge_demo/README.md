@@ -1,3 +1,5 @@
+# apriltag 海绵块抓取案例 - 右手
+
 ## Overviews
 
 - 物料准备
@@ -14,7 +16,7 @@
 
 ## 物料准备
 
-本小节内容请阅读 **物料说明与标定** 文档。
+本小节内容请阅读 **物料说明与标定** 文档，请打印该目录下`打印材料-`开头的PDF文件。
 
 ## 预备知识
 
@@ -222,6 +224,7 @@ source ~/.bashrc #保存退出后，执行
 #### 5. 配置抓取的apriltag ID
 
 **注意：** apriltag 上有对应的 ID， 请修改文件`src/ros_plan/pick_apriltag_sponge_demo/scripts/pick_apriltag_sponge_demo.py`代码中如下内容与其一致：
+
 ```
 TAG_ID = 2                  # 检测识别的 AprilTag ID
 ```
@@ -296,9 +299,23 @@ export DISPLAY=:1.0
 roslaunch dynamic_biped sensor_robot_enable.launch # 启动 ROS 节点
 ```
 
-#### 3.  在下位机上启动 kuavo 程序
+#### 3. 检查识别效果
 
-此步骤与常规启动 kuavo 程序无其他区别，特别值得注意的是：需要把手臂的每个关节都摆地正一些然后在执行 Setzero 脚本，可参考图片让灵巧手在握拳状态下尽可能的靠近里面（因为当前（2024-09-04）手臂的电机不是多圈的，这就导致标零点可能不一致，每个关节细微的差异累积起来就会影响最后末端抓取海绵块的成功率）。
+将打印出来的apriltag A4纸张整齐地放在桌面上，遮挡其他 apriltag 使得纸面上只保留两个 apirltag。（可以用纸张盖住其他apriltag，注意保留的两个apriltag ID 不要一样）。
+
+然后执行如下命令，可以看到相机识别输出 tag 的位置信息：
+
+```bash
+rostopic echo /robot_tag_info
+```
+
+用尺子测量两个 apriltag 的实际距离（如下图，**实际还请重新测量**），然后对比相机检测到的tag位置，查看他们之间的误差（误差不要超过1～2cm），**如果误差过大，那么说明相机或者某些配置不正确了**。
+
+![](docs/img/A4.jpg)
+
+![](docs/img/robot_tag_info.jpg) 
+
+#### 4.  在下位机上启动 kuavo 程序
 
 ```bash
 # 进入 kuavo 或者 kuavo_opensource 的 catkin workspace 目录
@@ -316,6 +333,10 @@ rosrun dynamic_biped highlyDynamicRobot_node --real
 运行成功后，正常按`o`是机器人保持站立，并参考**物料说明与标定**文档中的桌子和海绵块位置进行摆放。
 
 ![](docs/img/zero-cali.jpg)
+
+#### 5. 让机器人站立后，重复步骤3
+
+机器人站立后，重新在检验一下相机识别的tag位置误差是否在可接受范围内。  
 
 ### 运行
 
@@ -367,4 +388,5 @@ roslaunch pick_apriltag_sponge_demo  pick_apriltag_sponge_demo.launch
   ```
 
 ## 快速启动
+
 请阅读 docs 目录下的快速启动文档。
