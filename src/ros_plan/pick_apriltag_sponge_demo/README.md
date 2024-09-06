@@ -290,6 +290,16 @@ roslaunch pick_apriltag_sponge_demo  pick_apriltag_sponge_demo.launch
 
 执行该操作后，如果海绵块不合理的区域内，屏幕会打印出红色的`Bad`字样和做出握拳的手势，这时请缓慢，轻微地移动海绵块，直到屏幕上打印出绿色的`OK`字样和作出OK的手势。
 
+您可以将电脑屏幕正对着机器人，按照箭头指示移动海绵块：
+
+- ↗ 
+
+- ↙
+
+- ↘
+
+- ↖
+
 ![](docs/img/feedback.png)
 
 然后根据屏幕提示，按下`Enter`按键，开始规划抓取海绵块。
