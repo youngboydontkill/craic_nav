@@ -1,22 +1,22 @@
-# apriltag 海绵块抓取案例 - 右手
+# Apriltag 海绵块抓取案例 - 右手
 
-## Overviews
+## 概览
 
-- 物料准备
+- [物料准备](#物料准备)
 
-- 预备知识
+- [预备知识](#预备知识)
 
-- 运行环境
+- [运行环境](#运行环境说明)
 
-- 配置说明
+- [配置说明](#配置说明)
 
-- 运行案例
+- [运行案例](#运行案例)
 
-- 快速启动
+- [快速开始](#快速开始)
 
 ## 物料准备
 
-本小节内容请阅读**物料说明与标定**文档，并打印该目录下`打印材料-`开头的PDF文件。
+本小节内容请阅读[**物料说明与标定**](./docs/物料说明与标定.md)文档，并打印目录`docs/打印材料`下`打印材料-`开头的PDF文件。**注意：打印时请务必勾选实际大小选项进行打印。**
 
 ## 预备知识
 
@@ -26,11 +26,11 @@
 
 - 会使用 Linux 的基本命令
 
-如果您不熟悉对应的步骤，可自行到对应的仓库阅读文档。
+如果您不熟悉对应的步骤，可自行到对应的 [kuavo_opensource](https://www.lejuhub.com/highlydynamic/kuavo_opensource)仓库阅读[使用文档](https://www.lejuhub.com/highlydynamic/kuavo_opensource/-/blob/dev/docs/base_useage.md)。
 
 ## 目录结构
 
-因为整个 kuavo_ros_application 集成了好几种功能包，比如音频流、视觉识别、激光雷达等。但在本案例中，我们仅关心相机视觉方面的apriltag 检测识别功能包，以下是我们主要关系的目录：
+因为整个 kuavo_ros_application 集成了好几种功能包，比如音频流、视觉识别、激光雷达等。但在本案例中，我们仅关心相机视觉方面的apriltag 检测识别功能包，以下是我们主要关心的目录：
 
 ```bash
 docs/ # 文档目录，包含了环境搭建、示例使用说明
@@ -47,7 +47,7 @@ src/
 |-- ros_sensor_integration # realsensor 依赖包
 `-- ros_vision
     |-- detection_apriltag # apriltag 检测的ROS节点
-    |-- detection_yolo # 不关心， 可以CATKIN_IGNORE忽略
+    |-- detection_yolo # 如果不关心， 可以CATKIN_IGNORE忽略
 ```
 
 对于有些我们没有用到的功能包，我们可以在对应的目录下创建`CATKIN_IGNORE`文件，选择编译时忽略这些包（因为编译这些无用的包可能会报错）。
@@ -56,7 +56,7 @@ src/
 
 #### 上位机
 
-在本案例及以下行文中，上位机一概指的是头部的NUC。上位机器的环境如下：
+在本案例及后续行文中，上位机一概指的是头部的NUC。上位机器的环境如下：
 
 用户名：kuavo 密码：leju_kuavo
 
@@ -71,7 +71,7 @@ Codename:    jammy
 
 #### 下位机
 
-在本案例及以下行文中，下位机一概指的是躯干的NUC连接着摄像头，也就是运行 kuavo 、控制机器人本体的电脑。
+在本案例及后续行文中，下位机一概指的是躯干的NUC连接着摄像头，也就是运行 kuavo 、控制机器人本体的电脑。
 
 用户名：lab  密码：三个空格
 
@@ -87,26 +87,18 @@ Codename:    jammy
       Architecture: x86-64
 ```
 
-#### 安装依赖包
-
-本案例编译和运行依赖的开发包在`tools/install_deps.sh`中已有罗列，可直接运行以下命令安装：
-
-```bash
-sudo sh src/ros_plan/pick_apriltag_sponge_demo/tools/install_deps.sh
-```
-
 #### 编译
 
 以下步骤在上位机操作：
 
 ```bash
-git clone -b chenmingfu/dev/apriltag-pick-sponge-demo \
-https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git
+git clone https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git
 
-cd ~/kuavo_ros_application # 替换成您实际
+cd ~/kuavo_ros_application # 替换成您实际的工作目录
 
 # 安装依赖
-sudo sh src/ros_plan/pick_apriltag_sponge_demo/tools/install_deps.sh 
+sudo sh src/ros_plan/pick_apriltag_sponge_demo/tools/install_deps.sh
+
 catkin build # 编译
 ```
 
@@ -121,65 +113,29 @@ catkin_make
 
 # 编译本案例
 cd ..
-git clone -b chenmingfu/dev/apriltag-pick-sponge-demo \
-https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git
+git clone https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git
 
-cd kuavo_ros_application
+cd ~/kuavo_ros_application # 替换成您实际的工作目录
+
 # 安装依赖
 sudo sh src/ros_plan/pick_apriltag_sponge_demo/tools/install_deps.sh
-touch ros_sensor_integration/CATKIN_IGNORE # 下位机不需要编译 
+
 catkin build # 编译
 ```
 
-在编译`kuavo_ros_application`时，如果不需要其他功能包可以在对应的文件夹下添加文件`CATKIN_IGNORE`  表示不需要按照编译该功能包。
+编译`kuavo_ros_application`时，如果您不需要其他功能包可以在对应的文件夹下创建文件名称为`CATKIN_IGNORE` 的空文件， 表示跳过编译该功能包。
 
 ## 配置说明
 
 您需要完成以下配置操作：
 
-- 配置 kuavo 的 topic 发布频率和手臂执行速度
-
-- 配置 apriltag 的实际大小
-
 - 配置 ROS master 环境
 
 - 配置与实物机器人相符合的 URDF 模型
 
-- 配置抓取的apriltag ID
+#### 1.配置 ROS master 环境
 
-- moveit 配置抓取手臂和规划容忍度
-
-#### 1.配置 kuavo 的 topic 发布频率
-
-修改下位机 kuavo_opensource 仓库中的代码，将下面文件`ros_package/src/main.cc`中的`100`改成`1`：
-
-```c
- while (ros::ok())
-    {
-        if (low_rate_count++ % 100 == 0) 
-// 修改为 if (low_rate_count++ % 1 == 0) 
-```
-
-修改文件`lib/ruiwo_controller/ruiwo_actuator.py`，将下面的`0.01`改成`0.05`：
-
-```python
-velocity_factor = 0.01 # 修改成 0.05 手臂电机执行地快些
-```
-
-#### 2. 配置 apriltag 实际大小
-
-用尺测量 apriltag 的实际大小（黑色区域），并修改上位机/下位机的`~/src/ros_vision/detection_apriltag/apriltag_ros/config/tags.yaml`文件，将对应 Id 的大小修改成实际测量得到的 apriltag 大小。
-
-```
-    {id: 0, size: 0.042, name: 'tag_0'}, # 修改成实际大小 比如4.2cm 就是0.042
-    {id: 1, size: 0.042, name: 'tag_1'}, # 修改成实际大小 比如4.2cm 就是0.042
-    {id: 2, size: 0.042, name: 'tag_2'}, # 修改成实际大小 比如4.2cm 就是0.042
-    {id: 3, size: 0.04, name: 'tag_3'}, # 修改成实际大小 比如4.0cm 就是0.04
-```
-
-#### 3. 配置 ROS master 环境
-
-- 请确保上位机和下位机连接的是一个 WIFI（或互相访问网络是通畅的）
+- 请确保上位机和下位机连接同一 WIFI 网络（或互相访问网络是通畅的）
 
 - 我们选择下位机作为 ROS master
 
@@ -190,8 +146,17 @@ velocity_factor = 0.01 # 修改成 0.05 手臂电机执行地快些
 ```bash
 # 首先查看下位机的IP地址，
 ip addr # 假如是 192.168.3.15
+# 命令输出内容
+2: enp4s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    link/ether 10:7c:61:76:a2:14 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.3.15/24 brd 192.168.3.255 scope global dynamic noprefixroute enp4s0
+       valid_lft 6144sec preferred_lft 6144sec
+    inet6 fe80::3d06:3f9f:e1c6:da42/64 scope link noprefixroute 
+       valid_lft forever preferred_lft forever
+
 vim ~/.bashrc # 编辑~/.bashrc文件
-export ROS_MASTER_URI=http://localhost:11311 #添加或者修改内容为此行
+# 在该文件添加或者修改此行
+export ROS_MASTER_URI=http://localhost:11311 
 source ~/.bashrc # 修改完毕，生效环境变量
 ```
 
@@ -206,7 +171,7 @@ ROS_MASTER_URI=http://192.168.3.15:11311 # 192.168.3.15 替换为实际下位机
 source ~/.bashrc #保存退出后，执行
 ```
 
-#### 4. 配置与实物机器人相符合的 URDF 模型
+#### 2. 配置与实物机器人相符合的 URDF 模型
 
 修改文件`src/dynamic_biped/launch/sensor_robot_enable.launch`中的以下内容：
 
@@ -218,111 +183,76 @@ source ~/.bashrc #保存退出后，执行
  <!-- 机器人全身关节tf树 biped_s4.urdf 发布 -->
     <include file="$(find urdf_tutorial)/launch/display.launch">
         <arg name="model" value="$(find biped_s3)/urdf/biped_s3.urdf" />
-    </include>
+    </include> 
 ```
 
-#### 5. 配置抓取的apriltag ID
+## 运行案例
 
-**注意：** apriltag 上有对应的 ID， 请修改文件`src/ros_plan/pick_apriltag_sponge_demo/scripts/pick_apriltag_sponge_demo.py`代码中如下内容与其一致：
+### 先校准
 
-```
-TAG_ID = 2                  # 检测识别的 AprilTag ID
-```
-
-#### 6. moveit 配置抓取手臂和规划容忍度
-
-**如果您是非开发使用人员，可直接跳过此步骤。**
-
-修改`src/ros_plan/moveit_interface_plan/scripts/config/config.json`文件配置以下内容：
-
-**不建议使用左手抓取，因为我们的案例暂时都是在右手下进行测试的，除非您是开发人员。**
-
-- **用右手抓取**：
-  
-  - move_group_name 配置为 `"r_arm_group"`
-  
-  - gripper_name 配置为 `"r_hand_eff"`
-  
-  - joint_name 配置为 `["r_arm_pitch", "r_arm_roll", "r_arm_yaw", "r_forearm_pitch", "r_hand_yaw", "r_hand_pitch", "r_hand_roll"]`
-
-- 用左手抓取：
-  
-  - move_group_name 配置为 `"l_arm_group"`
-  
-  - gripper_name 配置为 `"l_hand_eff"`
-  
-  - joint_name 配置为 `["l_arm_pitch", "l_arm_roll", "l_arm_yaw", "l_forearm_pitch", "l_hand_yaw", "l_hand_pitch", "l_hand_roll"]`
-
-- 其他参数（根据实际情况修改）：
-  
-  ```
-  "planner_id"                :"RRTstar",      // RRT规划算法
-  "num_planning"              :3,              // 一次规划里的重规划次数（3次规划后进行优化，选取方差最小的输出轨迹）
-  "planning_time"             :0.2,            // 规划时间 
-  "planning_frame"            :"base_link",    // 规划的frame
-  
-  "max_vel_scaling_factor"    :1,              // 速度缩放因子
-  "max_acc_scaling_factor"    :1,              // 加速度缩放因子
-  
-  "joint_tolerance"           :0.01,            // 关节容忍度（关节误差）单位m -- 目前为1cm
-  "orientation_tolerance"     :0.01,            // 姿态容忍度 单位m -- 目前为1cm
-  "position_tolerance"        :0.01,            // 位置容忍度 单位m -- 目前为1cm
-  
-  "publish_rate"              :10,             // 发布速率 
-  "gripper_motion_time"       :1               
-  ```
-
-## 启动运行
-
-### 校准模式
-
-如你所见，头部的相机相对于水平面是有一定倾斜角度的。虽然相机在 URDF 中的角度是通过 SolidWorks 导出的，在仿真环境中不会存在问题，但是在实物装配或者日益使用的过程中，实际相机的倾斜角度可能会与 URDF 中的不符。因此，我们需要进行标定。
-
-可以将 apriltag 摆放在机器人前面（相机可视范围内），然后运行`rostopic echo /robot_tag_info`或者`rostopic echo /tag_detections`，查看是否有结果输出。
-
-#### 1. 在下位机上启动  roscore
+#### 1. 首先在下位机上启动  roscore
 
 ```bash
-ps -ef|grep roscore  # 查看roscore进程是否存在
-roscore & # 不存在则启动，已启动则忽略
+ps -ef|grep roscore  # 查看roscore进程是否存在，如下输出是表示roscore进程存在
+root      635510     443 66 17:57 pts/1    00:00:01 /usr/bin/python3 /opt/ros/noetic/bin/roscore
+root      635636     443  0 17:57 pts/1    00:00:00 grep --color=auto roscore
+
+# 不存在则启动，已启动则忽略
+roscore &
 ```
 
-#### 2. 在上位机启动检测 apriltag 的 ROS 节点
+#### 2. 在上位机启动检测 Apriltag 的 ROS 节点
 
-成功启动请保持其持续运行，
+运行如下命令启动：
 
 ```bash
 # 在此默认您已经编译好对应的ROS安装包，若尚未编译请先编译
-# 进入 kuavo_ros_application 目录，执行以下
+cd ~/kuavo_ros_application # 替换成您实际的目录
 source devel/setup.bash
 export DISPLAY=:1.0
-roslaunch dynamic_biped sensor_robot_enable.launch # 启动 ROS 节点
+
+# 启动 ROS 节点
+roslaunch dynamic_biped sensor_robot_enable.launch 
 ```
+
+成功启动后不要关掉 VsCode 或终端，保持其运行。
 
 #### 3. 检查识别效果
 
-将打印出来的apriltag A4纸张整齐地放在桌面上，遮挡其他 apriltag 使得纸面上只保留两个 apirltag。（可以用纸张盖住其他apriltag，注意保留的两个apriltag ID 不要一样）。
+将机器人吊起来并让其保持水平不要左右摇晃或倾斜，把打印的`打印材料-测量纸.pdf`按照箭头指示正对机器人胸前， 摆放到桌面上。
 
-然后执行如下命令，可以看到相机识别输出 tag 的位置信息：
+**// TODO   贴一张测试纸摆放到机器人胸前的图片**
+
+然后执行以下脚本, 如果在误差允许的范围内，则会终端会输出`Good`否则会输出`Bad`：
 
 ```bash
-rostopic echo /robot_tag_info
+cd ~/kuavo_ros_application # 替换成您实际的目录
+python src/ros_plan/pick_apriltag_sponge_demo/tools/quality_tool.py
 ```
 
-用尺子测量两个 apriltag 的实际距离（如下图，**实际还请重新测量**），然后对比相机检测到的tag位置，查看他们之间的误差（误差不要超过1～2cm），**如果误差过大，那么说明相机或者某些配置不正确了**。
+**// TODO   贴一张检验结果的输出图片**
 
-![](docs/img/A4.jpg)
-
-![](docs/img/robot_tag_info.jpg) 
+如果终端输出`Bad`，说明误差过大，请检查机器人是否保持静止且没有左右摇晃或倾斜后重新运行命令查看结果。如果多次都为`Bad`，请联系开发人员或阅读[开发文档](./docs/开发文档.md)的校准章节进行调整。
 
 #### 4.  在下位机上启动 kuavo 程序
 
+和正常启动 kuavo [步骤](https://www.lejuhub.com/highlydynamic/kuavo_opensource/-/blob/dev/docs/base_useage.md)一样，在启动前您需要检查并**摆正脚踝和手臂**的电机，尤其是手臂的电机。
+
+**注意：我们对手臂电机的摆正要求较高，所以尽可能地摆正手臂的每个电机，您可以使用记号笔来记录位置。** 如下图，自然摆正状态下，灵巧手握拳时尽可能地得靠近里面。
+
+运行成功后，按`o`让机器人站立，并参考[物料说明与标定](./docs/%E7%89%A9%E6%96%99%E8%AF%B4%E6%98%8E%E4%B8%8E%E6%A0%87%E5%AE%9A.md)文档中的摆放建议进行摆正桌子和海绵块。
+
+**注意: 按o时，请务必扶正机器人让其保持水平站立。**
+
+![](docs/img/zero-cali.jpg)
+
 ```bash
-# 进入 kuavo 或者 kuavo_opensource 的 catkin workspace 目录
-cd catkin_ws
-sudo su
+cd ~/catkin_kuavo_ws # 请替换成您实际的目录
+
+sudo su  # 切换到 root
 source devel/setup.bash
-# 手臂电机 Set zero
+
+# 手臂电机执行 Set zero
 sudo sh ./src/kuavo/lib/ruiwo_controller/Setzero.sh
 # 校准机器，摆正脚踝、手臂等等
 rosrun dynamic_biped highlyDynamicRobot_node --real --cali
@@ -330,17 +260,15 @@ rosrun dynamic_biped highlyDynamicRobot_node --real --cali
 rosrun dynamic_biped highlyDynamicRobot_node --real
 ```
 
-运行成功后，正常按`o`是机器人保持站立，并参考**物料说明与标定**文档中的桌子和海绵块位置进行摆放。
+#### 5. 让机器人站立后，重复步骤3检查识别效果
 
-![](docs/img/zero-cali.jpg)
-
-#### 5. 让机器人站立后，重复步骤3
-
-机器人站立后，重新在检验一下相机识别的tag位置误差是否在可接受范围内。  
+机器人站立后，需要再次检验一下相机识别的 Apriltag 位置误差是否在可接受范围内， 如果结果是`Bad`，请检查机器人站立是否歪斜，可吊起后重新站立。  
 
 ### 运行
 
- 在此小节，默认您已经完成配置修改和校准相机和机器人等操作，在运行案例之前，请确保前提步骤已完成：
+在此小节，请确保您已经完成以下：
+
+- 正确配置上位机/下位机的 ROS 环境
 
 - 下位机已启动 roscore
 
@@ -348,26 +276,32 @@ rosrun dynamic_biped highlyDynamicRobot_node --real
 
 - 下位机已启动 kuavo 程序
 
-#### 运行抓取海绵块案例的 ROS 节点
+- 误差检查结果为`Good`，在可接受范围内
 
-首先，执行以下命令，添加 pydrake 的环境变量：
+首先执行以下命令添加环境变量：
 
 ```bash
-cd kuavo_ros_application #进入到你案例目录
-# 执行一下命令
+cd ~/kuavo_ros_application # 请替换成您实际的目录
+# 执行命令
 export PYTHONPATH=${PYTHONPATH}:/usr/lib/python3/dist-packages:/usr/local/lib/python3.8/dist-packages
 export PATH="/opt/drake/bin${PATH:+:${PATH}}"
 export PYTHONPATH="/opt/drake/lib/python$(python3 -c 'import sys; print("{0}.{1}".format(*sys.version_info))')/site-packages${PYTHONPATH:+:${PYTHONPATH}}"
 ```
 
-将海绵块摆在合理的区域，然后执行：
+**然后参考[物料说明与标定](./docs/%E7%89%A9%E6%96%99%E8%AF%B4%E6%98%8E%E4%B8%8E%E6%A0%87%E5%AE%9A.md)文档中的摆放建议，将海绵块摆在合理的区域**。
+
+**注意，海绵块实际可摆放的合理范围并不大，大约在 12cm x 14 cm 的范围内。**（因为当前抓取的姿态是固定的）
+
+**// TODO 补充站立时合理区间说明图片**
+
+摆放完毕后执行：
 
 ```bash
 source devel/setup.bash
 roslaunch pick_apriltag_sponge_demo  pick_apriltag_sponge_demo.launch  
 ```
 
-执行该操作后，如果海绵块不合理的区域内，屏幕会打印出红色的`Bad`字样和做出握拳的手势，这时请轻微地移动海绵块到合理的区域，直到屏幕上打印出绿色的`OK`字样和作出OK的手势。
+执行该操作后，如果海绵块不合理的区域内，屏幕会打印出红色的`Bad`字样和做出握拳的手势，这时请缓慢，轻微地移动海绵块，直到屏幕上打印出绿色的`OK`字样和作出OK的手势。
 
 ![](docs/img/feedback.png)
 
@@ -377,16 +311,17 @@ roslaunch pick_apriltag_sponge_demo  pick_apriltag_sponge_demo.launch
 
 如果发现把海绵块摆放到多个位置，灵巧手都是如上图这样，距离海绵块还有一定的距离。那么请：
 
-- 尝试重新把手臂电机摆正，然后执行 Setzero.sh 脚本
+- 停止 kuavo 后吊起，尝试重新把手臂电机摆正，执行 Setzero.sh 脚本后，重试
 
-- 修改代码中的以下内容，添加微小的偏移值，如上图此时可以把Y的偏移往+的方向加一点点（1～1.5cm）。
+- 修改`src/ros_plan/pick_apriltag_sponge_demo/scripts/pick_apriltag_sponge_demo.py`代码中的以下内容，手动添加微小的偏移值。如上图情况，此时可以把 Y 的偏移往`+`的方向加一点点（1～1.5cm）。
   
-  ```
+  ```python
+  # 约 54-56行
   X_TO_MOVEIT_OFFSET = -0.010  # X轴偏移量 -1.0cm
   Y_TO_MOVEIT_OFFSET = -0.010 # Y轴偏移量 -1.0cm
   Z_TO_MOVEIT_OFFSET = 0.010  # Z轴偏移量 +1.0cm
   ```
 
-## 快速启动
+## 快速开始
 
-请阅读 docs 目录下的快速启动文档。
+请阅读 docs 目录下的[快速开始文档](docs/快速开始.md)。
