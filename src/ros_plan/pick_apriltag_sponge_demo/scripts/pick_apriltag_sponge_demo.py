@@ -148,6 +148,8 @@ class PickSpongeDemo(object):
             self._has_apriltag = True
             self._apriltag.pose.pose.pose.position = TEST_POSTION
             self._visualization_marker_pub = rospy.Publisher('/visualization_marker', Marker, queue_size=10)   
+    def move_group_name(self):
+        return self._move_group_name
     def control_hand(self, pose:DexterousHandPose):
         zero_pose = [0, 0, 0, 0, 0, 0]
         hand_pose = [0, 0, 0, 0, 0, 0]
@@ -599,7 +601,9 @@ def print_ascii_text_bad():
 
 if __name__ == "__main__":    
     # 初始化固定的位置， 右手时需要调整(左手镜像)
-    if planner.get_move_group_name() == "r_arm_group":
+    demo_instance = PickSpongeDemo()
+
+    if demo_instance.move_group_name() == "r_arm_group":
        Point_1 = l_to_r(Point_1)
        Point_2 = l_to_r(Point_2)
        Point_3 = l_to_r(Point_3)
@@ -608,8 +612,6 @@ if __name__ == "__main__":
        
     logger.make_traj_dir()
     publisher.start_auto_publish()
-
-    demo_instance = PickSpongeDemo()
         
     # 订阅
     if ROBOT_IS_HALF:

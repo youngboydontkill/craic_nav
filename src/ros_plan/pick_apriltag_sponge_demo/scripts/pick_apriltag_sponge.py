@@ -13,7 +13,7 @@ def run_ros_node():
 
 def run_cali_node():
     try:
-        subprocess.run(["python3", script_dir + "/cali_torso.py"], check=True)
+        subprocess.run(["python3", script_dir + "/cali_apriltag_position.py"], check=True)
     except subprocess.CalledProcessError as e:
         print(f"Error running ROS node: {e}")
 
