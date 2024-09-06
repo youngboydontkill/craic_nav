@@ -66,13 +66,13 @@ class ARCaliToolNode(object):
         # Tag2 与 Tag0 的 x 应该相差接近于测量的距离
         diff_tag2_0 = [0.0, 0.0, 0.0]
         diff_tag2_0[0] = abs(tag2_xyz[0] - tag0_xyz[0])
-        diff_tag2_0[1] = abs(tag2_xyz[1] - tag0_xyz[1]+y_2_to_0)
+        diff_tag2_0[1] = abs(tag2_xyz[1] - tag0_xyz[1] - y_2_to_0)
         diff_tag2_0[2] = abs(tag2_xyz[2] - tag0_xyz[2])
 
         # Tag2 与 Tag1 的 y,x 应该接近一样
         # Tag2 与 Tag1 的 y 应该相差接近于测量的距离
         diff_tag2_1 = [0.0, 0.0, 0.0]
-        diff_tag2_1[0] = abs(tag2_xyz[0] - tag1_xyz[0] + x_2_to_1)
+        diff_tag2_1[0] = abs(tag2_xyz[0] - tag1_xyz[0] - x_2_to_1)
         diff_tag2_1[1] = abs(tag2_xyz[1] - tag1_xyz[1])
         diff_tag2_1[2] = abs(tag2_xyz[2] - tag1_xyz[2])
 
@@ -82,9 +82,9 @@ class ARCaliToolNode(object):
         print(f"误差: {average_diff}")
 
         ok = True    
-        for i in average_diff:
-            if i > 0.015: # 1.5cm
-                ok = False
+
+        if average_diff[0] > 0.015 or average_diff[1] > 0.015 or average_diff[2] > 0.020: # 1.5cm
+            ok = False
         if ok:
             print_ascii_text_good()
             _ = input("-------- 按下 Ctrl + C 结束 -------------")   

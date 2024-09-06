@@ -133,7 +133,7 @@ catkin build # 编译
 
 - 配置与实物机器人相符合的 URDF 模型
 
-#### 1.配置 ROS master 环境
+#### 配置 ROS master 环境
 
 - 请确保上位机和下位机连接同一 WIFI 网络（或互相访问网络是通畅的）
 
@@ -171,21 +171,6 @@ ROS_MASTER_URI=http://192.168.3.15:11311 # 192.168.3.15 替换为实际下位机
 source ~/.bashrc #保存退出后，执行
 ```
 
-#### 2. 配置与实物机器人相符合的 URDF 模型
-
-修改文件`src/dynamic_biped/launch/sensor_robot_enable.launch`中的以下内容：
-
-- 将 `biped_s3`替换为于实物机器人相符合，比如 4 代的 `biped_s4`
-- biped_s3 是 4.1 的机器人模型，即白色躯干，头部不可以移动的那代
-- biped_s4 银色躯干， 头部能左右上下移动的那代
-
-```xml
- <!-- 机器人全身关节tf树 biped_s4.urdf 发布 -->
-    <include file="$(find urdf_tutorial)/launch/display.launch">
-        <arg name="model" value="$(find biped_s3)/urdf/biped_s3.urdf" />
-    </include> 
-```
-
 ## 运行案例
 
 ### 先校准
@@ -221,7 +206,7 @@ roslaunch dynamic_biped sensor_robot_enable.launch
 
 将机器人吊起来并让其保持水平不要左右摇晃或倾斜，把打印的`打印材料-测量纸.pdf`按照箭头指示正对机器人胸前， 摆放到桌面上。
 
-**// TODO   贴一张测试纸摆放到机器人胸前的图片**
+![](docs/img/cali1.jpg)
 
 然后执行以下脚本, 如果在误差允许的范围内，则会终端会输出`Good`否则会输出`Bad`：
 
@@ -230,7 +215,7 @@ cd ~/kuavo_ros_application # 替换成您实际的目录
 python src/ros_plan/pick_apriltag_sponge_demo/tools/quality_tool.py
 ```
 
-**// TODO   贴一张检验结果的输出图片**
+![](docs/img/cali-good.png)
 
 如果终端输出`Bad`，说明误差过大，请检查机器人是否保持静止且没有左右摇晃或倾斜后重新运行命令查看结果。如果多次都为`Bad`，请联系开发人员或阅读[开发文档](./docs/开发文档.md)的校准章节进行调整。
 
@@ -264,6 +249,8 @@ rosrun dynamic_biped highlyDynamicRobot_node --real
 
 机器人站立后，需要再次检验一下相机识别的 Apriltag 位置误差是否在可接受范围内， 如果结果是`Bad`，请检查机器人站立是否歪斜，可吊起后重新站立。  
 
+![](docs/img/cali2.jpg)
+
 ### 运行
 
 在此小节，请确保您已经完成以下：
@@ -292,7 +279,7 @@ export PYTHONPATH="/opt/drake/lib/python$(python3 -c 'import sys; print("{0}.{1}
 
 **注意，海绵块实际可摆放的合理范围并不大，大约在 12cm x 14 cm 的范围内。**（因为当前抓取的姿态是固定的）
 
-**// TODO 补充站立时合理区间说明图片**
+![](docs/img/good-pose.jpg)
 
 摆放完毕后执行：
 
