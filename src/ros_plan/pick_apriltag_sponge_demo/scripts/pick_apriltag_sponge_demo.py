@@ -88,15 +88,19 @@ else:
 Failed_count = 1        # 失败计数器
 trajectory_counter = 1  # 初始化计数器
 r_ee_position_range = {
-    "x" : [0.34, 0.45],
-    "y" : [-0.18, -0.04],
-    "z" : [0.07, 0.22],
+    "x" : [0.38, 0.44],
+    "y" : [-0.17, -0.06],
+    "z" : [0.09, 0.22],
 }
+
+r_ee_best_position = Point(0.4, -0.10, 0.18)
 l_ee_position_range = {
     'x' : [0.4, 0.6],
     'y' : [0.4, 0.6],
     'z' : [0.4, 0.6],
 }
+l_ee_best_position = Point(0.4, 0.28, 0.18)
+
 def orientation_to_rpy(ori):
     quat = [ori.x, ori.y, ori.z, ori.w]
     return Rotation.from_quat(quat).as_euler('xyz', degrees=False)
@@ -132,10 +136,12 @@ class PickSpongeDemo(object):
             self.ee_name = "r_hand_end_virtual"
             self.ee_catch_poses = r_catch_poses
             self.ee_position_range = r_ee_position_range
+            self.ee_best_position = r_ee_best_position
         else:
             self.ee_name = "l_hand_end_virtual"
             self.ee_catch_poses = l_catch_poses
             self.ee_position_range = l_ee_position_range
+            self.ee_best_position = l_ee_best_position
 
         # test    
         if TEST_FLAG == True:
@@ -333,6 +339,8 @@ class PickSpongeDemo(object):
         self.back_to_zero()
         rospy.signal_shutdown("catch_finish!")
 
+    def has_apriltag(self):
+        return self._has_apriltag
     def check_apriltag_valid(self) -> bool:
         if self._has_apriltag == False:
             return False
@@ -359,12 +367,12 @@ class PickSpongeDemo(object):
             ik_joint_state = self.calculate_inverse_kinematics(ready_joint_state, target_pose_stamped)
             if ik_joint_state is not None:
                 # print("check_apriltag_valid calculate_inverse_kinematics: ", ik_joint_state)
-                return True
+                break
             else:
                 ik_joint_state = self.computeIK(ready_joint_state, target_pose_stamped)
                 if ik_joint_state is not None:
                     # print("check_apriltag_valid calculate_inverse_kinematics: ", ik_joint_state)
-                    return True
+                    break
         
         if ik_joint_state is None:
             # print("check_apriltag_valid ik fail!")
@@ -538,7 +546,32 @@ class PickSpongeDemo(object):
         msg=AprilTagDetectionArray()
         msg.detections.append(tag)
         self.detection_callback(msg)
+    def tips_to_move(self):
+        y_move_direction = 0
+        x_move_direction = 0
 
+        if self._apriltag.pose.pose.pose.position.y > self.ee_best_position.y:
+            y_move_direction = -1 # 往小的方向移动
+        else:
+            y_move_direction = 1 # 往大的方向移动
+        if self._apriltag.pose.pose.pose.position.x > self.ee_best_position.x:
+            x_move_direction = -1 # 往小的方向移动
+        else:
+            x_move_direction = 1 # 往大的方向移动
+
+        if x_move_direction > 0 and y_move_direction > 0:
+            print("请跟随箭头提示移动海绵海绵块：↘")
+        elif x_move_direction > 0 and y_move_direction < 0:
+            print("请跟随箭头方向，在桌面上移动海绵海绵块：↙")
+        elif x_move_direction < 0 and y_move_direction > 0:
+            print("请跟随箭头方向，在桌面上移动海绵海绵块：↗")
+        elif x_move_direction < 0 and y_move_direction < 0:
+            print("请跟随箭头方向，在桌面上移动海绵海绵块：↖")
+
+        if self._apriltag.pose.pose.pose.position.z < self.ee_best_position.z- 0.03: 
+            print("请垫高海绵块一点高度：↑")
+        elif self._apriltag.pose.pose.pose.position.z > self.ee_best_position.z + 0.03: 
+            print("请降低海绵块一点高度：↓")
 def l_to_r(point):
     point[1] = -point[1]
     point[2] = -point[2]
@@ -608,23 +641,35 @@ if __name__ == "__main__":
 
     demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Fist)
     print_bad_flag = False
-    while False == demo_instance.check_apriltag_valid() and not rospy.is_shutdown():
-        if print_bad_flag == False:
-            print_ascii_text_bad()
-            print_bad_flag  = True
-        rate.sleep()
+    check_valid_rate = rospy.Rate(1) # 1 Hz 1s
+    while not rospy.is_shutdown():
+        if demo_instance.check_apriltag_valid():
+            print("\033[92m******************************************************")
+            print("*              海绵块在合理区域内                       *")
+            print("******************************************************\033[0m")
+            demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Ok)
+            print_ascii_text_ok()
+            _ = input("\033[92m按下Enter键 开始进行 AprilTag 抓取规划，请勿再移动海绵块 \033[0m")
+            break
+
+        demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Fist)    
+        
+        if demo_instance.has_apriltag():
+            if print_bad_flag == False:
+                print_ascii_text_bad()
+                print_bad_flag  = True
+            else:
+                demo_instance.tips_to_move()
+        else:
+           print(f"未识别到 ID为: {TAG_ID} 的海绵块")
+
+        check_valid_rate.sleep()
 
     if rospy.is_shutdown():
         publisher.stop_auto_publish()
         exit(0)
-
-    # OK, 在该位置可以抓取
-    demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Ok)
-    time.sleep(1.0)
-    print_ascii_text_ok()
     
     # 准备抓取
-    _ = input("\033[92m按下Enter键 开始进行 AprilTag 抓取规划 \033[0m")
     demo_instance.ready_catch() 
 
     while not rospy.is_shutdown():
