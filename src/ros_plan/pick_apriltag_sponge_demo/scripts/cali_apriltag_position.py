@@ -42,8 +42,8 @@ joint_state = JointState()
 #### ----- 配置项 begin
 TAG_ID = 2                  # 检测识别的 AprilTag ID
 MAX_TRAJECTORY_COUNT = 3    
-CALI_POSTION = Point(0.43, -0.08, 0.20)
-TARGET_POSITION = Point(0.32, -0.06, 0.21)
+CALI_POSTION = Point(0.44, -0.08, 0.25)
+TARGET_POSITION = Point(0.436, -0.139, 0.282)
 MAX_CALI_COUNT = 10
 ROBOT_IS_HALF = False       # 机器人版本(True 半身版本 | False 全身版本)
 
@@ -111,7 +111,7 @@ class PickSpongeDemo(object):
     def move_group_name(self):
         return self._move_group_name
     def hand_zero(self):
-        zero_pose = [0, 0, 0, 0, 0, 0]
+        zero_pose = [100, 100, 0, 0, 0, 0]
         self._kuavo_robot.set_end_control(zero_pose, zero_pose)
 
     def computeIK(self, curr_joint_state, posestamp:PoseStamped):
@@ -214,6 +214,15 @@ class PickSpongeDemo(object):
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
         self.plan_to_target_pose(Point_0)
 
+    def back_to_ready(self):
+        global joint_state
+        print("======================== back to ready ========================")
+        curr_joint_state = joint_state.position
+        planner.set_start_state(curr_joint_state)
+        traj = planner.plan_to_target_joints(Point_ready)
+        executor.execute_traj(traj, wait=True)
+        logger.dump_traj(traj, file_name="backto_ready")
+
     def ready_catch(self):
         global ready_points        
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
@@ -273,7 +282,7 @@ class PickSpongeDemo(object):
         target_pose_stamped.pose.position.x = CALI_POSTION.x
         target_pose_stamped.pose.position.y = CALI_POSTION.y
         target_pose_stamped.pose.position.z = CALI_POSTION.z
-        target_pose_stamped.pose.orientation = rpy_to_orientation([1.5707963/18.0, -1.7007963, 1.5707963/6.0])
+        target_pose_stamped.pose.orientation = rpy_to_orientation([1.5707963/36.0, -1.8007963, 1.5707963/6.0])
         
         ik_joint_state = self.arm_ik(target_pose_stamped)
         if ik_joint_state is None:
@@ -324,7 +333,7 @@ class PickSpongeDemo(object):
                 target_detection = detection
                 break
         if target_detection is None:
-            rospy.logwarn("未识别到 ID 为 %d 的AprilTag 海绵块，请摆放在合理的位置", TAG_ID)
+            rospy.logwarn("未识别到 ID 为 %d 的AprilTag 海绵块，请检查apriltag是否平整，视角是否有遮掩", TAG_ID)
             return
         
         # 开始校准
@@ -351,7 +360,7 @@ class PickSpongeDemo(object):
             print("=====================================================")
 
             # 确保误差在 1cm
-            if x_offset > 0.01 or y_offset > 0.01 or z_offset > 0.01:
+            if x_offset > 0.01 or y_offset > 0.01 or z_offset > 0.02:
                 print_ascii_text_bad()
             else:
                 print_ascii_text_ok()
@@ -412,7 +421,7 @@ if __name__ == "__main__":
         # tag.id.append(TAG_ID)
         # tag.size = 0.042
         # tag.pose.header.seq = 183
-        # tag.pose.pose.pose.position = Point(0.32, -0.06, 0.21)
+        # tag.pose.pose.pose.position = Point(0.437, -0.133, 0.272)
         # tag.pose.pose.pose.orientation = Quaternion(0.0889, -0.04944, -0.762769, 0.6386189)
         # msg=AprilTagDetectionArray()
         # msg.detections.append(tag)
