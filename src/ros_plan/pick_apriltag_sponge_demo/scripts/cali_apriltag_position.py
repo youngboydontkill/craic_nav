@@ -345,9 +345,9 @@ class PickSpongeDemo(object):
                 print("ee pose_stamped:\n", posestamped.pose)
                 print("=====================================================")
             
-            print(" x 平均误差:\n", x_offset)
-            print(" y 平均误差:\n", y_offset)
-            print(" z 平均误差:\n", z_offset)
+            print(" x 平均误差:", x_offset)
+            print(" y 平均误差:", y_offset)
+            print(" z 平均误差:", z_offset)
             print("=====================================================")
 
             # 确保误差在 1cm
