@@ -52,7 +52,7 @@ joint_state = JointState()
 TAG_ID = 2                  # 检测识别的 AprilTag ID
 MAX_TRAJECTORY_COUNT = 3    # 最大轨迹次数 2 规划一次 / 3 规划2次 / 4 规划3次
 X_TO_MOVEIT_OFFSET = -0.010  # X轴偏移量 -1.0cm
-Y_TO_MOVEIT_OFFSET = 0.000   # Y轴偏移量 -0.0cm
+Y_TO_MOVEIT_OFFSET = -0.010  # Y轴偏移量 -1.0cm
 Z_TO_MOVEIT_OFFSET = 0.010  # Z轴偏移量 +1.0cm
 TEST_FLAG=False             # 测试模式: 规划到给定的位置
 TEST_POSTION = Point(0.40, -0.08, 0.15) # 给定的位置
@@ -77,7 +77,7 @@ r_pose2_rpy = [1.5707963/18.0, -1.7007963, 1.5707963/6.0] # 正着垂直抓取
 l_sloping_rpy = [1.81113426, -1.19459714, -2.0690475]
 
 r_catch_poses = [r_sloping_rpy] # 右手抓取姿态
-l_catch_poses = [l_sloping_rpy] # 左手抓取姿态
+l_catch_poses = [l_sloping_rpy] # 左手抓取姿态 # TODO 测试左手
 
 ####   ----- 配置项 end
 
@@ -94,12 +94,12 @@ r_ee_position_range = {
 }
 
 r_ee_best_position = Point(0.4, -0.10, 0.18)
-l_ee_position_range = {
+l_ee_position_range = { # TODO 测试左手
     'x' : [0.4, 0.6],
     'y' : [0.4, 0.6],
     'z' : [0.4, 0.6],
 }
-l_ee_best_position = Point(0.4, 0.28, 0.18)
+l_ee_best_position = Point(0.4, 0.28, 0.18) # TODO 测试左手
 
 def orientation_to_rpy(ori):
     quat = [ori.x, ori.y, ori.z, ori.w]
@@ -463,7 +463,6 @@ class PickSpongeDemo(object):
         while trajectory_counter < MAX_TRAJECTORY_COUNT:
             # 规划执行
             if self.plan_to_target_pose(ik_joint_state):
-                publisher.start_auto_publish()
                 trajectory_counter += 1
             else:
                 rospy.logerr("Failed to plan trajectory")
@@ -499,7 +498,7 @@ class PickSpongeDemo(object):
             print("end_effector rpy:", orientation_to_rpy(posestamped.pose.orientation))
             print("=====================================================")
 
-        _ = input("\033[93m按下Enter键 抓取海绵块 -------------\033[0m")
+        # _ = input("\033[93m按下Enter键 抓取海绵块 -------------\033[0m")
         self.control_hand(PickSpongeDemo.DexterousHandPose.Ready)  # 张开
         time.sleep(1.5)
         self.control_hand(PickSpongeDemo.DexterousHandPose.Catch) # 抓取
@@ -646,8 +645,9 @@ if __name__ == "__main__":
     check_valid_rate = rospy.Rate(1) # 1 Hz 1s
     while not rospy.is_shutdown():
         if demo_instance.check_apriltag_valid():
+            print("apriltag position:\n", demo_instance._apriltag.pose.pose.pose.position)
             print("\033[92m******************************************************")
-            print("*              海绵块在合理区域内                       *")
+            print("*               海绵块在合理区域内")
             print("******************************************************\033[0m")
             demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Ok)
             print_ascii_text_ok()
