@@ -12,7 +12,7 @@
 
 - [运行案例](#运行案例)
 
-- [快速开始](#快速开始)
+- [快速
 
 ## 物料准备
 
@@ -281,6 +281,30 @@ export PYTHONPATH="/opt/drake/lib/python$(python3 -c 'import sys; print("{0}.{1}
 source ~/.bashrc # 环境变量生效
 ```
 
+#### 标定手
+
+将 Apriltag 2 打印到亚克力纸或硬纸板，按照如图所示对齐粘贴到机器人的右手上。
+
+![](docs/img/hand-tag.jpg)
+
+运行如下命令，启动校准模式：
+
+```bash
+source devel/setup.bash
+roslaunch pick_apriltag_sponge_demo  \
+pick_apriltag_sponge_demo.launch mode:="cali"  
+```
+
+等待手臂运行到校准点后，查看屏幕输出：
+
+- `OK` 误差在可接受范围内，可以继续启动运行
+
+- `Bad` 质量差，建议您重新将手臂的每个关节摆正后，执行 Setzero 脚本后重试
+
+![](docs/img/cali-hand-feedback.png)
+
+#### 启动运行
+
 **然后参考[物料说明与标定](./docs/%E7%89%A9%E6%96%99%E8%AF%B4%E6%98%8E%E4%B8%8E%E6%A0%87%E5%AE%9A.md)文档中的摆放建议，将海绵块摆在合理的区域**。
 
 **注意，海绵块实际可摆放的合理范围并不大，大约在 12cm x 14 cm 的范围内。**（因为当前抓取的姿态是固定的）
@@ -306,7 +330,7 @@ roslaunch pick_apriltag_sponge_demo  pick_apriltag_sponge_demo.launch
 
 - ↖
 
-![](docs/img/feedback.png)
+![](docs/img/feedback.jpg)
 
 然后根据屏幕提示，按下`Enter`按键，开始规划抓取海绵块。
 
@@ -324,6 +348,15 @@ roslaunch pick_apriltag_sponge_demo  pick_apriltag_sponge_demo.launch
   Y_TO_MOVEIT_OFFSET = -0.010 # Y轴偏移量 -1.0cm
   Z_TO_MOVEIT_OFFSET = 0.010  # Z轴偏移量 +1.0cm
   ```
+
+程序运行结束后，请直接按`Ctrl +C`结束即可。
+
+```bash
+[INFO] [1725680412.549385]: 用户终止程序，结束发布线程
+[INFO] [1725680413.104709]: 结束发布线程
+[pick_apriltag_sponge_demo-4] process has finished cleanly
+log file: /root/.ros/log/722aaf06-6cb9-11ef-b3d4-107c6176a214/pick_apriltag_sponge_demo-4*.log
+```
 
 ## 快速开始
 
