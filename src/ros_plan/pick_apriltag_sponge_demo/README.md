@@ -253,6 +253,8 @@ rosrun dynamic_biped highlyDynamicRobot_node --real
 
 ### 运行
 
+TIPS：案例运行可以在下位机进行。
+
 在此小节，请确保您已经完成以下：
 
 - 正确配置上位机/下位机的 ROS 环境
@@ -265,14 +267,18 @@ rosrun dynamic_biped highlyDynamicRobot_node --real
 
 - 误差检查结果为`Good`，在可接受范围内
 
-首先执行以下命令添加环境变量：
+首先下位机执行以下命令添加环境变量：
 
 ```bash
 cd ~/kuavo_ros_application # 请替换成您实际的目录
-# 执行命令
+
+vim ~/.bashrc # 编辑~/.bashrc文件
+# 添加如下内容后保存
 export PYTHONPATH=${PYTHONPATH}:/usr/lib/python3/dist-packages:/usr/local/lib/python3.8/dist-packages
 export PATH="/opt/drake/bin${PATH:+:${PATH}}"
 export PYTHONPATH="/opt/drake/lib/python$(python3 -c 'import sys; print("{0}.{1}".format(*sys.version_info))')/site-packages${PYTHONPATH:+:${PYTHONPATH}}"
+
+source ~/.bashrc # 环境变量生效
 ```
 
 **然后参考[物料说明与标定](./docs/%E7%89%A9%E6%96%99%E8%AF%B4%E6%98%8E%E4%B8%8E%E6%A0%87%E5%AE%9A.md)文档中的摆放建议，将海绵块摆在合理的区域**。
