@@ -28,6 +28,7 @@ from visualization_msgs.msg import Marker
 script_dir = os.path.dirname(os.path.abspath(__file__))
 kuavo_sdk_dir = script_dir + "/../../moveit_interface_plan/scripts/"
 sys.path.append(kuavo_sdk_dir)
+from base import Base
 from utils import angle_to_rad, rad_to_angle
 from planner import Planner
 from logger import Logger
@@ -41,6 +42,8 @@ from pydrake.all import StartMeshcat
 rospy.init_node("apriltag_pick_sponge_demo_node", anonymous=True)
 moveit_commander.roscpp_initialize(sys.argv)
 
+# 读取配置文件
+Base.load_config(os.path.join(script_dir, "../config/config.json"))
 planner = Planner()
 logger = Logger()
 publisher = Publisher()

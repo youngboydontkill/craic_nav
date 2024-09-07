@@ -20,6 +20,7 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 kuavo_sdk_dir = script_dir + "/../../moveit_interface_plan/scripts/"
 sys.path.append(kuavo_sdk_dir)
 from utils import angle_to_rad
+from base import Base
 from planner import Planner
 from logger import Logger
 from publisher import Publisher
@@ -28,6 +29,9 @@ from kuavoRobotSDK import kuavo
 from joint_posestamped import JointPoseStamped
 from arm_ik import ArmIk
 from pydrake.all import StartMeshcat
+
+# 读取配置文件
+Base.load_config(os.path.join(script_dir, "../config/config.json"))
 
 rospy.init_node("apriltag_pick_sponge_cali_node", anonymous=True)
 moveit_commander.roscpp_initialize(sys.argv)
