@@ -197,7 +197,7 @@ source devel/setup.bash
 export DISPLAY=:1.0
 
 # 启动 ROS 节点
-roslaunch dynamic_biped sensor_robot_enable.launch 
+roslaunch dynamic_biped sensor_apriltag_only_enable.launch 
 ```
 
 成功启动后不要关掉 VsCode 或终端，保持其运行。
