@@ -310,6 +310,7 @@ class PickSpongeDemo(object):
             self.go_back()
             return
         
+        rospy.logwarn("等待识别 Apriltag，请将 Apriltag 按照图示粘贴在手上，并检查表面是否平整")
         self._ready_cali = True
         return
     
