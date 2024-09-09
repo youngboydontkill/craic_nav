@@ -67,3 +67,12 @@ def l_to_r(l_traj: moveit_msgs.msg.RobotTrajectory) -> moveit_msgs.msg.RobotTraj
         r_traj.joint_trajectory.points.append(r_point)
     
     return r_traj
+
+def load_traj(path: str) -> moveit_msgs.msg.RobotTrajectory:
+    """加载轨迹
+    """
+    with open(path, "r") as f:
+        traj = json.load(f)
+    traj = rospy_message_converter.json_message_converter.convert_json_to_ros_message("moveit_msgs/RobotTrajectory", traj)
+    rospy.loginfo("轨迹已从{}中加载".format(path))
+    return traj
