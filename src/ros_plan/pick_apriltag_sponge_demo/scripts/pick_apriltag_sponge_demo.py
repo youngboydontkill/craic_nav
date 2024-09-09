@@ -269,6 +269,7 @@ class PickSpongeDemo(object):
         # else
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
         self.plan_to_target_pose(Point_0)
+        time.sleep(3.5)
 
     def ready_catch(self):
         global ready_points    
@@ -427,8 +428,13 @@ class PickSpongeDemo(object):
         """  
         global joint_state
         global Y_TO_MOVEIT_OFFSET, X_TO_MOVEIT_OFFSET, Z_TO_MOVEIT_OFFSET
+        
+        if not self._ready_ok:
+            return # 还没有到达准备就绪点
+    
         # 安全检查
         if not msg.detections:
+            rospy.logwarn("未识别到 AprilTag 海绵块，请摆放在合理的位置并让表面平整")
             return
         
         # 初始化一个变量来存储检测到的目标
@@ -446,9 +452,7 @@ class PickSpongeDemo(object):
         if target_detection is None:
             rospy.logwarn("未识别到 ID 为 %d 的AprilTag 海绵块，请摆放在合理的位置", TAG_ID)
             return
-       
-        if not self._ready_ok:
-            return # 还没有到达准备就绪点
+
     
         # 提取目标检测信息
         target_detection_pose=target_detection.pose.pose.pose
