@@ -16,7 +16,7 @@ logs/
 .catkin_tools/
 
 # Ignore all content in the traj directory
-src/ros_plan/moveit_interface_plan/traj/*
+src/ros_plan/moveit_interface_plan/scripts/traj/*
 
 # Except for the base.json file
 !src/ros_plan/moveit_interface_plan/traj/base.json
