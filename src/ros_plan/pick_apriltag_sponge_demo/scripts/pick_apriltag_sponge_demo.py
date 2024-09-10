@@ -52,9 +52,9 @@ joint_state = JointState()
 
 ####   ----- 配置项 begin
 TAG_ID = 2                  # 检测识别的 AprilTag ID
-X_TO_MOVEIT_OFFSET = -0.010 # X轴偏移量 -1.0cm
-Y_TO_MOVEIT_OFFSET = 0.005  # Y轴偏移量 +0.05cm
-Z_TO_MOVEIT_OFFSET = 0.013  # Z轴偏移量 +1.3cm
+X_TO_MOVEIT_OFFSET = -0.010 # X轴偏移量 -1.0cm  抓矿泉水瓶 0.000
+Y_TO_MOVEIT_OFFSET = 0.005  # Y轴偏移量 +0.05cm 抓矿泉水瓶 0.000
+Z_TO_MOVEIT_OFFSET = 0.013  # Z轴偏移量 +1.3cm  抓矿泉水瓶 -0.055 下降5.5cm左右
 TEST_FLAG=False             # Mock: 规划到给定的位置
 TEST_POSTION = Point(0.40, -0.08, 0.15) # 给定的位置
 ROBOT_IS_HALF = False       # 机器人版本(True 半身版本 | False 全身版本)
@@ -71,7 +71,7 @@ ready_points = [Point_0, Point_1, Point_4, Point_ready]
 # 末端执器抓取的姿态
 r_sloping_rpy = [-1.78308487, -1.03491955,  1.99132322]  # 斜着抓取
 r_sloping1_rpy = [-1.43798843, -0.94898864,  1.71157395] # Quaternion(0.13097846817384481, 0.670168928338911, -0.3095140628070015, -0.6617547077948237)
-r_sloping2_rpy = [-1.45556747, -0.72811687, 1.86692764]  #a Quaternion(-0.156287, -0.6561, 0.4210, 0.6064)
+r_sloping2_rpy = [-1.45556747, -0.72811687, 1.86692764]  # Quaternion(-0.156287, -0.6561, 0.4210, 0.6064)
 r_sloping3_rpy = [-1.36301882, -0.58394214,  1.79082344] # Quaternion(0.20527206931054925, 0.6100630959779163, -0.46960326069990077, -0.604284017682766)
 r_pose2_rpy = [1.5707963/18.0, -1.7007963, 1.5707963/6.0] # 正着垂直抓取
 
@@ -89,7 +89,7 @@ else:
 r_ee_position_range = {
     "x" : [0.36, 0.48],
     "y" : [-0.20, -0.06],
-    "z" : [0.09, 0.22],
+    "z" : [0.09, 0.34],
 }
 
 r_ee_best_position = Point(0.4, -0.10, 0.18)
@@ -161,7 +161,7 @@ class PickSpongeDemo(object):
         elif pose == PickSpongeDemo.DexterousHandPose.Ok:
             hand_pose = [65, 65, 60, 0, 0, 0]  # OK
         elif pose == PickSpongeDemo.DexterousHandPose.Catch:
-            hand_pose = [100, 50, 60, 60, 65, 65] # Catch 或 [100, 55, 80, 80, 80, 80]
+            hand_pose = [100, 50, 60, 60, 65, 65] # 抓u矿泉水瓶 => [100, 100, 80, 75, 75, 75]
 
         if self._move_group_name == "r_arm_group":  
             self._kuavo_robot.set_end_control(hand_pose, hand_pose)
@@ -335,7 +335,7 @@ class PickSpongeDemo(object):
         
         # 末端手抬高
         current_pose.pose.position.y -= 0.03 
-        current_pose.pose.position.z += 0.04 # 
+        current_pose.pose.position.z += 0.04 # 抓矿泉水瓶时需要抬得更高些 0.06
         target_joint_pos = self.arm_ik(current_pose)
         
         if target_joint_pos is not None and start_joint_pos is not None:
