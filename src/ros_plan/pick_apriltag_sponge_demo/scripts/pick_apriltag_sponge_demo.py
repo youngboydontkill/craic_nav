@@ -92,9 +92,9 @@ r_ee_position_range = {
 r_ee_best_position = Point(0.4, -0.10, 0.18)
 
 l_ee_position_range = { # TODO 测试左手
-    'x' : [0.4, 0.6],
-    'y' : [0.4, 0.6],
-    'z' : [0.4, 0.6],
+    "x" : [0.36, 0.48],
+    "y" : [0.20, 0.40],
+    "z" : [0.09, 0.34],
 }
 l_ee_best_position = Point(0.4, 0.28, 0.18) # TODO 测试左手
 
@@ -130,12 +130,15 @@ class PickSpongeDemo(object):
             self.ee_catch_poses = r_catch_poses
             self.ee_position_range = r_ee_position_range
             self.ee_best_position = r_ee_best_position
+            self.ready_traj_path = os.path.join(os.path.dirname(__file__), "../config/r_ready_traj.json")
+            self.goback_traj_path = os.path.join(os.path.dirname(__file__), "../config/r_goback_traj.json")
         else:
             self.ee_name = "l_hand_end_virtual"
             self.ee_catch_poses = l_catch_poses
             self.ee_position_range = l_ee_position_range
             self.ee_best_position = l_ee_best_position
-
+            self.ready_traj_path = os.path.join(os.path.dirname(__file__), "../config/l_ready_traj.json")
+            self.goback_traj_path = os.path.join(os.path.dirname(__file__), "../config/l_goback_traj.json")
         # test    
         if TEST_FLAG == True:
             self._has_apriltag = True
@@ -297,8 +300,7 @@ class PickSpongeDemo(object):
         self._kuavo_robot.set_robot_arm_ctl_mode(True)
         goback_traj = None
         if USED_TRAJ_FILE:
-            goback_traj_path = os.path.join(os.path.dirname(__file__), "../config/goback_traj.json")
-            goback_traj = load_traj(goback_traj_path)
+            goback_traj = load_traj(self.goback_traj_path)
         else:
             planner.set_start_state(back_points[0])
             goback_traj = planner.plan_to_target_joints(back_points[1], optimize=True, add_queue=False)
@@ -493,8 +495,7 @@ class PickSpongeDemo(object):
         # 从 Point_0 到 Point_ready 的轨迹
         ready_traj = None
         if USED_TRAJ_FILE:
-            ready_traj_path = os.path.join(os.path.dirname(__file__), "../config/ready_traj.json")
-            ready_traj = load_traj(ready_traj_path)
+            ready_traj = load_traj(self.ready_traj_path)
         else:
             planner.set_start_state(ready_points[0])
             ready_traj = planner.plan_to_target_joints(ready_points[1], optimize=True, add_queue=False)
@@ -542,12 +543,6 @@ class PickSpongeDemo(object):
         else:
             joint_state.position = data.q[:7] # 左手关节数据 rad
     def fake_detection_apriltag(self):
-        # right hand pick position range:
-        # 0.30, -0.14, 0.10  
-        #  |       |     |
-        # 0.42, -0.04, 0.23
-        # 0.40, -0.08, 0.15  Good!
-
         marker = Marker()
         marker.header = Header(frame_id="torso", stamp=rospy.Time.now())
         marker.ns = "cube"
