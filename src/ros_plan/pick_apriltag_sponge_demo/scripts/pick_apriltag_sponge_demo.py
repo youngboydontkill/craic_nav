@@ -19,15 +19,14 @@ from moveit_msgs.srv import GetPositionIK, GetPositionIKRequest,GetPositionFK, G
 from sensor_msgs.msg import JointState
 from moveit_msgs.msg import RobotState
 
-from apriltag_ros.msg import AprilTagDetectionArray
-from apriltag_ros.msg import AprilTagDetection
+from apriltag_ros.msg import AprilTagDetectionArray, AprilTagDetection
 from visualization_msgs.msg import Marker
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
 kuavo_sdk_dir = script_dir + "/../../moveit_interface_plan/scripts/"
 sys.path.append(kuavo_sdk_dir)
 from base import Base
-from utils import angle_to_rad, load_traj, rpy_to_orientation
+from utils import angle_to_rad, rad_to_angle, load_traj, rpy_to_orientation
 from planner import Planner
 from logger import Logger
 from publisher import Publisher
@@ -99,6 +98,9 @@ l_ee_position_range = { # TODO 测试左手
 }
 l_ee_best_position = Point(0.4, 0.28, 0.18) # TODO 测试左手
 
+def check_vaild_joint_rad(joint_state:list):
+    joint_angle = rad_to_angle(joint_state)
+    return all(abs(x) < 110 for x in joint_angle)
 
 class PickSpongeDemo(object):
     class DexterousHandPose(Enum):
@@ -153,7 +155,7 @@ class PickSpongeDemo(object):
         elif pose == PickSpongeDemo.DexterousHandPose.Ok:
             hand_pose = [65, 65, 60, 0, 0, 0]    # OK
         elif pose == PickSpongeDemo.DexterousHandPose.Catch:
-            hand_pose = [100, 50, 60, 60, 65, 65] # 抓矿泉水瓶 => [100, 100, 80, 75, 75, 75]
+            hand_pose = [100, 50, 65, 70, 70, 70] # 抓矿泉水瓶 => [100, 100, 80, 75, 75, 75]
 
         if self._move_group_name == "r_arm_group":  
             self._kuavo_robot.set_end_control(hand_pose, hand_pose)
@@ -162,20 +164,26 @@ class PickSpongeDemo(object):
 
     def computeIK(self, curr_joint_state, posestamp:PoseStamped):
         joint_state_list = list(curr_joint_state.position)
+        ik_joint_state = None
         if self._move_group_name == "r_arm_group":
             arm_joint_state = [0.0]*7 + joint_state_list
             self._arm_ik.set_arm_joint_state(arm_joint_state)
             curr_q = self._arm_ik.curr_q()
             arm_q = self._arm_ik.computeArmIK(curr_q, None, posestamp)
             if arm_q is not None:
-                return arm_q[-7:]
+                ik_joint_state = arm_q[-7:]
         else:
             arm_joint_state = joint_state_list + [0.0]*7
             self._arm_ik.set_arm_joint_state(arm_joint_state)
             curr_q = self._arm_ik.curr_q()
             arm_q = self._arm_ik.computeArmIK(curr_q, posestamp, None)
             if arm_q is not None:
-                return arm_q[:7]
+                ik_joint_state =  arm_q[:7]
+        
+        # check vaild joint
+        if ik_joint_state is not None and check_vaild_joint_rad(ik_joint_state):
+            return ik_joint_state
+        
         return None
     
     def calculate_forward_kinematics(self, joint_state):
@@ -199,7 +207,7 @@ class PickSpongeDemo(object):
     def calculate_inverse_kinematics(self, curr_joint_state, target_pose_stamped):
         ik_service = rospy.ServiceProxy('/compute_ik', GetPositionIK)
         ik_request = GetPositionIKRequest()
-        ik_request.ik_request.group_name = planner.get_move_group_name()  # 设置运动规划组名称
+        ik_request.ik_request.group_name = self._move_group_name  # 设置运动规划组名称
         ik_request.ik_request.robot_state.joint_state.name = self._joint_name
         ik_request.ik_request.robot_state.joint_state.position = curr_joint_state.position
         ik_request.ik_request.pose_stamped = target_pose_stamped  # 设置目标末端位姿
@@ -210,10 +218,12 @@ class PickSpongeDemo(object):
             if ik_response.error_code.val == ik_response.error_code.SUCCESS:
                 left_arm_angles_rad   = ik_response.solution.joint_state.position[0:7]    # 左手的关节角度
                 right_arm_angles_rad  = ik_response.solution.joint_state.position[15:22]  # 右手的关节角度
-                if planner.get_move_group_name() == "r_arm_group":
-                    return right_arm_angles_rad
+                if self._move_group_name == "r_arm_group":
+                    if check_vaild_joint_rad(right_arm_angles_rad):
+                        return right_arm_angles_rad
                 else:
-                    return left_arm_angles_rad
+                    if check_vaild_joint_rad(left_arm_angles_rad):
+                        return left_arm_angles_rad
             else:
                 return None
         except rospy.ServiceException as e:
