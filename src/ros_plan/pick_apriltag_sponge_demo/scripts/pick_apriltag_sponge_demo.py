@@ -12,7 +12,6 @@ import moveit_commander
 import os
 import time
 from enum import Enum
-from scipy.spatial.transform import Rotation
 
 from std_msgs.msg  import Header, ColorRGBA
 from geometry_msgs.msg import PoseStamped, Point, Quaternion, Vector3
@@ -28,7 +27,7 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 kuavo_sdk_dir = script_dir + "/../../moveit_interface_plan/scripts/"
 sys.path.append(kuavo_sdk_dir)
 from base import Base
-from utils import angle_to_rad, rad_to_angle, load_traj
+from utils import angle_to_rad, load_traj, rpy_to_orientation
 from planner import Planner
 from logger import Logger
 from publisher import Publisher
@@ -39,10 +38,9 @@ from arm_ik import ArmIk
 from pydrake.all import StartMeshcat
 
 rospy.init_node("apriltag_pick_sponge_demo_node", anonymous=True)
+Base.load_config(os.path.join(script_dir, "../config/config.json")) # 读取配置文件
 moveit_commander.roscpp_initialize(sys.argv)
 
-# 读取配置文件
-Base.load_config(os.path.join(script_dir, "../config/config.json"))
 planner = Planner()
 logger = Logger()
 publisher = Publisher()
@@ -55,10 +53,11 @@ TAG_ID = 2                  # 检测识别的 AprilTag ID
 X_TO_MOVEIT_OFFSET = -0.010 # X轴偏移量 -1.0cm  抓矿泉水瓶 0.000
 Y_TO_MOVEIT_OFFSET = 0.005  # Y轴偏移量 +0.05cm 抓矿泉水瓶 0.000
 Z_TO_MOVEIT_OFFSET = 0.013  # Z轴偏移量 +1.3cm  抓矿泉水瓶 -0.055 下降5.5cm左右
-TEST_FLAG=False             # Mock: 规划到给定的位置
+TEST_FLAG=False              # Mock: 规划到给定的位置
 TEST_POSTION = Point(0.40, -0.08, 0.15) # 给定的位置
 ROBOT_IS_HALF = False       # 机器人版本(True 半身版本 | False 全身版本)
 USED_TRAJ_FILE = True       # 是否使用轨迹文件
+
 # 左手固定运动轨迹点 （可镜像成右手）
 Point_0 = angle_to_rad([0, 0, 0, 0, 0, 0, 0])
 Point_1 = angle_to_rad([ 20, 50, 0,   0, 10,   0, 0])
@@ -91,8 +90,8 @@ r_ee_position_range = {
     "y" : [-0.20, -0.06],
     "z" : [0.09, 0.34],
 }
-
 r_ee_best_position = Point(0.4, -0.10, 0.18)
+
 l_ee_position_range = { # TODO 测试左手
     'x' : [0.4, 0.6],
     'y' : [0.4, 0.6],
@@ -100,13 +99,6 @@ l_ee_position_range = { # TODO 测试左手
 }
 l_ee_best_position = Point(0.4, 0.28, 0.18) # TODO 测试左手
 
-def orientation_to_rpy(ori):
-    quat = [ori.x, ori.y, ori.z, ori.w]
-    return Rotation.from_quat(quat).as_euler('xyz', degrees=False)
-
-def rpy_to_orientation(rpy):
-    quat = Rotation.from_euler('xyz', rpy).as_quat()
-    return Quaternion(quat[0], quat[1], quat[2], quat[3])
 
 class PickSpongeDemo(object):
     class DexterousHandPose(Enum):
@@ -153,15 +145,15 @@ class PickSpongeDemo(object):
         zero_pose = [0, 0, 0, 0, 0, 0]
         hand_pose = [0, 0, 0, 0, 0, 0]
         if pose == PickSpongeDemo.DexterousHandPose.Zero:
-            hand_pose = [0, 0, 0, 0, 0, 0]      # Zero
+            hand_pose = [0, 0, 0, 0, 0, 0]       # Zero
         elif pose == PickSpongeDemo.DexterousHandPose.Ready:
-            hand_pose = [0, 100, 0, 0, 0, 0]    # Open
+            hand_pose = [0, 100, 0, 0, 0, 0]     # Open
         elif pose == PickSpongeDemo.DexterousHandPose.Fist:
             hand_pose = [65, 65, 90, 80, 80, 90] # Fist     
         elif pose == PickSpongeDemo.DexterousHandPose.Ok:
-            hand_pose = [65, 65, 60, 0, 0, 0]  # OK
+            hand_pose = [65, 65, 60, 0, 0, 0]    # OK
         elif pose == PickSpongeDemo.DexterousHandPose.Catch:
-            hand_pose = [100, 50, 60, 60, 65, 65] # 抓u矿泉水瓶 => [100, 100, 80, 75, 75, 75]
+            hand_pose = [100, 50, 60, 60, 65, 65] # 抓矿泉水瓶 => [100, 100, 80, 75, 75, 75]
 
         if self._move_group_name == "r_arm_group":  
             self._kuavo_robot.set_end_control(hand_pose, hand_pose)
@@ -438,7 +430,7 @@ class PickSpongeDemo(object):
         
         # 安全检查
         if not msg.detections:
-            rospy.logwarn("未识别到 AprilTag 海绵块，请摆放在合理的位置并让表面平整")
+            # rospy.logwarn("未识别到 AprilTag 海绵块，请摆放在合理的位置并让表面平整")
             return
         
         # 初始化一个变量来存储检测到的目标
@@ -642,19 +634,20 @@ if __name__ == "__main__":
         # 订阅 /robot_tag_info 话题
         apriltag_sub = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, demo_instance.detection_callback)
     
-    # waiting for joint state
+    # 等待 kuavo 节点发布 joint_state 
     print("\033[93m ******** 等待 Kuavo ROS 节点启动 ******** \033[0m")
     rate = rospy.Rate(Base._PUBLISH_RATE)
     while not joint_state.position and not rospy.is_shutdown():
         rate.sleep()
 
-    demo_instance.arm_reset()   # 归位到原点
+    # 手臂归位到原点
+    demo_instance.arm_reset()  
     demo_instance.control_hand(PickSpongeDemo.DexterousHandPose.Zero)
     
-    # waiting for apriltag detection
-    print("\033[93m \n ******** 请放置海绵块到标定的合理区间内，且不要移动， 参考范围如下:********")
-    print("  x:", demo_instance.ee_position_range['x'])    
-    print("  y:", demo_instance.ee_position_range['y']) 
+    # 等待 ar_controller 节点发布 apriltag 信息
+    print("\033[93m \n******** 请将海绵块放置到标定的合理区间内，且不要移动，参考范围如下:********")
+    print("  x:", demo_instance.ee_position_range['x'])
+    print("  y:", demo_instance.ee_position_range['y'])
     print("  z:", demo_instance.ee_position_range['z'])
     print("当海绵块摆放在合理区间时，会摆出 OK 的手势，并输出 `OK`")
     print("如果无法到达该点进行抓取则会握紧拳头，并输出 `BAD`")
@@ -699,16 +692,15 @@ if __name__ == "__main__":
 
     # 抓取
     if demo_instance.catch_sponge() == False:
+        rospy.signal_shutdown("catch_fail!")
         exit(0)
 
     while not rospy.is_shutdown():
         if TEST_FLAG == True:
             demo_instance.fake_detection_apriltag()
-        # 在循环中处理回调
         rate.sleep()
     
     end_time = time.time()
-
     rospy.logwarn("-------------------- 程序运行时间:%f s",  end_time - start_time)
 
     # 结束自动发布
