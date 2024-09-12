@@ -89,6 +89,11 @@ moveit_interface_plan
 * moveit规划两种方式 关节正解joint规划 | 末端pose规划
 ```
 
+*ros_plan/pick_apriltag_sponge_demo: 基于 apriltag 抓取海绵块或矿泉水瓶的Demo
+
+- [使用说明文档](src/ros_plan/pick_apriltag_sponge_demo/README.md)
+- [快速开始文档](src/ros_plan/pick_apriltag_sponge_demo/docs/快速开始.md)
+
 ## 快速构建 & 快速启动
 ### (1) glone & build your workspace
 ```bash
