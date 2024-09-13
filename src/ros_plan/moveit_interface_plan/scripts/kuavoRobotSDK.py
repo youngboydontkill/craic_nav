@@ -255,7 +255,7 @@ class kuavo:
         :return: int16, stateRes
         """
         result = self.srvControl_end_hand(left_hand_position, right_hand_position)
-        rospy.loginfo(f"Service call /control_end_hand call: {result}")
+        # rospy.loginfo(f"Service call /control_end_hand call: {result}")
         return result
 
     def set_robot_joller_position(self, l_position:int, r_position:int)->bool:

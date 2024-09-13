@@ -57,7 +57,13 @@ class Planner(Base):
         if check_num(orientation_tolerance):
             cls._move_group.set_goal_orientation_tolerance(orientation_tolerance)
     
+    @classmethod
+    def get_move_group_name(cls) -> str:
+        return cls._move_group_name
     
+    @classmethod
+    def get_joint_name(cls) -> list:
+        return cls._joint_name    
     def _init_grasp(self) -> None:
         """ 初始化抓取 """
         self._grasp = moveit_msgs.msg.Grasp()
@@ -116,7 +122,8 @@ class Planner(Base):
     def plan_to_target_joints(
         self,
         joints: list,
-        optimize=True
+        optimize=True,
+        add_queue: bool=True
     ) -> moveit_msgs.msg.RobotTrajectory:
         """规划关节目标位置
         
@@ -143,11 +150,10 @@ class Planner(Base):
         min_variance_traj = self._optimizer.min_variance_traj(trajs)
         if optimize:
             traj = self._optimizer.retime_traj(min_variance_traj)
-        self._traj_queue.put(traj)
+        if add_queue:
+            self._traj_queue.put(traj)
         
         return traj
-    
-    
     @overload
     def plan_to_target_pose(
         self,
@@ -401,7 +407,8 @@ class Planner(Base):
         
         return traj
 
-
-
-
-
+    def retime_trajectory(self, traj_in):
+        return self._optimizer.retime_traj(traj_in)
+        # return self._move_group.retime_trajectory(self._move_group.get_current_state(), traj_in)
+    def push_trajectory(self, traj:moveit_msgs.msg.RobotTrajectory):
+        self._traj_queue.put(traj)

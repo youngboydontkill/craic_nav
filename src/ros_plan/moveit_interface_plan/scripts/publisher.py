@@ -67,14 +67,20 @@ class Publisher(Base):
             
             joint_state.header.stamp = rospy.Time.now()
             
+            arm_positions=point.positions
             # 将 position 和 velocity 扩展到 14 维
             if rad:
-                joint_state.position = list(point.positions) + [0.0] * (14 - len(point.positions))
+                arm_positions = point.positions
             else:
-                joint_state.position = rad_to_angle(point.positions) + [0.0] * (14 - len(point.positions))
+                arm_positions = rad_to_angle(point.positions)
             
-            joint_state.velocity = list(point.velocities) + [0.0] * (14 - len(point.velocities))
+            # right arm gourp
+            if self._move_group_name == "r_arm_group":
+                joint_state.position = [0.0] * (14 - len(point.positions)) + arm_positions
+            else:
+                joint_state.position = arm_positions + [0.0] * (14 - len(point.positions))
             
+            joint_state.velocity = [0.0] * (14 - len(point.velocities)) + list(point.velocities)
             self._traj_joints_publisher.publish(joint_state)
             
             rate.sleep()

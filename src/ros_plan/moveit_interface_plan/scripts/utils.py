@@ -8,6 +8,8 @@ import numpy as np
 import moveit_msgs.msg
 import trajectory_msgs.msg
 import rospy_message_converter.json_message_converter
+from scipy.spatial.transform import Rotation
+from geometry_msgs.msg import Quaternion
 
 def load_json(path: str) -> dict:
     """ 加载json文件 """
@@ -67,3 +69,20 @@ def l_to_r(l_traj: moveit_msgs.msg.RobotTrajectory) -> moveit_msgs.msg.RobotTraj
         r_traj.joint_trajectory.points.append(r_point)
     
     return r_traj
+
+def load_traj(path: str) -> moveit_msgs.msg.RobotTrajectory:
+    """加载轨迹
+    """
+    with open(path, "r") as f:
+        traj = json.load(f)
+    traj = rospy_message_converter.json_message_converter.convert_json_to_ros_message("moveit_msgs/RobotTrajectory", traj)
+    rospy.loginfo("轨迹已从{}中加载".format(path))
+    return traj
+
+def orientation_to_rpy(ori:Quaternion):
+    quat = [ori.x, ori.y, ori.z, ori.w]
+    return Rotation.from_quat(quat).as_euler('xyz', degrees=False)
+
+def rpy_to_orientation(rpy:list):
+    quat = Rotation.from_euler('xyz', rpy).as_quat()
+    return Quaternion(quat[0], quat[1], quat[2], quat[3])
