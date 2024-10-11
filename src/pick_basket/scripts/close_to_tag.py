@@ -113,6 +113,15 @@ def get_tag_pose_in_base_link(tag_id):
         rospy.logerr(f"Failed to get transform: {e}")
         return None
 
+def backward_specify_distance(x:float = -0.08):
+    time_traj = [1.2]
+    torso_traj = []
+    backward_step = [x, 0, 0, 0]
+    torso_traj.append(backward_step)
+    # Call single_step_control once with all steps
+    success = call_single_step_control(time_traj, torso_traj) 
+    return success
+
 if __name__ == "__main__":
     rospy.init_node('close_to_tag_node', anonymous=True)
     
@@ -134,3 +143,4 @@ if __name__ == "__main__":
             rospy.logwarn("Failed to get tag pose. Retrying...")
         
         rospy.sleep(1)  # Wait before trying again
+        
