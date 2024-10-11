@@ -2,8 +2,10 @@
 # -*- coding: utf-8 -*-
 import rospy
 import json
+import threading
 import numpy as np
 import moveit_msgs.msg
+from typing import Tuple
 from moveit_msgs.msg import RobotTrajectory
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from geometry_msgs.msg import Pose
@@ -25,6 +27,8 @@ def generate_smooth_trajectory(q0, q_target, duration=5.0, num_points=20):
     返回:
         RobotTrajectory: 包含平滑轨迹的RobotTrajectory对象。
     """
+    # TODO: 优化此函数
+    
     # 确保输入是numpy数组
     q0 = np.array(q0)
     q_target = np.array(q_target)
@@ -93,36 +97,124 @@ class ControlArm(object):
         return traj
 
     def merge_traj(self, traj1, traj2) -> moveit_msgs.msg.RobotTrajectory:
-        # TODO: 合并轨迹
+        # 合并轨迹时忽略 traj2 的第一个点
         traj = traj1
-        for point in traj2.joint_trajectory.points:
+        for point in traj2.joint_trajectory.points[1:]:
             traj.joint_trajectory.points.append(point)
-        return traj    
+        return traj  
 
-    def execute_traj(self, traj:moveit_msgs.msg.RobotTrajectory):
+    def _execute_kuavo_arm_target_poses(self, traj:moveit_msgs.msg.RobotTrajectory) \
+        -> Tuple[bool, float]:
+        """
+         按照 kuavo 的 kuavo_arm_target_poses 接口执行轨迹
+         返回执行成功与否，以及预计执行时间
+        """
+        if len(traj.joint_trajectory.points) == 0:
+            return False, 0.0
+
         times = []
         values = []
-        # TODO: 优化
-        start_time = 0.0
+
+        time_point = 2.0  #  从当前值执行到轨迹的第一个点间隔时间， 尽量宽裕些
+        index = 0
+        step = 5
+        dt = 0.5
         for point in traj.joint_trajectory.points:
-            start_time += 0.1
+            index += 1
+            if index % step != 0:
+                continue
+            time_point += dt  # 轨迹点间隔时间
+            times.append(time_point)
+            values.append([0.0]*7 + point.positions)
+        
+        # 至少保证有一个点
+        if len(times) == 0:
+            times.append(1.5)
+            values.append([0.0]*7 + traj.joint_trajectory.points[0].positions)
+        
+        # 保证轨迹终点被执行
+        if len(traj.joint_trajectory.points) % step != 0:
+            times.append(time_point+dt)
+            values.append([0.0]*7 + traj.joint_trajectory.points[-1].positions)
+
+        # print("execute_kuavo_arm_target_poses, times:", times)
+        # print("execute_kuavo_arm_target_poses, values:", values)
+        
+        # 调用旧版 Kuavo 手臂轨迹执行接口
+        self._kuavo.set_kuavo_arm_target_poses(times, values)
+        return True, time_point
+
+    def _execute_mpc_target_arm(self, traj:moveit_msgs.msg.RobotTrajectory) \
+        -> Tuple[bool, float]:
+        """
+         按照 osc2 的 /humanoid_mpc_target_arm 接口执行轨迹
+         返回执行成功与否，以及预计执行时间
+        """
+        times = []
+        values = []
+        # TODO: 优化执行
+        start_time = 2.0
+        index = 0
+        for point in traj.joint_trajectory.points:
+            index += 1
+            if index % 5 != 0:
+                continue
+            start_time += 0.5
             times.append(start_time)
             values.append([0.0]*7 + point.positions)
-
-        # 执行轨迹
+        
+        if len(times) == 0:
+            times.push(1.5)
+            values.append(traj.joint_trajectory.points[0].positions)
         # print("execute_traj, times:", times)
         # print("execute_traj, values:", values)
-        self._kuavo.set_arm_traj_position(times, values)
+        
+        # OSC2 MPC 手臂轨迹执行
+        self._kuavo.set_mpc_arm_traj(times, values)
+
+    def _execute_kuavo_arm_traj_thread(self, traj: RobotTrajectory) -> None:
+        rate = rospy.Rate(10)  # 10Hz
+        try:
+            for point in traj.joint_trajectory.points:
+                self._set_arm_traj_position([0.0] * 7 + point.positions)
+                rate.sleep()
+        except Exception as e:
+            rospy.logerr(f"Error executing trajectory: {e}")
+
+    def _execute_kuavo_arm_traj(self, traj:moveit_msgs.msg.RobotTrajectory) \
+        -> Tuple[bool, float]:        
+        """
+        按照 kuavo 的 /kuavo_arm_traj 接口发送关节值执行轨迹
+        返回执行成功与否，以及预计执行时间
+        """
+        thread = threading.Thread(target=self._execute_kuavo_arm_traj_thread, args=(traj,))
+        thread.start()
+
+        # 计算预计执行时间
+        total_time = sum(point.time_from_start.to_sec() for point in traj.joint_trajectory.points)
+        
+        return True, total_time
+    def execute_traj(self, traj:moveit_msgs.msg.RobotTrajectory) -> Tuple[bool, float]:
+        """
+         执行手臂轨迹
+         返回执行成功与否，以及预计执行时间
+        """
+        # 旧版 kuavo 接口
+        return self._execute_kuavo_arm_target_poses(traj)
+        # ocs2 mpc 接口 TODO: 需要测试
+        # return self._execute_mpc_target_arm(traj)
+        # kuavo 手臂关节控制 TODO: 需要测试
+        #return self._execute_kuavo_arm_traj(traj)
 
     def arm_reset(self):    
-        self._kuavo.set_arm_traj_position([1], [[20,0,0,-30,0,0,0,20,0,0,-30,0,0,0]])
+        self._kuavo.set_mpc_arm_traj([1], [[20,0,0,-30,0,0,0,20,0,0,-30,0,0,0]])
     def get_target_traj_by_pose(self, q0:list, target_pose:Pose) \
         -> moveit_msgs.msg.RobotTrajectory:
         if q0 is None or target_pose is None:
             return None
         target_arm_q = self._IK(q0, target_pose)
         if target_arm_q is None:
-            rospy.logwarn("get_target_traj, ik failed!")
+            rospy.loginfo("get_target_traj, ik failed!")
             return None
 
         # print("ik q:", target_arm_q)
@@ -132,7 +224,6 @@ class ControlArm(object):
         -> moveit_msgs.msg.RobotTrajectory:
         if q0 is None or q_target is None:
             return None
-        # TODO: 生成 q0 到 q_target 的轨迹
         return generate_smooth_trajectory(q0, q_target)
         return None
 
