@@ -11,7 +11,7 @@ import geometry_msgs.msg
 
 
 class CloseToTagNode:
-    def __init__(self, tag_id, expected_offset=[-0.05, -0.05, 0], threshold = [0.1, 0.1, np.radians(30)]) -> None:
+    def __init__(self, tag_id, expected_offset=[-0.4, 0, 0], threshold = [0.1, 0.05, np.radians(30)]) -> None:
         self._tag_id = tag_id
         self._tag_pose = None
         self._expected_offset = expected_offset
@@ -51,67 +51,100 @@ class CloseToTagNode:
 
     def close_to_tag(self):
         # Define maximum step sizes for x, y, and yaw
-        max_x_step = 0.14
+        max_x_step = 0.05
         max_y_step = 0.04
         max_yaw_step = np.radians(30)
-        while True:
-            # Convert tag_pose quaternion to Euler angles
+        
+        while not rospy.is_shutdown():
+            if self._tag_pose is None:
+                rospy.logwarn("No tag detected. Waiting...")
+                rospy.sleep(1)
+                continue
+
+            # Calculate target pose
             x = round(self._tag_pose.position.x + self._expected_offset[0], 3)
             y = round(self._tag_pose.position.y + self._expected_offset[1], 3)
             orientation_q = self._tag_pose.orientation
-            orientation_list = [orientation_q.x, orientation_q.y, orientation_q.z, orientation_q.w]
-            _, _, yaw = euler_from_quaternion(orientation_list)
+            _, _, yaw = euler_from_quaternion([orientation_q.x, orientation_q.y, orientation_q.z, orientation_q.w])
             yaw = round(yaw + self._expected_offset[2], 3)
 
-            print(f"x: {x}, y: {y}, yaw: {yaw}")
+            rospy.loginfo(f"Target pose: x: {x}, y: {y}, yaw: {yaw}")
+
             if self._check_threshold(x, y, yaw):
+                rospy.loginfo("Reached target pose within threshold.")
                 break
 
-            # Calculate the number of steps needed for each component
-            x_steps = abs(int(np.ceil(x / max_x_step)))
-            y_steps = abs(int(np.ceil(y / max_y_step)))
-            yaw_steps = abs(int(np.ceil(yaw / max_yaw_step)))
-
-            # Use the maximum number of steps required for any component
-            num_steps = max(x_steps, y_steps, yaw_steps)
-
-            # Calculate step sizes for each component
-            x_step_size = x / num_steps if abs(x) > max_x_step else x
-            y_step_size = y / num_steps if abs(y) > max_y_step else y
-            yaw_step_size = yaw / num_steps if abs(yaw) > max_yaw_step else yaw
+            # Calculate the number of steps needed
+            num_steps = max(
+                abs(int(np.ceil(x / max_x_step))),
+                abs(int(np.ceil(y / max_y_step))),
+                abs(int(np.ceil(yaw / max_yaw_step)))
+            )
 
             # Plan the trajectory steps
             steps = []
             for i in range(num_steps):
-                next_x = min((i + 1) * x_step_size, x)
-                next_y = min((i + 1) * y_step_size, y)
-                next_yaw = min((i + 1) * yaw_step_size, yaw)
+                next_x = min(max_x_step * (i + 1), abs(x)) * np.sign(x)
+                next_y = min(max_y_step * (i + 1), abs(y)) * np.sign(y)
+                next_yaw = min(max_yaw_step * (i + 1), abs(yaw)) * np.sign(yaw)
                 
                 steps.append([round(next_x, 3), round(next_y, 3), 0, round(next_yaw, 3)])
 
-            # Add the last step (only if it's different from the last calculated step)
-            steps.append([round(x, 3), round(y, 3), 0, round(yaw, 3)])
+            # Ensure the last step reaches the exact target
+            if steps[-1] != [x, y, 0, yaw]:
+                steps.append([x, y, 0, yaw])
 
             # Prepare time trajectory for a single call
             time_traj = [i * 1.2 for i in range(1, len(steps) + 1)]  # Adjust time as needed
             torso_traj = steps
 
+            rospy.loginfo(f"Planned trajectory: {torso_traj}")
+
             # Call single_step_control once with all steps
-            self.call_single_step_control(time_traj, torso_traj)
- 
-            print(torso_traj)
+            success = self.call_single_step_control(time_traj, torso_traj)
+
+            if not success:
+                rospy.logerr("Failed to execute trajectory. Retrying...")
+                rospy.sleep(1)
+                continue
+
             # Wait for the entire trajectory to complete
             total_time = time_traj[-1] if time_traj else 0
-            rospy.sleep(total_time + 0.5)  # Add a small buffer
+            rospy.sleep(total_time + 2)  # Add a small buffer
 
-    def backward_specify_distance(self):
-        backward_single_step = [-0.08, 0, 0, 0]
+        rospy.loginfo("Finished close_to_tag operation.")
+
+    def backward_specify_distance(self, target_x):
+        backward_single_step = [-0.1, 0, 0, 0]
         dt = 1.2
-        time_traj = [dt]
+        step_num = int(np.ceil(abs(target_x) / abs(backward_single_step[0])))
+        
+        time_traj = [dt * i for i in range(1, step_num + 1)]
         torso_traj = []
-        torso_traj.append(backward_single_step)
+        
+        accumulated_x = 0
+        for _ in range(step_num):
+            remaining_x = target_x - accumulated_x
+            if abs(remaining_x) < abs(backward_single_step[0]):
+                step_x = remaining_x
+            else:
+                step_x = backward_single_step[0]
+            
+            accumulated_x += step_x
+            torso_traj.append([round(accumulated_x, 3), 0, 0, 0])
 
-        self.call_single_step_control(time_traj, torso_traj)
+        # Ensure the last step reaches exactly the target distance
+        if torso_traj[-1][0] != target_x:
+            torso_traj[-1][0] = target_x
+
+        rospy.loginfo(f"Trajectory: {torso_traj}")
+        success = self.call_single_step_control(time_traj, torso_traj)
+        
+        if success:
+            rospy.loginfo(f"Successfully moved backward by {target_x} meters.")
+        else:
+            rospy.logerr("Failed to execute backward movement.")
+
 
 
 
@@ -124,6 +157,6 @@ if __name__ == "__main__":
         import time
         time.sleep(1)
         close_to_tag_node.close_to_tag()
-        rospy.sleep(10)
-        close_to_tag_node.backward_specify_distance()      
+        # rospy.sleep(10)
+        # close_to_tag_node.backward_specify_distance(-0.5)      
         break
