@@ -11,7 +11,7 @@ import geometry_msgs.msg
 
 
 class CloseToTagNode:
-    def __init__(self, tag_id, expected_offset=[-0.4, 0, 0], threshold = [0.1, 0.05, np.radians(30)]) -> None:
+    def __init__(self, tag_id, expected_offset=[-0.4, 0, 0], threshold = [0.05, 0.05, np.radians(10)]) -> None:
         self._tag_id = tag_id
         self._tag_pose = None
         self._expected_offset = expected_offset
@@ -113,6 +113,57 @@ class CloseToTagNode:
             rospy.sleep(total_time + 2)  # Add a small buffer
 
         rospy.loginfo("Finished close_to_tag operation.")
+    
+    def close_to_tag_step_by_step(self):
+        # Define maximum step sizes for x, y, and yaw
+        max_x_step = 0.05
+        max_y_step = 0.04
+        max_yaw_step = np.radians(30)
+        
+        while not rospy.is_shutdown():
+            if self._tag_pose is None:
+                rospy.logwarn("No tag detected. Waiting...")
+                rospy.sleep(1)
+                continue
+
+            # Calculate target pose
+            x = round(self._tag_pose.position.x + self._expected_offset[0], 3)
+            y = round(self._tag_pose.position.y + self._expected_offset[1], 3)
+            orientation_q = self._tag_pose.orientation
+            _, _, yaw = euler_from_quaternion([orientation_q.x, orientation_q.y, orientation_q.z, orientation_q.w])
+            yaw = round(yaw + self._expected_offset[2], 3)
+
+            rospy.loginfo(f"Target pose: x: {x}, y: {y}, yaw: {yaw}")
+
+            if self._check_threshold(x, y, yaw):
+                rospy.loginfo("Reached target pose within threshold.")
+                break
+
+            # Calculate the next step
+            next_x = min(max_x_step, abs(x)) * np.sign(x)
+            next_y = min(max_y_step, abs(y)) * np.sign(y)
+            next_yaw = min(max_yaw_step, abs(yaw)) * np.sign(yaw)
+
+            step = [round(next_x, 3), round(next_y, 3), 0, round(next_yaw, 3)]
+
+            rospy.loginfo(f"Planned step: {step}")
+
+            # Prepare time trajectory for a single step
+            time_traj = [1.2]  # Single step takes 1.2 seconds
+            torso_traj = [step]
+
+            # Call single_step_control for this step
+            success = self.call_single_step_control(time_traj, torso_traj)
+
+            if not success:
+                rospy.logerr("Failed to execute step. Retrying...")
+                rospy.sleep(1)
+                continue
+
+            # Wait for the step to complete
+            rospy.sleep(1.2 + 1)  # Step time + buffer
+
+        rospy.loginfo("Finished close_to_tag operation.")
 
     def backward_specify_distance(self, target_x):
         backward_single_step = [-0.1, 0, 0, 0]
@@ -156,7 +207,7 @@ if __name__ == "__main__":
     while not rospy.is_shutdown():
         import time
         time.sleep(1)
-        close_to_tag_node.close_to_tag()
+        close_to_tag_node.close_to_tag_step_by_step()
         # rospy.sleep(10)
         # close_to_tag_node.backward_specify_distance(-0.5)      
         break
