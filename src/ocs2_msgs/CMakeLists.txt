@@ -20,11 +20,14 @@ add_message_files(
     lagrangian_metrics.msg
     multiplier.msg
     constraint.msg
+    footPose.msg
+    footPoseTargetTrajectories.msg
 )
 
 add_service_files(
   FILES
     reset.srv
+    singleStepControl.srv
 )
 
 generate_messages(
