@@ -20,3 +20,12 @@ def get_traj_last_joint_q(traj: moveit_msgs.msg.RobotTrajectory) -> list:
     if traj is None or len(traj.joint_trajectory.points) == 0:
             return None
     return traj.joint_trajectory.points[-1].positions
+
+
+if __name__ == "__main__":
+    ori  = Quaternion(-0.30014, -0.60205, 0.629348,0.389272)
+    print("ori:", ori.x, ori.y, ori.z, ori.w)
+    rpy = rpy_from_orientation(ori)
+    print()
+    ori = rpy_to_orientation(rpy)
+    print(f'rpy: {rpy}, ori: {ori.x}, {ori.y}, {ori.z}, {ori.w}')

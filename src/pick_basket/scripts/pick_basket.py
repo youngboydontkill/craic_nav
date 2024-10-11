@@ -28,7 +28,7 @@ class PickBasketService(object):
         """ Config Variables """
         self._tag_pose = None
         self._tag_pose = Pose()
-        self._tag_pose.position = Point(0.401, -0.10, 0.12)
+        self._tag_pose.position = Point(0.431445, -0.079152, 0.218723)
         self._tag_pose.orientation = Quaternion(0, 0, 0, 1)
         self._has_apriltag = False
 
@@ -204,7 +204,7 @@ class PickBasketService(object):
         """
         pushdown_pose = Pose()
         # TODO: 根据实物测试，选择合适的篮子的放置点
-        pushdown_pose.position = Point(0.40, -0.10, 0.12)
+        pushdown_pose.position = Point(0.431445, -0.079152, 0.218723)
         pushdown_pose.orientation = rpy_to_orientation(self._config.pick_pose)
 
         success, pushdown_traj, back_traj = self._calculate_pushdown_basket_arm_traj(pushdown_pose)
@@ -255,6 +255,7 @@ if __name__ == "__main__":
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
         if pick_basket_service.pick_basket():
+        # if pick_basket_service.putdown_basket():
             rospy.signal_shutdown("Pick basket finished!")
             break
         rate.sleep()
