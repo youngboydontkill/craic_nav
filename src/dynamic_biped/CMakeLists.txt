@@ -74,6 +74,7 @@ add_service_files(
   controlEndHand.srv
   playmusic.srv
   recordmusic.srv
+  changeArmCtrlModeOCS2.srv
 )
 
 ## Generate actions in the 'action' folder

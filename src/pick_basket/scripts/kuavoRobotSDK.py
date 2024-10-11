@@ -5,7 +5,7 @@ import rospy
 from ocs2_msgs.msg import mpc_target_trajectories
 from ocs2_msgs.msg import mpc_observation, mpc_input, mpc_state
 from dynamic_biped.msg import robotHandPosition
-from dynamic_biped.srv import changeArmCtrlMode, changeArmCtrlModeRequest
+from dynamic_biped.srv import changeArmCtrlModeOCS2, changeArmCtrlModeOCS2Request
 
 class kuavo:
     def __init__(self, name):
@@ -19,13 +19,13 @@ class kuavo:
         self.pub_arm_target = rospy.Publisher("/humanoid_mpc_target_arm", mpc_target_trajectories, queue_size=10)
 
         # 切换手臂模式
-        self._arm_ctrl_mode_client = rospy.ServiceProxy("/humanoid_change_arm_ctrl_mode", changeArmCtrlMode)
+        self._arm_ctrl_mode_client = rospy.ServiceProxy("/humanoid_change_arm_ctrl_mode", changeArmCtrlModeOCS2)
     
     def _observationCallback(self,data):
         self.observation_time = data.time
     def _srv_changeArmCtrlMode(self, control_mode)->bool:
         try:
-            request = changeArmCtrlModeRequest()
+            request = changeArmCtrlModeOCS2Request()
             request.control_mode = control_mode
 
             response = self._arm_ctrl_mode_client(request)
@@ -51,7 +51,7 @@ class kuavo:
             else:
                 send_msg = mpc_target_trajectories()
                 for i in range(len(times)):
-                    print("observation_time:", self.observation_time)
+                    # print("observation_time:", self.observation_time)
                     times[i] += self.observation_time
                     state = mpc_state()
                     input = mpc_input()
@@ -60,7 +60,7 @@ class kuavo:
                     send_msg.inputTrajectory.append(input)
                     send_msg.stateTrajectory.append(state)
                     send_msg.timeTrajectory.append(times[i])
-                # print("publish arm trajectory:", send_msg)   
+                # print("publish arm trajectory:", send_msg)
                 self.pub_arm_target.publish(send_msg)
 
     def set_robot_arm_ctl_mode(self, control_mode)->bool:
