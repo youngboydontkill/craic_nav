@@ -157,8 +157,6 @@ class PickBasketService(object):
         print("pick basket 执行抬手返回轨迹: wait for {}s".format(time_count2))
         time.sleep(time_count2 + 1.5)
 
-        # 手臂模式切换保持姿势
-        # self._arm_controller.change_arm_ctrl_mode(0) 
         return True
     
     def _calculate_pushdown_basket_arm_traj(self, pose:Pose) \
@@ -184,7 +182,7 @@ class PickBasketService(object):
         handup_pose.position.y -= 0.00
         handup_pose.orientation = rpy_to_orientation(self._config.pick_pose)
         pushdown_q = self._arm_controller.last_joint_q_of_traj(pushdown_traj)
-        handup_traj = self._arm_controller.get_target_traj_by_pose(q0=pushdown_traj, target_pose=handup_pose)
+        handup_traj = self._arm_controller.get_target_traj_by_pose(q0=pushdown_q, target_pose=handup_pose)
         if handup_traj is None:
             rospy.loginfo("putdown_basket, ik handup pose failed!")
             return result
@@ -206,7 +204,7 @@ class PickBasketService(object):
         """
         pushdown_pose = Pose()
         # TODO: 根据实物测试，选择合适的篮子的放置点
-        pushdown_pose.position = Point(0.41, -0.10, 0.10)
+        pushdown_pose.position = Point(0.40, -0.10, 0.12)
         pushdown_pose.orientation = rpy_to_orientation(self._config.pick_pose)
 
         success, pushdown_traj, back_traj = self._calculate_pushdown_basket_arm_traj(pushdown_pose)
@@ -236,15 +234,19 @@ class PickBasketService(object):
         print("putdown_basket 执行归位轨迹: wait for {}s".format(time_count2))
         time.sleep(time_count2)
 
-        # 手臂模式切换保持姿势
-        # self._arm_controller.change_arm_ctrl_mode(0) 
         return True
     def arm_homing(self):
         """
             将手臂复位到初始位置
         """
-        # TODO: TODO: TODO: TODO: TODO:
-        pass
+        self._arm_controller.arm_reset()
+
+    def set_arm_fixed(self) -> bool:
+        """
+            固定手臂保持当前位置
+        """
+        # 手臂模式切换保持姿势
+        self._arm_controller.change_arm_ctrl_mode(0) 
 
 if __name__ == "__main__":
     rospy.init_node("pick_basket_service_demo")

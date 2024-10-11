@@ -3,6 +3,7 @@
 import rospy
 import json
 import threading
+import time
 import numpy as np
 import moveit_msgs.msg
 from typing import Tuple
@@ -207,7 +208,8 @@ class ControlArm(object):
         #return self._execute_kuavo_arm_traj(traj)
 
     def arm_reset(self):    
-        self._kuavo.set_mpc_arm_traj([1], [[20,0,0,-30,0,0,0,20,0,0,-30,0,0,0]])
+        self._kuavo.set_mpc_arm_traj([1.5], [[0,0,0,-0,0,0,0,0,0,0,-0,0,0,0]])
+        time.sleep(1.5)
     def get_target_traj_by_pose(self, q0:list, target_pose:Pose) \
         -> moveit_msgs.msg.RobotTrajectory:
         if q0 is None or target_pose is None:

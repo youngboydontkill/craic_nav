@@ -46,7 +46,7 @@ if __name__ == "__main__":
     rospy.loginfo("Sending request to pick a basket...")
     pick_basket_client(PICK_BASKET, TAG_ID)
     
-    rospy.sleep(3.0)
+    rospy.sleep(5.0)
     
     # 测试放置动作
     rospy.loginfo("Sending request to place a basket...")

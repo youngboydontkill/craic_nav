@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import rospy
+import time
 from typing import Tuple
 from pick_basket import PickBasketService
+from close_to_tag import CloseToTagNode
 from dynamic_biped.srv import pickBasket, pickBasketResponse
 
 class PickBasketRosService:
@@ -13,6 +15,9 @@ class PickBasketRosService:
         rospy.loginfo("Pick basket service is ready to handle requests.")
 
         self._pick_basket_service = PickBasketService()
+        expected_offset=[-0.3, -0.05, 0] # xyz
+        self._robot_control = CloseToTagNode(tag_id=1, expected_offset=expected_offset)
+
 
     def handle_pick_basket(self, req):
         res = pickBasketResponse()
@@ -33,29 +38,32 @@ class PickBasketRosService:
         return res
 
     def pick(self, tag_id:int) -> Tuple[bool, str]:
-        close_result = True # TODO:  调用 rongman 的接口靠近篮子
-        if close_result == False:
-            return True, "close to desktop fail!"
-        
+        # 靠近桌子， 到达可抓取范围
+        self._robot_control.close_to_tag()
+        rospy.loginfo(f"Attempting to pick basket, close to desktop finish!")
         # 抓取篮子
         if self._pick_basket_service.pick_basket() == False:
-            # TODO: 调用 rongman 的接口后退
+            self._robot_control.backward_specify_distance() # 往后退！
             return False, "pick basket failed!"
-
-        # TODO: 调用 rongman 的接口后退
+        
+        # 固定手臂
+        self._pick_basket_service.set_arm_fixed()
+        time.sleep(0.5)
+        rospy.loginfo(f"Attempting to pick basket, pick finish, backward!")
+        self._robot_control.backward_specify_distance() # 往后退！
         return True, "success"
         
     def pushdown(self, tag_id:int) -> Tuple[bool, str]:
-        close_result = True  # TODO:  调用 rongman 的接口靠近篮子
-        if close_result == False:
-            return True, "close to desktop fail!"
-        
+        # 靠近桌子， 到达可抓取范围
+        self._robot_control.close_to_tag()
+        rospy.loginfo(f"Attempting to pushdown basket, close to desktop finish!")
         # 放置篮子
-        if self._pick_basket_service.pick_basket() == False:
-            # TODO: 调用 rongman 的接口后退
+        if self._pick_basket_service.putdown_basket() == False:
+            self._robot_control.backward_specify_distance() # 往后退！
             return False, "pushdown basket failed!"
 
-        # TODO: 调用 rongman 的接口后退
+        rospy.loginfo(f"Attempting to pushdown basket, pushdown finish, backward!")
+        self._robot_control.backward_specify_distance() # 往后退！
         return True, "success"
 
 if __name__ == "__main__":
