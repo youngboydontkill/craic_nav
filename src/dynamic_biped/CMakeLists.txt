@@ -75,6 +75,7 @@ add_service_files(
   playmusic.srv
   recordmusic.srv
   changeArmCtrlModeOCS2.srv
+  pickBasket.srv
 )
 
 ## Generate actions in the 'action' folder
