@@ -90,7 +90,7 @@ class PickBasketService(object):
         # 抬手轨迹: 从 pick 到 handup 
         handup_pose = Pose()
         handup_pose.position = pick_pose.position
-        handup_pose.position.z += 0.03              # 抬高（单位m）
+        handup_pose.position.z += 0.06              # 抬高（单位m）
         handup_pose.position.y -= 0.00
         handup_pose.orientation = rpy_to_orientation(self._config.pick_pose)
         pick_q = self._arm_controller.last_joint_q_of_traj(pick_traj)
@@ -117,7 +117,7 @@ class PickBasketService(object):
         
         return [True, traj1, traj2]
 
-    def pick_basket(self, pick_position:Point = Point(0.431445, -0.079152, 0.218723))->bool:
+    def pick_basket(self, pick_position:Point = Point(0.431445, -0.079152, 0.178723))->bool:
         """
             抓取桌上的篮子
             -----------    
@@ -138,7 +138,7 @@ class PickBasketService(object):
         # 设置手臂外部控制
         # self._arm_controller.change_arm_ctrl_mode(0)
         self._arm_controller.change_arm_ctrl_mode(2)
-        time.sleep(0.3)
+        time.sleep(2)
         # self._arm_controller.arm_reset()
 
         # 1. 执行轨迹1
@@ -163,6 +163,7 @@ class PickBasketService(object):
             return False        
         print("pick basket 执行抬手返回轨迹: wait for {}s".format(time_count2))
         time.sleep(time_count2 + 1.5)
+        # self._hand_controller.release()
 
         return True
     
@@ -185,7 +186,7 @@ class PickBasketService(object):
         # 抬手: 从 pushdown 到 handup 
         handup_pose = Pose()
         handup_pose.position = pose.position
-        handup_pose.position.z += 0.03              # 抬高（单位m）
+        handup_pose.position.z += 0.06              # 抬高（单位m）
         handup_pose.position.y -= 0.00
         handup_pose.orientation = rpy_to_orientation(self._config.pick_pose)
         pushdown_q = self._arm_controller.last_joint_q_of_traj(pushdown_traj)
@@ -204,7 +205,7 @@ class PickBasketService(object):
         
         # 返回放置轨迹和抬手归位轨迹
         return [True, pushdown_traj, back_traj]
-    def putdown_basket(self, putdown_position:Point = Point(0.431445, -0.079152, 0.218723))->bool:
+    def putdown_basket(self, putdown_position:Point = Point(0.431445, -0.079152, 0.188723))->bool:
         """
             放置篮子到桌子上
             pushdown 然后松开然后手臂归位
@@ -221,7 +222,7 @@ class PickBasketService(object):
         # 设置手臂外部控制
         # self._arm_controller.change_arm_ctrl_mode(0)
         self._arm_controller.change_arm_ctrl_mode(2)
-        time.sleep(0.3)
+        time.sleep(2)
         # 执行放置轨迹
         exe_success, time_count1 = self._arm_controller.execute_traj(pushdown_traj)
         if exe_success == False:
