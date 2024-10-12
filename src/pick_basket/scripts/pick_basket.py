@@ -95,7 +95,7 @@ class PickBasketService(object):
         handup_pose.position.y -= 0.00
         handup_pose.orientation = rpy_to_orientation(self._config.pick_pose)
         pick_q = self._arm_controller.last_joint_q_of_traj(pick_traj)
-        handup_traj = self._arm_controller.get_target_traj_by_pose(q0=pick_q, target_pose=handup_pose)
+        handup_traj = self._arm_controller.get_target_traj_by_pose(q0=pick_q, target_pose=handup_pose,num_points=20)
 
         if handup_traj is None: # 逆解失败，返回None
             rospy.loginfo("calculate_arm_traj, ik handup pose failed!")
@@ -174,7 +174,7 @@ class PickBasketService(object):
         ready_traj = self._arm_controller.load_traj(ready_traj_path)
         ready_q = self._arm_controller.last_joint_q_of_traj(ready_traj)
 
-        pushdown_traj = self._arm_controller.get_target_traj_by_pose(q0=ready_q, target_pose=pose)
+        pushdown_traj = self._arm_controller.get_target_traj_by_pose(q0=ready_q, target_pose=pose,num_points=20)
         if pushdown_traj is None:
             rospy.loginfo("putdown_basket, ik pushdown pose failed!")
             return result

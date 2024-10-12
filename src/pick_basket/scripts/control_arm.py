@@ -15,7 +15,7 @@ from pydrake.all import StartMeshcat
 from kuavoRobotSDK import kuavo
 from arm_ik import ArmIk
 
-def generate_smooth_trajectory(q0, q_target, duration=5.0, num_points=20):
+def generate_smooth_trajectory(q0, q_target, duration=5.0, num_points=40):
     """
     生成从q0到q_target的平滑关节空间轨迹。
     
@@ -118,8 +118,8 @@ class ControlArm(object):
 
         time_point = 2.0  #  从当前值执行到轨迹的第一个点间隔时间， 尽量宽裕些
         index = 0
-        step = 5
-        dt = 0.3
+        step = 4
+        dt = 0.12
         for point in traj.joint_trajectory.points:
             index += 1
             if index % step != 0:
@@ -210,7 +210,7 @@ class ControlArm(object):
     def arm_reset(self):    
         self._kuavo.set_mpc_arm_traj([1.5], [[0,0,0,-0,0,0,0,0,0,0,-0,0,0,0]])
         time.sleep(1.5)
-    def get_target_traj_by_pose(self, q0:list, target_pose:Pose) \
+    def get_target_traj_by_pose(self, q0:list, target_pose:Pose, num_points=40) \
         -> moveit_msgs.msg.RobotTrajectory:
         if q0 is None or target_pose is None:
             return None
@@ -220,13 +220,13 @@ class ControlArm(object):
             return None
 
         # print("ik q:", target_arm_q)
-        return self.get_target_traj_by_q(q0=q0, q_target=target_arm_q)
+        return self.get_target_traj_by_q(q0=q0, q_target=target_arm_q, num_points=num_points)
 
-    def get_target_traj_by_q(self, q0:list, q_target:list) \
+    def get_target_traj_by_q(self, q0:list, q_target:list, num_points=40) \
         -> moveit_msgs.msg.RobotTrajectory:
         if q0 is None or q_target is None:
             return None
-        return generate_smooth_trajectory(q0, q_target)
+        return generate_smooth_trajectory(q0, q_target, num_points)
         return None
 
     def last_joint_q_of_traj(self, traj: moveit_msgs.msg.RobotTrajectory) -> list: 
