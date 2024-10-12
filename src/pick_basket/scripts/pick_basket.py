@@ -26,14 +26,13 @@ class PickBasketService(object):
         self._arm_controller = ControlArm(model_file_path)
         
         """ Config Variables """
+        # Unused
         self._tag_pose = None
         self._tag_pose = Pose()
         self._tag_pose.position = Point(0.431445, -0.079152, 0.218723)
         self._tag_pose.orientation = Quaternion(0, 0, 0, 1)
         self._has_apriltag = False
-
-        # TODO: 根据实物测试，选择合适的篮子的放置点
-        self._putdown_position = Point(0.431445, -0.079152, 0.218723)
+        self._putdown_position = Point(0.431445, -0.079152, 0.218723) # TODO: 根据实物测试，选择合适的篮子的放置点
     
         """ ROS """
         # 订阅 apriltag 信息 NOTE: 每次都抓取同样的位置，不需要根据 tag 位置抓取
@@ -118,7 +117,7 @@ class PickBasketService(object):
         
         return [True, traj1, traj2]
 
-    def pick_basket(self)->bool:
+    def pick_basket(self, pick_position:Point = Point(0.431445, -0.079152, 0.218723))->bool:
         """
             抓取桌上的篮子
             -----------    
@@ -127,7 +126,11 @@ class PickBasketService(object):
             合并后  : 轨迹1+轨迹2 ---> 抓取 ---> 轨迹3+轨迹4+轨迹5
         """
 
-        success, traj1, traj2 = self._calculate_pick_basket_arm_traj(self._tag_pose)
+        pick_pose = Pose()
+        pick_pose.position = pick_position
+        pick_pose.orientation = rpy_to_orientation(self._config.pick_pose)
+        
+        success, traj1, traj2 = self._calculate_pick_basket_arm_traj(pick_pose)
         if success is False:
             rospy.logwarn("pick basket fail, calculate_arm_traj failed!")
             return False
@@ -201,13 +204,13 @@ class PickBasketService(object):
         
         # 返回放置轨迹和抬手归位轨迹
         return [True, pushdown_traj, back_traj]
-    def putdown_basket(self)->bool:
+    def putdown_basket(self, putdown_position:Point = Point(0.431445, -0.079152, 0.218723))->bool:
         """
             放置篮子到桌子上
             pushdown 然后松开然后手臂归位
         """
         pushdown_pose = Pose()
-        pushdown_pose.position = self._putdown_position
+        pushdown_pose.position = putdown_position
         pushdown_pose.orientation = rpy_to_orientation(self._config.pick_pose)
 
         success, pushdown_traj, back_traj = self._calculate_pushdown_basket_arm_traj(pushdown_pose)
