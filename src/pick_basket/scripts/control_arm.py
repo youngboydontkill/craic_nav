@@ -14,7 +14,7 @@ from rospy_message_converter import json_message_converter
 from pydrake.all import StartMeshcat
 from kuavoRobotSDK import kuavo
 from arm_ik import ArmIk
-
+from bezier_utils import smooth_trajectory_with_bezier
 def generate_smooth_trajectory(q0, q_target, duration=5.0, num_points=40):
     """
     生成从q0到q_target的平滑关节空间轨迹。
@@ -113,13 +113,14 @@ class ControlArm(object):
         if len(traj.joint_trajectory.points) == 0:
             return False, 0.0
 
+        traj = smooth_trajectory_with_bezier(traj)
         times = []
         values = []
 
-        time_point = 2.0  #  从当前值执行到轨迹的第一个点间隔时间， 尽量宽裕些
+        time_point = 1.8  #  从当前值执行到轨迹的第一个点间隔时间， 尽量宽裕些
         index = 0
-        step = 4
-        dt = 0.12
+        step = 10
+        dt = 0.05
         for point in traj.joint_trajectory.points:
             index += 1
             if index % step != 0:
@@ -235,3 +236,9 @@ class ControlArm(object):
         q = traj.joint_trajectory.points[-1].positions
         # print("arm_q:", q)
         return q       
+    def first_joint_q_of_traj(self, traj: moveit_msgs.msg.RobotTrajectory) -> list: 
+        if traj is None or len(traj.joint_trajectory.points) == 0:
+            return None
+        q = traj.joint_trajectory.points[0].positions
+        # print("arm_q:", q)
+        return q     

@@ -14,61 +14,29 @@ from control_arm import ControlArm
 
 import moveit_msgs.msg
 from typing import Tuple
-from geometry_msgs.msg import Pose, Point, Quaternion
-from apriltag_ros.msg import AprilTagDetectionArray
+from geometry_msgs.msg import Pose, Point
 
 class PickBasketService(object):
     def __init__(self):
-        self._config = Config(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../config/config.json'))
-        model_file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), self._config.model_file_path)
-        # print("model_file_path: ", model_file_path)
+        self._config = Config(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
+                                           '../config/config.json'))
+        model_file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 
+                                       self._config.model_file_path)
+        
         self._hand_controller = ControlHand()
         self._arm_controller = ControlArm(model_file_path)
         
         """ Config Variables """
-        # Unused
-        self._tag_pose = None
-        self._tag_pose = Pose()
-        self._tag_pose.position = Point(0.431445, -0.079152, 0.218723)
-        self._tag_pose.orientation = Quaternion(0, 0, 0, 1)
-        self._has_apriltag = False
-        self._putdown_position = Point(0.431445, -0.079152, 0.218723) # TODO: 根据实物测试，选择合适的篮子的放置点
+        self._handup_z_offset = 0.06  # 手抬高 handup_z_offset m
+        # TODO: 根据实物测试，选择合适的篮子的放置点
+        self._putdown_position = Point(0.431445, -0.079152, 0.188723)
     
-        """ ROS """
-        # 订阅 apriltag 信息 NOTE: 每次都抓取同样的位置，不需要根据 tag 位置抓取
-        # self._sub_apriltag = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, self._detection_callback)
-
-    def _detection_callback(self, msg:AprilTagDetectionArray):
-        """
-            apriltag 检测回调函数
-        """
-        if not msg.detections:
-            return
-        
-        target_detection = None
-
-        for detection in msg.detections:
-            # print("Detected valid object with ID:", detection.id[0])
-            if detection.id[0] == self._config.tag_id:
-                # rospy.loginfo("Detected object with ID: %d", detection.id[0])
-                target_detection = detection
-                target_detection.pose.pose.pose.position.x += self._config.xyz_offset[0]
-                target_detection.pose.pose.pose.position.y += self._config.xyz_offset[1]
-                target_detection.pose.pose.pose.position.z += self._config.xyz_offset[2]
-                # 保存 apriltag 信息
-                self._tag_pose = target_detection.pose.pose.pose
-                self._has_apriltag = True
-                break
-
-        if target_detection is None:
-            rospy.logwarn("未识别到 ID 为 %d 的 AprilTag 标签", self._config.tag_id)
-            return
-    def _calculate_pick_basket_arm_traj(self, tag_pose:Pose) \
+    def _calculate_pick_basket_arm_traj(self, ee_pose:Pose) \
         -> Tuple[bool, moveit_msgs.msg.RobotTrajectory, moveit_msgs.msg.RobotTrajectory]:
         
         result = [False, None, None]
         
-        if tag_pose is None:
+        if ee_pose is None:
             return result
         
         # 固定轨迹: 准备就绪 
@@ -78,9 +46,7 @@ class PickBasketService(object):
 
         # 抓取轨迹: 从 ready 到 pick 
         ready_q = self._arm_controller.last_joint_q_of_traj(ready_traj)
-        pick_pose = Pose()
-        pick_pose.position = tag_pose.position
-        pick_pose.orientation = rpy_to_orientation(self._config.pick_pose)
+        pick_pose = ee_pose
         pick_traj = self._arm_controller.get_target_traj_by_pose(q0=ready_q, target_pose=pick_pose)
 
         if pick_traj is None: # 逆解失败，返回None
@@ -90,7 +56,7 @@ class PickBasketService(object):
         # 抬手轨迹: 从 pick 到 handup 
         handup_pose = Pose()
         handup_pose.position = pick_pose.position
-        handup_pose.position.z += 0.06              # 抬高（单位m）
+        handup_pose.position.z += self._handup_z_offset # 抬高（单位m）
         handup_pose.position.y -= 0.00
         handup_pose.orientation = rpy_to_orientation(self._config.pick_pose)
         pick_q = self._arm_controller.last_joint_q_of_traj(pick_traj)
@@ -100,9 +66,18 @@ class PickBasketService(object):
             rospy.loginfo("calculate_arm_traj, ik handup pose failed!")
             return result
 
-        # 抬手归位轨迹：从 handup 到 ready
+        # 抬手到旁边
+        side_pose = handup_pose
+        side_pose.position.y -= 0.15 # 移动到旁边
         handup_q = self._arm_controller.last_joint_q_of_traj(handup_traj)
-        back_ready_traj = self._arm_controller.get_target_traj_by_q(q0=handup_q, q_target=ready_q)
+        toside_traj = self._arm_controller.get_target_traj_by_pose(q0=handup_q, target_pose=side_pose, num_points=20)
+        if toside_traj is None: # 逆解失败，返回None
+            rospy.loginfo("calculate_arm_traj, ik toside pose failed!")
+            return result
+        
+        # 抬手归位轨迹：从 handup 到 ready
+        toside_q = self._arm_controller.last_joint_q_of_traj(toside_traj)
+        back_ready_traj = self._arm_controller.get_target_traj_by_q(q0=toside_q, q_target=ready_q)
 
         # 固定轨迹：返回原点
         goback_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 
@@ -111,7 +86,8 @@ class PickBasketService(object):
 
         # 合并轨迹
         traj1 = self._arm_controller.merge_traj(ready_traj, pick_traj)
-        traj2 = self._arm_controller.merge_traj(handup_traj, back_ready_traj)
+        traj2 = self._arm_controller.merge_traj(handup_traj, toside_traj)
+        traj2 = self._arm_controller.merge_traj(traj2, back_ready_traj)
         # TODO:如果需要将手收回身体侧边，则再拼接上 goback 轨迹
         # traj2 = self._arm_controller.merge_traj(traj2, goback_traj)
         
@@ -163,7 +139,7 @@ class PickBasketService(object):
             return False        
         print("pick basket 执行抬手返回轨迹: wait for {}s".format(time_count2))
         time.sleep(time_count2 + 1.5)
-        # self._hand_controller.release()
+        # self._hand_controller.release() # Debug only
 
         return True
     
@@ -176,9 +152,9 @@ class PickBasketService(object):
         ready_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                        '..', self._config.ready_traj_path)
         ready_traj = self._arm_controller.load_traj(ready_traj_path)
-        ready_q = self._arm_controller.last_joint_q_of_traj(ready_traj)
+        holdon_q = self._arm_controller.last_joint_q_of_traj(ready_traj) #保持的姿态
 
-        pushdown_traj = self._arm_controller.get_target_traj_by_pose(q0=ready_q, target_pose=pose,num_points=20)
+        pushdown_traj = self._arm_controller.get_target_traj_by_pose(q0=holdon_q, target_pose=pose,num_points=20)
         if pushdown_traj is None:
             rospy.loginfo("putdown_basket, ik pushdown pose failed!")
             return result
@@ -186,9 +162,9 @@ class PickBasketService(object):
         # 抬手: 从 pushdown 到 handup 
         handup_pose = Pose()
         handup_pose.position = pose.position
-        handup_pose.position.z += 0.06              # 抬高（单位m）
+        handup_pose.position.z += self._handup_z_offset # 抬高（单位m）
         handup_pose.position.y -= 0.00
-        handup_pose.orientation = rpy_to_orientation(self._config.pick_pose)
+        handup_pose.orientation = pose.orientation
         pushdown_q = self._arm_controller.last_joint_q_of_traj(pushdown_traj)
         handup_traj = self._arm_controller.get_target_traj_by_pose(q0=pushdown_q, target_pose=handup_pose)
         if handup_traj is None:
@@ -199,7 +175,9 @@ class PickBasketService(object):
         goback_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 
                                         '..', self._config.goback_traj_path)
         goback_traj = self._arm_controller.load_traj(goback_traj_path)
-        backready_traj = self._arm_controller.get_target_traj_by_q(q0=pushdown_q, q_target=ready_q)
+        goback_q0 = self._arm_controller.first_joint_q_of_traj(goback_traj)
+        # 从抬手点回到归位固定轨迹的起点
+        backready_traj = self._arm_controller.get_target_traj_by_q(q0=pushdown_q, q_target=goback_q0)
         traj1 = self._arm_controller.merge_traj(handup_traj, backready_traj)
         back_traj = self._arm_controller.merge_traj(traj1, goback_traj)
         
@@ -243,6 +221,23 @@ class PickBasketService(object):
         time.sleep(time_count2)
 
         return True
+    
+    def is_graspable_position(self, q:Point):
+        """
+            是否可以抓取到该位置的篮子
+            q ：末端执行器的位置
+        """
+        success, _, _ = self._calculate_pick_basket_arm_traj(ee_pose=q)
+        return success
+
+    def is_putdown_position(self, q:Point):
+        """
+            是否可以放置篮子到该位置
+            q ：末端执行器的位置
+        """
+        success, _, _ = self._calculate_pushdown_basket_arm_traj(pose=q)
+        return success
+
     def arm_homing(self):
         """
             将手臂复位到初始位置
@@ -269,7 +264,9 @@ if __name__ == "__main__":
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
         if pick_basket_service.pick_basket():
-        # if pick_basket_service.putdown_basket():
+            time.sleep(1.5)
+            # 放置回去
+            pick_basket_service.putdown_basket()
             rospy.signal_shutdown("Pick basket finished!")
             break
         rate.sleep()

@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 import rospy
 import math
+import time
+import numpy as np
 from sensor_msgs.msg import JointState
 from ocs2_msgs.msg import mpc_target_trajectories
 from ocs2_msgs.msg import mpc_observation, mpc_input, mpc_state
@@ -123,4 +125,34 @@ class kuavo:
         for i in range(len(values)):
             rads = [v * DEG_TO_RAD for v in values[i]]
             arm_target_poses_msg.values.extend(rads)
+        # print("times:", len(arm_target_poses_msg.times))
+        # print("values:", len(arm_target_poses_msg.values))
         self._pub_kuavo_arm_target.publish(arm_target_poses_msg)
+
+if __name__ == "__main__":
+    rospy.init_node('kuavo_sdk_demo_node', anonymous=True)
+    kuavo_robot = kuavo("kuavo_robot")
+    # positions = [[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    #             [6, -15 ,0, -16, 17, -14 ,4],
+    #             [16, -36 ,-5 ,-34 ,17 ,-14, 4],
+    #             [16, -39 ,-17 ,-45 ,17, -14, 4],
+    #             [16, -39 ,-17 ,-59 ,6, -17 ,18],
+    #             [-13, -28 ,-13 ,-59, 6 ,-17 ,18],
+    #             [-11, -20, -5 ,-66, 38 ,-33, 0]]
+    
+    positions =[[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],[-6, -20, -25, -21, 26, -14, 16],
+[-11, -40, -24, -21, 26, -14, 16],
+[-35, -40, -12, -30, 4, -14, 16],
+[-35, -19, -14, -47, 4, -24, 16],
+[-35, -20, 2, -55, 4, -24, 16]]
+    values = []
+    times = []
+    start_time = 2.0
+    for i in range(len(positions)):
+        times.append(start_time + 0.2*i)
+        q = (np.array(positions[i])/180*np.pi).tolist()
+        values.append([0.0]*7 + q)
+
+    kuavo_robot.set_robot_arm_ctl_mode(2)
+    time.sleep(2.0)
+    kuavo_robot.set_kuavo_arm_target_poses(times, values)    
