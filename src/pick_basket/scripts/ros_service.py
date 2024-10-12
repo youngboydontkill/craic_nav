@@ -16,7 +16,7 @@ class PickBasketRosService:
         rospy.loginfo("Pick basket service is ready to handle requests.")
 
         self._pick_basket_service = PickBasketService()
-        expected_offset=[-0.20, -0.05, 0] # xyz
+        expected_offset=[-0.5941477310174345, -0.05, 0] # xyz
         threshold = [0.05, 0.05, np.radians(20)]
         self._robot_control = CloseToTagNode(tag_id=1, expected_offset=expected_offset, threshold=threshold)
 
