@@ -133,8 +133,9 @@ class PickBasketService(object):
             return False
 
         # 设置手臂外部控制
+        # self._arm_controller.change_arm_ctrl_mode(0)
         self._arm_controller.change_arm_ctrl_mode(2)
-        
+        time.sleep(0.3)
         # self._arm_controller.arm_reset()
 
         # 1. 执行轨迹1
@@ -215,8 +216,9 @@ class PickBasketService(object):
             return False
         
         # 设置手臂外部控制
+        # self._arm_controller.change_arm_ctrl_mode(0)
         self._arm_controller.change_arm_ctrl_mode(2)
-        
+        time.sleep(0.3)
         # 执行放置轨迹
         exe_success, time_count1 = self._arm_controller.execute_traj(pushdown_traj)
         if exe_success == False:

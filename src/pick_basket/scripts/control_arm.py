@@ -119,7 +119,7 @@ class ControlArm(object):
         time_point = 2.0  #  从当前值执行到轨迹的第一个点间隔时间， 尽量宽裕些
         index = 0
         step = 5
-        dt = 0.5
+        dt = 0.3
         for point in traj.joint_trajectory.points:
             index += 1
             if index % step != 0:
