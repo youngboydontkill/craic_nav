@@ -16,7 +16,7 @@ class PickBasketRosService:
         rospy.loginfo("Pick basket service is ready to handle requests.")
 
         self._pick_basket_service = PickBasketService()
-        expected_offset=[-0.3, -0.05, 0] # xyz
+        expected_offset=[-0.20, -0.05, 0] # xyz
         threshold = [0.05, 0.05, np.radians(20)]
         self._robot_control = CloseToTagNode(tag_id=1, expected_offset=expected_offset, threshold=threshold)
 
@@ -41,31 +41,34 @@ class PickBasketRosService:
 
     def pick(self, tag_id:int) -> Tuple[bool, str]:
         # 靠近桌子， 到达可抓取范围
-        self._robot_control.close_to_tag()
+        self._robot_control.close_to_tag_step_by_step()
         rospy.loginfo(f"Attempting to pick basket, close to desktop finish!")
         # 抓取篮子
         if self._pick_basket_service.pick_basket() == False:
-            self._robot_control.backward_specify_distance(0.5) # 往后退！
+            self._robot_control.backward_specify_distance(-0.5) # 往后退！
             return False, "pick basket failed!"
         
         # 固定手臂
         self._pick_basket_service.set_arm_fixed()
         time.sleep(0.5)
         rospy.loginfo(f"Attempting to pick basket, pick finish, backward!")
-        self._robot_control.backward_specify_distance(0.5) # 往后退！
+        self._robot_control.backward_specify_distance(-0.5) # 往后退！
         return True, "success"
         
     def pushdown(self, tag_id:int) -> Tuple[bool, str]:
         # 靠近桌子， 到达可抓取范围
-        self._robot_control.close_to_tag()
+        self._robot_control.close_to_tag_step_by_step()
         rospy.loginfo(f"Attempting to pushdown basket, close to desktop finish!")
         # 放置篮子
         if self._pick_basket_service.putdown_basket() == False:
-            self._robot_control.backward_specify_distance(0.5) # 往后退！
+            self._robot_control.backward_specify_distance(-0.5) # 往后退！
             return False, "pushdown basket failed!"
 
         rospy.loginfo(f"Attempting to pushdown basket, pushdown finish, backward!")
-        self._robot_control.backward_specify_distance(0.5) # 往后退！
+        self._robot_control.backward_specify_distance(-0.5) # 往后退！
+
+        # 手臂控制恢复摆手
+        self._pick_basket_service.set_arm_flexible()
         return True, "success"
 
 if __name__ == "__main__":

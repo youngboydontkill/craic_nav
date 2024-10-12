@@ -32,6 +32,9 @@ class PickBasketService(object):
         self._tag_pose.orientation = Quaternion(0, 0, 0, 1)
         self._has_apriltag = False
 
+        # TODO: 根据实物测试，选择合适的篮子的放置点
+        self._putdown_position = Point(0.431445, -0.079152, 0.218723)
+    
         """ ROS """
         # 订阅 apriltag 信息 NOTE: 每次都抓取同样的位置，不需要根据 tag 位置抓取
         # self._sub_apriltag = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, self._detection_callback)
@@ -203,8 +206,7 @@ class PickBasketService(object):
             pushdown 然后松开然后手臂归位
         """
         pushdown_pose = Pose()
-        # TODO: 根据实物测试，选择合适的篮子的放置点
-        pushdown_pose.position = Point(0.431445, -0.079152, 0.218723)
+        pushdown_pose.position = self._putdown_position
         pushdown_pose.orientation = rpy_to_orientation(self._config.pick_pose)
 
         success, pushdown_traj, back_traj = self._calculate_pushdown_basket_arm_traj(pushdown_pose)
@@ -241,12 +243,18 @@ class PickBasketService(object):
         """
         self._arm_controller.arm_reset()
 
-    def set_arm_fixed(self) -> bool:
+    def set_arm_fixed(self):
         """
             固定手臂保持当前位置
         """
         # 手臂模式切换保持姿势
         self._arm_controller.change_arm_ctrl_mode(0) 
+
+    def set_arm_flexible(self) -> bool:
+        """
+            手臂模式切换为灵活模式，行走时自动摆手
+        """
+        self._arm_controller.change_arm_ctrl_mode(1) 
 
 if __name__ == "__main__":
     rospy.init_node("pick_basket_service_demo")
