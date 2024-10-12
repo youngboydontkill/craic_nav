@@ -3,6 +3,6 @@
     "pick_pose": [-1.47520731, -0.09104861 , 2.11646936],
     "xyz_offset": [0.0, 0.0, 0.0],
     "model_file_path": "../../ros_robotModel/biped_s3/urdf/biped_s3_arm.urdf",
-    "ready_traj_path": "config/r_ready_traj.json",
-    "goback_traj_path": "config/r_goback_traj.json"
+    "ready_traj_path": "config/r_ready_traj1.json",
+    "goback_traj_path": "config/r_goback_traj1.json"
 }
