@@ -6,6 +6,7 @@ import rospy
 import time
 import numpy as np
 from typing import Tuple
+from enum import Enum
 from pick_basket import PickBasketService
 from close_to_tag import CloseToTagNode
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ""))
@@ -14,6 +15,28 @@ from geometry_msgs.msg import Pose, Point, Quaternion
 from dynamic_biped.srv import pickBasket, pickBasketResponse
 from apriltag_ros.msg import AprilTagDetectionArray
 
+class StateMachine:
+    class State(Enum):
+        """定义动作状态枚举"""
+        Free = 0
+        Picking = 1
+        PuttingDown = 2
+        
+    def __init__(self):
+        self._state = StateMachine.State.Free
+
+    def is_free_state(self)->bool:
+        return self._state == StateMachine.State.Free
+
+    def reset_state(self):
+        self._state = StateMachine.State.Free
+
+    def get_state(self)->State:
+        return self._state
+    
+    def set_state(self, state:State):
+        self._state = state
+        
 class PickBasketRosService:
     def __init__(self):
         # 初始化ROS节点
@@ -22,19 +45,22 @@ class PickBasketRosService:
         rospy.loginfo("Pick basket service is ready to handle requests.")
 
         self._pick_basket_service = PickBasketService()
+        # TODO: 调试站立抓取期望位置
         expected_offset=[-0.5941477310174345, -0.05, 0] # xyz
         threshold = [0.05, 0.05, np.radians(20)]
         self._robot_control = CloseToTagNode(tag_id=1, expected_offset=expected_offset, threshold=threshold)
 
         self._config = Config(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
                                            '../config/config.json'))
+        
         """ Config Variables """
         self._tag_pose = Pose()
         self._tag_pose.position = Point(0.431445, -0.079152, 0.218723)
         self._tag_pose.orientation = Quaternion(0, 0, 0, 1)
         self._has_apriltag = False
+        self._need_detection_tag = False
+        self._state_machine = StateMachine()
 
-        
         """ ROS """
         # 订阅 apriltag 信息 NOTE: 每次都抓取同样的位置，不需要根据 tag 位置抓取
         # self._sub_apriltag = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, self._detection_callback)
@@ -84,34 +110,67 @@ class PickBasketRosService:
         return res
 
     def pick(self, tag_id:int) -> Tuple[bool, str]:
+        if not self._state_machine.is_free_state():
+            return False, "Robot is busy!"
+        
+        # 更新状态
+        self._state_machine.set_state(StateMachine.State.Picking)
+        
         # 靠近桌子， 到达可抓取范围
         self._robot_control.close_to_tag_step_by_step()
         rospy.loginfo(f"Attempting to pick basket, close to desktop finish!")
+        
+        # 抓取前判断是否可以抓取到
+        # TODO: 实物调试得到最佳抓取位置
+        pick_position = Point(0.431445, -0.079152, 0.178723) # 固定位置
+        # pick_position = self._tag_pose.position            # 实时根据标签位置抓取
+        if not self._pick_basket_service.is_graspable_position(pick_position):
+            self._state_machine.reset_state() #更新状态
+            rospy.loginfo(f"Invalid position, can't pick it!")
+            return False, "Invalid position, can't pick it!"
+
         # 抓取篮子
-        fixed_position = Point(0.431445, -0.079152, 0.178723) # 固定位置
-        if self._pick_basket_service.pick_basket(pick_position = fixed_position) == False:
+        if not self._pick_basket_service.pick_basket(pick_position):
+            self._state_machine.reset_state() #更新状态
             self._robot_control.backward_specify_distance(-0.5) # 往后退！
+            rospy.loginfo(f"Invalid position, can't pick it!")
             return False, "pick basket failed!"
         
         # 固定手臂
+        rospy.loginfo(f"set arm fixed ,keep it!")    
         self._pick_basket_service.set_arm_fixed()
         time.sleep(0.5)
         rospy.loginfo(f"Attempting to pick basket, pick finish, backward!")
         self._robot_control.backward_specify_distance(-0.5) # 往后退！
+        self._state_machine.reset_state() #更新状态
         return True, "success"
         
     def pushdown(self, tag_id:int) -> Tuple[bool, str]:
+        if not self._state_machine.is_free_state():
+            return False, "Robot is busy!"
+        
+        # 更新状态
+        self._state_machine.set_state(StateMachine.State.PuttingDown)
+
         # 靠近桌子， 到达可抓取范围
         self._robot_control.close_to_tag_step_by_step()
         rospy.loginfo(f"Attempting to pushdown basket, close to desktop finish!")
+        
+        # TODO: 实物调试得到最佳放下位置
+        putdown_position = Point(0.431445, -0.079152, 0.20723) # 固定位置
+        if not self._pick_basket_service.is_putdown_position(putdown_position):
+            self._state_machine.set_state(StateMachine.State.Free) #更新状态
+            return False, "Invalid position, can't pushdown it!"
+
         # 放置篮子
-        fixed_position = Point(0.431445, -0.079152, 0.188723) # 固定位置
-        if self._pick_basket_service.putdown_basket(putdown_position=fixed_position) == False:
+        if self._pick_basket_service.putdown_basket(putdown_position=putdown_position) == False:
             self._robot_control.backward_specify_distance(-0.5) # 往后退！
+            self._state_machine.reset_state() #更新状态
             return False, "pushdown basket failed!"
 
         rospy.loginfo(f"Attempting to pushdown basket, pushdown finish, backward!")
         self._robot_control.backward_specify_distance(-0.5) # 往后退！
+        self._state_machine.reset_state() #更新状态
 
         # 手臂控制恢复摆手
         self._pick_basket_service.set_arm_flexible()

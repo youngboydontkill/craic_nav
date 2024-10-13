@@ -27,9 +27,7 @@ class PickBasketService(object):
         self._arm_controller = ControlArm(model_file_path)
         
         """ Config Variables """
-        self._handup_z_offset = 0.06  # 手抬高 handup_z_offset m
-        # TODO: 根据实物测试，选择合适的篮子的放置点
-        self._putdown_position = Point(0.431445, -0.079152, 0.188723)
+        self._handup_z_offset = 0.08  # 手抬高 handup_z_offset m
     
     def _calculate_pick_basket_arm_traj(self, ee_pose:Pose) \
         -> Tuple[bool, moveit_msgs.msg.RobotTrajectory, moveit_msgs.msg.RobotTrajectory]:
@@ -39,6 +37,8 @@ class PickBasketService(object):
         if ee_pose is None:
             return result
         
+        print("------------ calculate_pick_basket_arm_traj, pick_pose: \n", ee_pose)
+
         # 固定轨迹: 准备就绪 
         ready_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                        '..', self._config.ready_traj_path)
@@ -50,29 +50,32 @@ class PickBasketService(object):
         pick_traj = self._arm_controller.get_target_traj_by_pose(q0=ready_q, target_pose=pick_pose)
 
         if pick_traj is None: # 逆解失败，返回None
-            rospy.loginfo("calculate_arm_traj, ik pick pose failed!")
+            rospy.loginfo("calculate_pick_basket_arm_traj, ik pick pose failed!")
             return result
         
         # 抬手轨迹: 从 pick 到 handup 
         handup_pose = Pose()
         handup_pose.position = pick_pose.position
         handup_pose.position.z += self._handup_z_offset # 抬高（单位m）
-        handup_pose.position.y -= 0.00
         handup_pose.orientation = rpy_to_orientation(self._config.pick_pose)
+        print("------------ calculate_pick_basket_arm_traj, handup_pose: \n", handup_pose)
+
         pick_q = self._arm_controller.last_joint_q_of_traj(pick_traj)
         handup_traj = self._arm_controller.get_target_traj_by_pose(q0=pick_q, target_pose=handup_pose,num_points=20)
 
         if handup_traj is None: # 逆解失败，返回None
-            rospy.loginfo("calculate_arm_traj, ik handup pose failed!")
+            rospy.loginfo("calculate_pick_basket_arm_traj, ik handup pose failed!")
             return result
 
         # 抬手到旁边
         side_pose = handup_pose
         side_pose.position.y -= 0.15 # 移动到旁边
+        print("------------ calculate_pick_basket_arm_traj, side_pose: \n", side_pose)
+
         handup_q = self._arm_controller.last_joint_q_of_traj(handup_traj)
         toside_traj = self._arm_controller.get_target_traj_by_pose(q0=handup_q, target_pose=side_pose, num_points=20)
         if toside_traj is None: # 逆解失败，返回None
-            rospy.loginfo("calculate_arm_traj, ik toside pose failed!")
+            rospy.loginfo("calculate_pick_basket_arm_traj, ik toside pose failed!")
             return result
         
         # 抬手归位轨迹：从 handup 到 ready
@@ -106,25 +109,26 @@ class PickBasketService(object):
         pick_pose.position = pick_position
         pick_pose.orientation = rpy_to_orientation(self._config.pick_pose)
         
+        print("------------ pick basket, pick_pose: \n", pick_pose)
+     
         success, traj1, traj2 = self._calculate_pick_basket_arm_traj(pick_pose)
         if success is False:
             rospy.logwarn("pick basket fail, calculate_arm_traj failed!")
             return False
 
-        # 设置手臂外部控制
+        # 设置手臂控制模式：切换为外部控制
         # self._arm_controller.change_arm_ctrl_mode(0)
         self._arm_controller.change_arm_ctrl_mode(2)
-        time.sleep(2)
-        # self._arm_controller.arm_reset()
+        time.sleep(2.0)
 
         # 1. 执行轨迹1
-        print("pick basket: execute traj1")
+        print("------------ pick basket: execute traj1")
         exe_success, time_count1 = self._arm_controller.execute_traj(traj1)
         if exe_success == False:
             rospy.logwarn("pick basket fail, execute_traj traj1 failed!")
             return False
         time.sleep(time_count1 + 1.5)
-        print("pick basket 执行抓取轨迹: wait for {}s".format(time_count1))
+        print("------------ pick basket 执行抓取轨迹: wait for {}s".format(time_count1))
 
         # 2. 到达抓取点，并灵巧手抓取
         self._hand_controller.open(hand = ControlHand.Hand.Right)
@@ -137,7 +141,7 @@ class PickBasketService(object):
         if exe_success == False:
             rospy.logwarn("pick basket fail, execute_traj traj2 failed!")
             return False        
-        print("pick basket 执行抬手返回轨迹: wait for {}s".format(time_count2))
+        print("------------ pick basket 执行抬手返回轨迹: wait for {}s".format(time_count2))
         time.sleep(time_count2 + 1.5)
         # self._hand_controller.release() # Debug only
 
@@ -148,6 +152,7 @@ class PickBasketService(object):
         pass
         result = [False, None, None]
 
+        print("------------ calculate_pushdown_basket_arm_traj, pose: \n", pose)
         # 固定轨迹: 准备就绪 
         ready_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                        '..', self._config.ready_traj_path)
@@ -156,19 +161,20 @@ class PickBasketService(object):
 
         pushdown_traj = self._arm_controller.get_target_traj_by_pose(q0=holdon_q, target_pose=pose,num_points=20)
         if pushdown_traj is None:
-            rospy.loginfo("putdown_basket, ik pushdown pose failed!")
+            rospy.loginfo("calculate_pushdown_basket_arm_traj, ik pushdown pose failed!")
             return result
         
         # 抬手: 从 pushdown 到 handup 
         handup_pose = Pose()
         handup_pose.position = pose.position
-        handup_pose.position.z += self._handup_z_offset # 抬高（单位m）
-        handup_pose.position.y -= 0.00
+        handup_pose.position.z += 0.04 # 抬高（单位m）
         handup_pose.orientation = pose.orientation
+        print("------------ calculate_pushdown_basket_arm_traj, handup_pose: \n", handup_pose)
+
         pushdown_q = self._arm_controller.last_joint_q_of_traj(pushdown_traj)
         handup_traj = self._arm_controller.get_target_traj_by_pose(q0=pushdown_q, target_pose=handup_pose)
         if handup_traj is None:
-            rospy.loginfo("putdown_basket, ik handup pose failed!")
+            rospy.loginfo("calculate_pushdown_basket_arm_traj, ik handup pose failed!")
             return result
         
         # 合并归位轨迹
@@ -189,7 +195,9 @@ class PickBasketService(object):
             pushdown 然后松开然后手臂归位
         """
         pushdown_pose = Pose()
-        pushdown_pose.position = putdown_position
+        pushdown_pose.position.x = putdown_position.x
+        pushdown_pose.position.y = putdown_position.y
+        pushdown_pose.position.z = putdown_position.z
         pushdown_pose.orientation = rpy_to_orientation(self._config.pick_pose)
 
         success, pushdown_traj, back_traj = self._calculate_pushdown_basket_arm_traj(pushdown_pose)
@@ -201,6 +209,7 @@ class PickBasketService(object):
         # self._arm_controller.change_arm_ctrl_mode(0)
         self._arm_controller.change_arm_ctrl_mode(2)
         time.sleep(2)
+
         # 执行放置轨迹
         exe_success, time_count1 = self._arm_controller.execute_traj(pushdown_traj)
         if exe_success == False:
@@ -227,7 +236,13 @@ class PickBasketService(object):
             是否可以抓取到该位置的篮子
             q ：末端执行器的位置
         """
-        success, _, _ = self._calculate_pick_basket_arm_traj(ee_pose=q)
+        ee_pose = Pose()
+        ee_pose.position.x = q.x
+        ee_pose.position.y = q.y
+        ee_pose.position.z = q.z
+        ee_pose.orientation = rpy_to_orientation(self._config.pick_pose)
+        # print("ee_pose: ", ee_pose)
+        success, _, _ = self._calculate_pick_basket_arm_traj(ee_pose=ee_pose)
         return success
 
     def is_putdown_position(self, q:Point):
@@ -235,7 +250,12 @@ class PickBasketService(object):
             是否可以放置篮子到该位置
             q ：末端执行器的位置
         """
-        success, _, _ = self._calculate_pushdown_basket_arm_traj(pose=q)
+        ee_pose = Pose()
+        ee_pose.position.x = q.x
+        ee_pose.position.y = q.y
+        ee_pose.position.z = q.z
+        ee_pose.orientation = rpy_to_orientation(self._config.pick_pose)
+        success, _, _ = self._calculate_pushdown_basket_arm_traj(pose=ee_pose)
         return success
 
     def arm_homing(self):

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import os
 import rospy
 import json
 import threading
@@ -242,3 +243,22 @@ class ControlArm(object):
         q = traj.joint_trajectory.points[0].positions
         # print("arm_q:", q)
         return q     
+
+if __name__ == "__main__":
+    rospy.init_node("test_arm_control_node")
+    model_file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 
+                                       '../../ros_robotModel/biped_s3/urdf/biped_s3_arm.urdf')
+    arm_controller = ControlArm(model_file_path)
+
+    ready_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                       '../config/r_ready_traj.json')
+    
+    goback_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                       '../config/r_goback_traj.json')
+    
+    ready_traj = arm_controller.load_traj(ready_traj_path)
+
+    arm_controller.change_arm_ctrl_mode(2)
+    time.sleep(2.5)
+    arm_controller.execute_traj(ready_traj)
+
