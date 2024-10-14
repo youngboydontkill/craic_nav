@@ -57,7 +57,7 @@ class PickBasketService(object):
         handup_pose = Pose()
         handup_pose.position = pick_pose.position
         handup_pose.position.z += self._handup_z_offset # 抬高（单位m）
-        handup_pose.orientation = rpy_to_orientation(self._config.pick_pose)
+        handup_pose.orientation = rpy_to_orientation(self._config.handup_pose)
         print("------------ calculate_pick_basket_arm_traj, handup_pose: \n", handup_pose)
 
         pick_q = self._arm_controller.last_joint_q_of_traj(pick_traj)
@@ -89,14 +89,16 @@ class PickBasketService(object):
 
         # 合并轨迹
         traj1 = self._arm_controller.merge_traj(ready_traj, pick_traj)
-        traj2 = self._arm_controller.merge_traj(handup_traj, toside_traj)
+        traj2 = handup_traj
+        # TODO:如果需要将手放到 ready点，则拼接上下面的traj2
+        traj2 = self._arm_controller.merge_traj(traj2, toside_traj)
         traj2 = self._arm_controller.merge_traj(traj2, back_ready_traj)
         # TODO:如果需要将手收回身体侧边，则再拼接上 goback 轨迹
         # traj2 = self._arm_controller.merge_traj(traj2, goback_traj)
         
         return [True, traj1, traj2]
 
-    def pick_basket(self, pick_position:Point = Point(0.431445, -0.079152, 0.178723))->bool:
+    def pick_basket(self, pick_position:Point = Point(0.411445, -0.079152, 0.168723))->bool:
         """
             抓取桌上的篮子
             -----------    
@@ -167,8 +169,8 @@ class PickBasketService(object):
         # 抬手: 从 pushdown 到 handup 
         handup_pose = Pose()
         handup_pose.position = pose.position
-        handup_pose.position.z += 0.04 # 抬高（单位m）
-        handup_pose.orientation = pose.orientation
+        handup_pose.position.z += 0.06 # 抬高（单位m）
+        handup_pose.orientation = rpy_to_orientation(self._config.handup_pose)
         print("------------ calculate_pushdown_basket_arm_traj, handup_pose: \n", handup_pose)
 
         pushdown_q = self._arm_controller.last_joint_q_of_traj(pushdown_traj)
@@ -211,6 +213,7 @@ class PickBasketService(object):
         time.sleep(2)
 
         # 执行放置轨迹
+        # TODO:如果物品没有在ready点，则不执行 traj1
         exe_success, time_count1 = self._arm_controller.execute_traj(pushdown_traj, start_time_point=0.5)
         if exe_success == False:
             rospy.logwarn("putdown basket fail, execute_traj traj1 failed!")
