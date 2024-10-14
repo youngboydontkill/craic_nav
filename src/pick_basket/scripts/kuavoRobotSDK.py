@@ -150,8 +150,9 @@ if __name__ == "__main__":
     values = []
     times = []
     start_time = 2.0
+    dt = 0.25
     for i in range(len(positions)):
-        times.append(start_time + 0.2*i)
+        times.append(start_time + dt*i)
         q = (np.array(positions[i])/180*np.pi).tolist()
         values.append([0.0]*7 + q)
 

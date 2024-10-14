@@ -123,8 +123,8 @@ class ControlArm(object):
 
         time_point = start_time_point  #  从当前值执行到轨迹的第一个点间隔时间， 尽量宽裕些
         index = 0
-        step = 10
-        dt = 0.05
+        step = 20
+        dt = 0.1
         for point in traj.joint_trajectory.points:
             index += 1
             if index % step != 0:
@@ -247,12 +247,8 @@ class ControlArm(object):
         # print("arm_q:", q)
         return q     
 
-if __name__ == "__main__":
-    rospy.init_node("test_arm_control_node")
-    model_file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 
-                                       '../../ros_robotModel/biped_s3/urdf/biped_s3_arm.urdf')
-    arm_controller = ControlArm(model_file_path)
 
+def test_pre_programed_traj(arm_controller:ControlArm):
     ready_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                        '../config/r_ready_traj.json')
     
@@ -263,5 +259,38 @@ if __name__ == "__main__":
 
     arm_controller.change_arm_ctrl_mode(2)
     time.sleep(2.5)
-    arm_controller.execute_traj(ready_traj)
+    _, time_cost = arm_controller.execute_traj(ready_traj)
+    
+def test_pre_defined_traj(arm_controller:ControlArm):
+    positions =[[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                [-3, -10, -15, -15, 20, -10, 10],
+                [-6, -20, -25, -25, 26, -14, 16],
+                [-11, -40, -24, -25, 26, -14, 16],
+                [-35, -40, -12, -30, 4, -14, 16],
+                [-35, -19, -14, -47, 4, -24, 16],
+                [-35, -20, -5, -55, 50, -30, 10]]
+    
+    traj = RobotTrajectory()
+    points = []
+    for pos in positions:
+        point = JointTrajectoryPoint()
+        point.positions = pos
+        points.append(point)
 
+    joint_trajectory = JointTrajectory()
+    joint_trajectory.joint_names = ["r_arm_pitch", "r_arm_roll", "r_arm_yaw", "r_forearm_pitch", "r_hand_yaw", "r_hand_pitch", "r_hand_roll"]
+    joint_trajectory.points = points
+    traj.joint_trajectory = joint_trajectory
+
+    arm_controller.change_arm_ctrl_mode(2)
+    time.sleep(2.5)
+    _, time_cost = arm_controller.execute_traj(traj)
+
+if __name__ == "__main__":
+    rospy.init_node("test_arm_control_node")
+    model_file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 
+                                       '../../ros_robotModel/biped_s3/urdf/biped_s3_arm.urdf')
+    arm_controller = ControlArm(model_file_path)
+
+    # Test pre-programed traj
+    test_pre_programed_traj(arm_controller)
