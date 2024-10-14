@@ -105,7 +105,7 @@ class ControlArm(object):
             traj.joint_trajectory.points.append(point)
         return traj  
 
-    def _execute_kuavo_arm_target_poses(self, traj:moveit_msgs.msg.RobotTrajectory) \
+    def _execute_kuavo_arm_target_poses(self, traj:moveit_msgs.msg.RobotTrajectory, start_time_point) \
         -> Tuple[bool, float]:
         """
          按照 kuavo 的 kuavo_arm_target_poses 接口执行轨迹
@@ -114,11 +114,14 @@ class ControlArm(object):
         if len(traj.joint_trajectory.points) == 0:
             return False, 0.0
 
-        traj = smooth_trajectory_with_bezier(traj)
+        print("_execute_kuavo_arm_target_poses, traj:", len(traj.joint_trajectory.points))
+        traj = smooth_trajectory_with_bezier(traj, n_points_per_segment=5)
+        print("_execute_kuavo_arm_target_poses, smooth traj:", len(traj.joint_trajectory.points))
+
         times = []
         values = []
 
-        time_point = 1.8  #  从当前值执行到轨迹的第一个点间隔时间， 尽量宽裕些
+        time_point = start_time_point  #  从当前值执行到轨迹的第一个点间隔时间， 尽量宽裕些
         index = 0
         step = 10
         dt = 0.05
@@ -197,13 +200,13 @@ class ControlArm(object):
         total_time = sum(point.time_from_start.to_sec() for point in traj.joint_trajectory.points)
         
         return True, total_time
-    def execute_traj(self, traj:moveit_msgs.msg.RobotTrajectory) -> Tuple[bool, float]:
+    def execute_traj(self, traj:moveit_msgs.msg.RobotTrajectory, start_time_point=1.8) -> Tuple[bool, float]:
         """
          执行手臂轨迹
          返回执行成功与否，以及预计执行时间
         """
         # 旧版 kuavo 接口
-        return self._execute_kuavo_arm_target_poses(traj)
+        return self._execute_kuavo_arm_target_poses(traj, start_time_point)
         # ocs2 mpc 接口 TODO: 需要测试
         # return self._execute_mpc_target_arm(traj)
         # kuavo 手臂关节控制 TODO: 需要测试

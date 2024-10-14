@@ -123,7 +123,7 @@ class PickBasketService(object):
 
         # 1. 执行轨迹1
         print("------------ pick basket: execute traj1")
-        exe_success, time_count1 = self._arm_controller.execute_traj(traj1)
+        exe_success, time_count1 = self._arm_controller.execute_traj(traj1, start_time_point=1.5)
         if exe_success == False:
             rospy.logwarn("pick basket fail, execute_traj traj1 failed!")
             return False
@@ -132,17 +132,17 @@ class PickBasketService(object):
 
         # 2. 到达抓取点，并灵巧手抓取
         self._hand_controller.open(hand = ControlHand.Hand.Right)
-        time.sleep(1.0)
+        time.sleep(0.2)
         self._hand_controller.pick(hand = ControlHand.Hand.Right)
-        time.sleep(1.0)
+        time.sleep(0.2)
         
         # 3. 执行轨迹2
-        exe_success, time_count2 = self._arm_controller.execute_traj(traj2)
+        exe_success, time_count2 = self._arm_controller.execute_traj(traj2, start_time_point=0.5)
         if exe_success == False:
             rospy.logwarn("pick basket fail, execute_traj traj2 failed!")
             return False        
         print("------------ pick basket 执行抬手返回轨迹: wait for {}s".format(time_count2))
-        time.sleep(time_count2 + 1.5)
+        time.sleep(time_count2)
         # self._hand_controller.release() # Debug only
 
         return True
@@ -211,7 +211,7 @@ class PickBasketService(object):
         time.sleep(2)
 
         # 执行放置轨迹
-        exe_success, time_count1 = self._arm_controller.execute_traj(pushdown_traj)
+        exe_success, time_count1 = self._arm_controller.execute_traj(pushdown_traj, start_time_point=0.5)
         if exe_success == False:
             rospy.logwarn("putdown basket fail, execute_traj traj1 failed!")
             return False
@@ -219,10 +219,10 @@ class PickBasketService(object):
         time.sleep(time_count1)
 
         self._hand_controller.release() # 松开手
-        time.sleep(1.0)
+        time.sleep(0.2)
 
         # 执行归位轨迹
-        exe_success, time_count2 = self._arm_controller.execute_traj(back_traj)
+        exe_success, time_count2 = self._arm_controller.execute_traj(back_traj, start_time_point=0.5)
         if exe_success == False:
             rospy.logwarn("putdown basket fail, execute_traj traj2 failed!")
             return False
