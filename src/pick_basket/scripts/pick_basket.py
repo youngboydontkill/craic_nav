@@ -286,10 +286,10 @@ if __name__ == "__main__":
     
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
-        if pick_basket_service.pick_basket():
+        if pick_basket_service.pick_basket(pick_position = Point(0.411445, -0.079152, 0.168723)):
             time.sleep(1.5)
             # 放置回去
-            pick_basket_service.putdown_basket()
+            pick_basket_service.putdown_basket(Point(0.411445, -0.079152, 0.188723))
             rospy.signal_shutdown("Pick basket finished!")
             break
         rate.sleep()
