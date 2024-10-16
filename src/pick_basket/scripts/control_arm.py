@@ -138,7 +138,7 @@ class ControlArm(object):
         meshcat = StartMeshcat()
         self._arm_ik = ArmIk(model_file_path, end_frames_name, meshcat)
         self._arm_ik.init_state(0.0, 0.0, [0] * 14)
-    def _IK(self, q0:list, target_pose:Pose)->list:
+    def IK(self, q0:list, target_pose:Pose)->list:
         return _inverse_kinematics(self._arm_ik, q0, target_pose)
     def change_arm_ctrl_mode(self, control_mode)->bool:
         """
@@ -211,6 +211,27 @@ class ControlArm(object):
         # 调用旧版 Kuavo 手臂轨迹执行接口
         self._kuavo.set_kuavo_arm_target_poses(times, values)
         return True, time_cost
+    
+    def execute_joint_frames(self, frames:list, start_time_point=1.8)-> bool:
+        """
+        execute joint frames
+        frames: list of list, each frame is a list of joint angles
+        start_time_point: float, the time point to start the first frame
+        return: bool, float
+        """
+        times = []
+        values = []
+        print("frames:", frames)
+        for [joint_postions, time_from_start] in frames:
+            print("time_from_start:", time_from_start)
+            print("joint_postions:", joint_postions)
+            times.append(time_from_start)
+            values.append([0.0]*7+joint_postions)
+
+        print("times:", times)
+        print("values:", values)
+        return self._kuavo.plan_arm_traj_cubicspline(times, values), 20     
+        # TODO: 实现调用荣满的接口
     
     def execute_trajs(self, trajs_timecost:list, start_time_point=1.8)-> Tuple[bool, float]:
         """
