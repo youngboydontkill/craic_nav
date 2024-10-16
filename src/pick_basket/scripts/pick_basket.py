@@ -27,7 +27,7 @@ class PickBasketService(object):
         self._arm_controller = ControlArm(model_file_path)
         
         """ Config Variables """
-        self._handup_z_offset = 0.08  # 手抬高 handup_z_offset m
+        self._handup_z_offset = 0.15  # 手抬高 handup_z_offset m
     
     def _calculate_pick_basket_arm_traj(self, ee_pose:Pose) \
         -> Tuple[bool, moveit_msgs.msg.RobotTrajectory, moveit_msgs.msg.RobotTrajectory]:
@@ -47,7 +47,7 @@ class PickBasketService(object):
         # 抓取轨迹: 从 ready 到 pick 
         ready_q = self._arm_controller.last_joint_q_of_traj(ready_traj)
         pick_pose = ee_pose
-        pick_traj = self._arm_controller.get_target_traj_by_pose(q0=ready_q, target_pose=pick_pose)
+        pick_traj = self._arm_controller.get_target_traj_by_pose(q0=ready_q, target_pose=pick_pose, duration=2.5, num_points=50)
 
         if pick_traj is None: # 逆解失败，返回None
             rospy.loginfo("calculate_pick_basket_arm_traj, ik pick pose failed!")
@@ -61,7 +61,7 @@ class PickBasketService(object):
         print("------------ calculate_pick_basket_arm_traj, handup_pose: \n", handup_pose)
 
         pick_q = self._arm_controller.last_joint_q_of_traj(pick_traj)
-        handup_traj = self._arm_controller.get_target_traj_by_pose(q0=pick_q, target_pose=handup_pose,num_points=20)
+        handup_traj = self._arm_controller.get_target_traj_by_pose(q0=pick_q, target_pose=handup_pose, duration=1.0, num_points=20)
 
         if handup_traj is None: # 逆解失败，返回None
             rospy.loginfo("calculate_pick_basket_arm_traj, ik handup pose failed!")
@@ -73,14 +73,14 @@ class PickBasketService(object):
         print("------------ calculate_pick_basket_arm_traj, side_pose: \n", side_pose)
 
         handup_q = self._arm_controller.last_joint_q_of_traj(handup_traj)
-        toside_traj = self._arm_controller.get_target_traj_by_pose(q0=handup_q, target_pose=side_pose, num_points=20)
+        toside_traj = self._arm_controller.get_target_traj_by_pose(q0=handup_q, target_pose=side_pose, duration=1.5, num_points=30)
         if toside_traj is None: # 逆解失败，返回None
             rospy.loginfo("calculate_pick_basket_arm_traj, ik toside pose failed!")
             return result
         
-        # 抬手归位轨迹：从 handup 到 ready
+        # 抬手归位轨迹：从 toside 到 ready
         toside_q = self._arm_controller.last_joint_q_of_traj(toside_traj)
-        back_ready_traj = self._arm_controller.get_target_traj_by_q(q0=toside_q, q_target=ready_q)
+        back_ready_traj = self._arm_controller.get_target_traj_by_q(q0=toside_q, q_target=ready_q, duration=1.0, num_points=20)
 
         # 固定轨迹：返回原点
         goback_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 
@@ -161,7 +161,7 @@ class PickBasketService(object):
         ready_traj = self._arm_controller.load_traj(ready_traj_path)
         holdon_q = self._arm_controller.last_joint_q_of_traj(ready_traj) #保持的姿态
 
-        pushdown_traj = self._arm_controller.get_target_traj_by_pose(q0=holdon_q, target_pose=pose,num_points=20)
+        pushdown_traj = self._arm_controller.get_target_traj_by_pose(q0=holdon_q, target_pose=pose,  duration=2.5, num_points=50)
         if pushdown_traj is None:
             rospy.loginfo("calculate_pushdown_basket_arm_traj, ik pushdown pose failed!")
             return result
@@ -169,12 +169,12 @@ class PickBasketService(object):
         # 抬手: 从 pushdown 到 handup 
         handup_pose = Pose()
         handup_pose.position = pose.position
-        handup_pose.position.z += 0.06 # 抬高（单位m）
+        handup_pose.position.z += self._handup_z_offset - 0.02 # 抬高（单位m）
         handup_pose.orientation = rpy_to_orientation(self._config.handup_pose)
         print("------------ calculate_pushdown_basket_arm_traj, handup_pose: \n", handup_pose)
 
         pushdown_q = self._arm_controller.last_joint_q_of_traj(pushdown_traj)
-        handup_traj = self._arm_controller.get_target_traj_by_pose(q0=pushdown_q, target_pose=handup_pose)
+        handup_traj = self._arm_controller.get_target_traj_by_pose(q0=pushdown_q, target_pose=handup_pose, duration=1.0, num_points=20)
         if handup_traj is None:
             rospy.loginfo("calculate_pushdown_basket_arm_traj, ik handup pose failed!")
             return result
@@ -185,7 +185,7 @@ class PickBasketService(object):
         goback_traj = self._arm_controller.load_traj(goback_traj_path)
         goback_q0 = self._arm_controller.first_joint_q_of_traj(goback_traj)
         # 从抬手点回到归位固定轨迹的起点
-        backready_traj = self._arm_controller.get_target_traj_by_q(q0=pushdown_q, q_target=goback_q0)
+        backready_traj = self._arm_controller.get_target_traj_by_q(q0=pushdown_q, q_target=goback_q0, duration=2.0, num_points=40)
         traj1 = self._arm_controller.merge_traj(handup_traj, backready_traj)
         back_traj = self._arm_controller.merge_traj(traj1, goback_traj)
         

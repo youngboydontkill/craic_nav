@@ -16,7 +16,8 @@ from pydrake.all import StartMeshcat
 from kuavoRobotSDK import kuavo
 from arm_ik import ArmIk
 from bezier_utils import smooth_trajectory_with_bezier
-def generate_smooth_trajectory(q0, q_target, duration=5.0, num_points=40):
+
+def generate_smooth_trajectory(q0, q_target, duration=2.0, num_points=200):
     """
     生成从q0到q_target的平滑关节空间轨迹。
     
@@ -29,7 +30,6 @@ def generate_smooth_trajectory(q0, q_target, duration=5.0, num_points=40):
     返回:
         RobotTrajectory: 包含平滑轨迹的RobotTrajectory对象。
     """
-    # TODO: 优化此函数
     
     # 确保输入是numpy数组
     q0 = np.array(q0)
@@ -44,11 +44,9 @@ def generate_smooth_trajectory(q0, q_target, duration=5.0, num_points=40):
     
     # 创建JointTrajectory消息
     joint_trajectory = JointTrajectory()
-    joint_trajectory.header.stamp = rospy.Time.now()  # 设置当前时间戳
+    joint_trajectory.header.stamp = rospy.Time.now()
     
-    # 假设我们知道关节名称，这里需要根据你的机器人设置
-    joint_names = ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6", "joint_7"]
-    joint_trajectory.joint_names = joint_names
+    joint_trajectory.joint_names = ["r_arm_pitch", "r_arm_roll", "r_arm_yaw", "r_forearm_pitch", "r_hand_yaw", "r_hand_pitch", "r_hand_roll"]
     
     # 填充轨迹点
     for i, point in enumerate(traj_points):
@@ -115,21 +113,23 @@ class ControlArm(object):
             return False, 0.0
 
         print("_execute_kuavo_arm_target_poses, traj:", len(traj.joint_trajectory.points))
-        traj = smooth_trajectory_with_bezier(traj, n_points_per_segment=5)
+        traj = smooth_trajectory_with_bezier(traj, n_points_per_segment=10)
         print("_execute_kuavo_arm_target_poses, smooth traj:", len(traj.joint_trajectory.points))
 
         times = []
         values = []
 
         time_point = start_time_point  #  从当前值执行到轨迹的第一个点间隔时间， 尽量宽裕些
+        time_cost = start_time_point
         index = 0
-        step = 20
-        dt = 0.1
+        step = 1
+        dt = 0.01
         for point in traj.joint_trajectory.points:
             index += 1
             if index % step != 0:
                 continue
             time_point += dt  # 轨迹点间隔时间
+            time_cost += dt*1.5
             times.append(time_point)
             values.append([0.0]*7 + point.positions)
         
@@ -148,7 +148,7 @@ class ControlArm(object):
         
         # 调用旧版 Kuavo 手臂轨迹执行接口
         self._kuavo.set_kuavo_arm_target_poses(times, values)
-        return True, time_point
+        return True, time_cost
 
     def _execute_mpc_target_arm(self, traj:moveit_msgs.msg.RobotTrajectory) \
         -> Tuple[bool, float]:
@@ -215,7 +215,7 @@ class ControlArm(object):
     def arm_reset(self):    
         self._kuavo.set_mpc_arm_traj([1.5], [[0,0,0,-0,0,0,0,0,0,0,-0,0,0,0]])
         time.sleep(1.5)
-    def get_target_traj_by_pose(self, q0:list, target_pose:Pose, num_points=40) \
+    def get_target_traj_by_pose(self, q0:list, target_pose:Pose, duration=2.0,num_points=200) \
         -> moveit_msgs.msg.RobotTrajectory:
         if q0 is None or target_pose is None:
             return None
@@ -224,15 +224,15 @@ class ControlArm(object):
             rospy.loginfo("get_target_traj, ik failed!")
             return None
 
+        # print("num_points:", num_points)    
         # print("ik q:", target_arm_q)
-        return self.get_target_traj_by_q(q0=q0, q_target=target_arm_q, num_points=num_points)
+        return self.get_target_traj_by_q(q0=q0, q_target=target_arm_q, duration=duration, num_points=num_points)
 
-    def get_target_traj_by_q(self, q0:list, q_target:list, num_points=40) \
+    def get_target_traj_by_q(self, q0:list, q_target:list, duration=2.0, num_points=200) \
         -> moveit_msgs.msg.RobotTrajectory:
         if q0 is None or q_target is None:
             return None
-        return generate_smooth_trajectory(q0, q_target, num_points)
-        return None
+        return generate_smooth_trajectory(q0, q_target, duration=duration, num_points=num_points)
 
     def last_joint_q_of_traj(self, traj: moveit_msgs.msg.RobotTrajectory) -> list: 
         if traj is None or len(traj.joint_trajectory.points) == 0:
@@ -249,8 +249,7 @@ class ControlArm(object):
 
 
 def test_pre_programed_traj(arm_controller:ControlArm):
-    ready_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       '../config/r_ready_traj.json')
+    ready_traj_path = '/root/dev/kuavo_ros_application/src/pick_basket/config/r_ready_traj3.json'
     
     goback_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                        '../config/r_goback_traj.json')
