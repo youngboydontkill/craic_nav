@@ -3,8 +3,8 @@
 import os
 import rospy
 import json
-import threading
 import time
+import copy
 import numpy as np
 import moveit_msgs.msg
 from typing import Tuple
@@ -16,6 +16,76 @@ from pydrake.all import StartMeshcat
 from kuavoRobotSDK import kuavo
 from arm_ik import ArmIk
 from bezier_utils import smooth_trajectory_with_bezier
+
+# 四元数球面线性插值函数
+def _quaternion_slerp(qa, qb, t):
+    cos_half_theta = np.dot(qa, qb)
+    if cos_half_theta < 0.0:
+        qb = -np.array(qb)
+        cos_half_theta = -cos_half_theta
+    if cos_half_theta > 0.999:
+        return qa
+    half_theta = np.arccos(cos_half_theta)
+    sin_half_theta = np.sqrt(1.0 - cos_half_theta * cos_half_theta)
+    ratio_a = np.sin((1.0 - t) * half_theta) / sin_half_theta
+    ratio_b = np.sin(t * half_theta) / sin_half_theta
+    return (ratio_a * np.array(qa)) + (ratio_b * np.array(qb))
+
+# 假设这是你的逆解函数
+def _inverse_kinematics(arm_ik:ArmIk, q0:list, target_pose)->list:
+    if len(q0) != 7:
+        raise ValueError("q0 长度必须为 7")
+    ik_joint_q = None
+    arm_joint_state = [0.0]*7 + q0
+    arm_ik.set_arm_joint_state(arm_joint_state)
+    curr_q = arm_ik.curr_q()
+    arm_q = arm_ik.computeArmIK(curr_q, None, target_pose)
+    if arm_q is not None:
+        ik_joint_q = arm_q[-7:].tolist()
+    return  ik_joint_q
+
+# 生成插值轨迹的函数
+def generate_interpolate_trajectory(arm_ik:ArmIk, start_pose, end_pose, duration=2.0, num_points=5):
+    start_position = np.array([start_pose.position.x, start_pose.position.y, start_pose.position.z])
+    end_position = np.array([end_pose.position.x, end_pose.position.y, end_pose.position.z])
+    
+    start_orientation = [start_pose.orientation.x, start_pose.orientation.y, start_pose.orientation.z, start_pose.orientation.w]
+    end_orientation = [end_pose.orientation.x, end_pose.orientation.y, end_pose.orientation.z, end_pose.orientation.w]
+
+    waypoints = []
+    time_increment = duration / float(num_points - 1)  # 每个点之间的时间间隔
+
+    joint_values = [0.0]*7
+    last_joint_q = [0.0]*7
+    for i in range(num_points):
+        t = float(i) / (num_points - 1)
+        position = (1 - t) * start_position + t * end_position
+        orientation = _quaternion_slerp(start_orientation, end_orientation, t)
+        
+        pose = Pose()
+        pose.position.x, pose.position.y, pose.position.z = position
+        pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w = orientation
+        
+        # 调用逆解函数
+        joint_values = _inverse_kinematics(arm_ik, last_joint_q, pose)
+        if joint_values is not None:  # 确保有解
+            point = JointTrajectoryPoint()
+            point.positions = joint_values
+            point.time_from_start = rospy.Duration(i * time_increment)  # 设置每个点的时间戳
+            waypoints.append(point)
+            last_joint_q = copy.deepcopy(joint_values)
+
+        else:
+            # print("No IK solution found for point", i)
+            pass
+    # 创建RobotTrajectory消息
+    trajectory = RobotTrajectory()
+    trajectory.joint_trajectory.header.frame_id = 'torso'
+    trajectory.joint_trajectory.joint_names = ["r_arm_pitch", "r_arm_roll", "r_arm_yaw", "r_forearm_pitch", "r_hand_yaw", "r_hand_pitch", "r_hand_roll"]
+    trajectory.joint_trajectory.points = waypoints
+
+    return trajectory
+
 
 def generate_smooth_trajectory(q0, q_target, duration=2.0, num_points=200):
     """
@@ -69,15 +139,7 @@ class ControlArm(object):
         self._arm_ik = ArmIk(model_file_path, end_frames_name, meshcat)
         self._arm_ik.init_state(0.0, 0.0, [0] * 14)
     def _IK(self, q0:list, target_pose:Pose)->list:
-        ik_joint_q = None
-        arm_joint_state = [0.0]*7 + q0
-        self._arm_ik.set_arm_joint_state(arm_joint_state)
-        curr_q = self._arm_ik.curr_q()
-        arm_q = self._arm_ik.computeArmIK(curr_q, None, target_pose)
-        if arm_q is not None:
-            ik_joint_q = arm_q[-7:]
-
-        return  ik_joint_q
+        return _inverse_kinematics(self._arm_ik, q0, target_pose)
     def change_arm_ctrl_mode(self, control_mode)->bool:
         """
         - 修改手臂控制模式，control_mode 有三种模式
@@ -102,7 +164,7 @@ class ControlArm(object):
         for point in traj2.joint_trajectory.points[1:]:
             traj.joint_trajectory.points.append(point)
         return traj  
-
+    
     def _execute_kuavo_arm_target_poses(self, traj:moveit_msgs.msg.RobotTrajectory, start_time_point) \
         -> Tuple[bool, float]:
         """
@@ -149,84 +211,58 @@ class ControlArm(object):
         # 调用旧版 Kuavo 手臂轨迹执行接口
         self._kuavo.set_kuavo_arm_target_poses(times, values)
         return True, time_cost
-
-    def _execute_mpc_target_arm(self, traj:moveit_msgs.msg.RobotTrajectory) \
-        -> Tuple[bool, float]:
+    
+    def execute_trajs(self, trajs_timecost:list, start_time_point=1.8)-> Tuple[bool, float]:
         """
-         按照 osc2 的 /humanoid_mpc_target_arm 接口执行轨迹
-         返回执行成功与否，以及预计执行时间
+        execute trajectories in order
+        trajs: list of RobotTrajectory
+        time_costs: list of float, the time cost of each traj
+        start_time_point: float, the time point to start the first traj
+        return: bool, float
         """
-        times = []
+        
+        time_point = start_time_point
         values = []
-        # TODO: 优化执行
-        start_time = 2.0
-        index = 0
-        for point in traj.joint_trajectory.points:
-            index += 1
-            if index % 5 != 0:
-                continue
-            start_time += 0.5
-            times.append(start_time)
-            values.append([0.0]*7 + point.positions)
-        
-        if len(times) == 0:
-            times.push(1.5)
-            values.append(traj.joint_trajectory.points[0].positions)
-        # print("execute_traj, times:", times)
-        # print("execute_traj, values:", values)
-        
-        # OSC2 MPC 手臂轨迹执行
-        self._kuavo.set_mpc_arm_traj(times, values)
+        times = []
+        for i, [traj, time_cost] in enumerate(trajs_timecost):
+            soomth_traj = smooth_trajectory_with_bezier(traj, n_points_per_segment=5)
+            point_counts = len(soomth_traj.joint_trajectory.points)
+            dt = time_cost / point_counts
+            # print(f"traj {i}: {point_counts} points, time cost: {time_cost}, dt:{dt}")
+            for j, point in enumerate(soomth_traj.joint_trajectory.points):
+                time_point += dt*1.5
+                times.append(time_point)
+                values.append([0.0]*7 + point.positions)
 
-    def _execute_kuavo_arm_traj_thread(self, traj: RobotTrajectory) -> None:
-        rate = rospy.Rate(10)  # 10Hz
-        try:
-            for point in traj.joint_trajectory.points:
-                self._set_arm_traj_position([0.0] * 7 + point.positions)
-                rate.sleep()
-        except Exception as e:
-            rospy.logerr(f"Error executing trajectory: {e}")
-
-    def _execute_kuavo_arm_traj(self, traj:moveit_msgs.msg.RobotTrajectory) \
-        -> Tuple[bool, float]:        
-        """
-        按照 kuavo 的 /kuavo_arm_traj 接口发送关节值执行轨迹
-        返回执行成功与否，以及预计执行时间
-        """
-        thread = threading.Thread(target=self._execute_kuavo_arm_traj_thread, args=(traj,))
-        thread.start()
-
-        # 计算预计执行时间
-        total_time = sum(point.time_from_start.to_sec() for point in traj.joint_trajectory.points)
-        
-        return True, total_time
+        self._kuavo.set_kuavo_arm_target_poses(times, values)
+        return True, time_point+1.5
     def execute_traj(self, traj:moveit_msgs.msg.RobotTrajectory, start_time_point=1.8) -> Tuple[bool, float]:
         """
          执行手臂轨迹
          返回执行成功与否，以及预计执行时间
         """
-        # 旧版 kuavo 接口
         return self._execute_kuavo_arm_target_poses(traj, start_time_point)
-        # ocs2 mpc 接口 TODO: 需要测试
-        # return self._execute_mpc_target_arm(traj)
-        # kuavo 手臂关节控制 TODO: 需要测试
-        #return self._execute_kuavo_arm_traj(traj)
 
     def arm_reset(self):    
         self._kuavo.set_mpc_arm_traj([1.5], [[0,0,0,-0,0,0,0,0,0,0,-0,0,0,0]])
         time.sleep(1.5)
-    def get_target_traj_by_pose(self, q0:list, target_pose:Pose, duration=2.0,num_points=200) \
-        -> moveit_msgs.msg.RobotTrajectory:
-        if q0 is None or target_pose is None:
-            return None
-        target_arm_q = self._IK(q0, target_pose)
-        if target_arm_q is None:
-            rospy.loginfo("get_target_traj, ik failed!")
-            return None
 
-        # print("num_points:", num_points)    
-        # print("ik q:", target_arm_q)
-        return self.get_target_traj_by_q(q0=q0, q_target=target_arm_q, duration=duration, num_points=num_points)
+    def get_target_traj_by_pose(self, q0_pose:Pose, target_pose:Pose, duration=2.0,num_points=200) \
+        -> moveit_msgs.msg.RobotTrajectory:
+        return generate_interpolate_trajectory(self._arm_ik, q0_pose, target_pose, duration=duration, num_points=num_points)
+        
+    # def get_target_traj_by_pose(self, q0:list, target_pose:Pose, duration=2.0,num_points=200) \
+    #     -> moveit_msgs.msg.RobotTrajectory:
+    #     if q0 is None or target_pose is None:
+    #         return None
+    #     target_arm_q = self._IK(q0, target_pose)
+    #     if target_arm_q is None:
+    #         rospy.loginfo("get_target_traj, ik failed!")
+    #         return None
+
+    #     # print("num_points:", num_points)    
+    #     # print("ik q:", target_arm_q)
+    #     return self.get_target_traj_by_q(q0=q0, q_target=target_arm_q, duration=duration, num_points=num_points)
 
     def get_target_traj_by_q(self, q0:list, q_target:list, duration=2.0, num_points=200) \
         -> moveit_msgs.msg.RobotTrajectory:

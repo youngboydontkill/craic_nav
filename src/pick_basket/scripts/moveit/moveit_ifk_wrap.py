@@ -2,6 +2,7 @@
 # -*- coding: UTF-8 -*-
 
 import rospy
+import numpy as np
 from geometry_msgs.msg import Pose, PoseStamped
 from moveit_msgs.msg import RobotState
 from moveit_msgs.srv import GetPositionIK, GetPositionIKRequest,GetPositionFK, GetPositionFKRequest
@@ -73,8 +74,35 @@ if __name__ == '__main__':
     rospy.init_node("moveit_ik_fk_node")
     q = [-1.0965052836790312, 0.1716298149421535, 1.7004252525707, 0.9599395069488317, -0.805659151005594, -1.1251157643834353, 0.1452965816143362]
 
+    ready_q = np.radians([-35, -20, -5, -55, 50, -30, 10])
     joint_names = ["r_arm_pitch", "r_arm_roll", "r_arm_yaw", "r_forearm_pitch", "r_hand_yaw", "r_hand_pitch", "r_hand_roll"]
 
     arm_ifk = MoveItArmIFKWrap(joint_names)
 
-    print('fk:', arm_ifk.compute_fk(q))
+    print('q pose:', arm_ifk.compute_fk(q))
+
+    print('ready_q:', arm_ifk.compute_fk(ready_q))
+
+"""
+biped_s3 ready_q pose: 
+  position: 
+    x: 0.41283254624009835
+    y: -0.3152970590934898
+    z: 0.22502325827796238
+  orientation: 
+    x: -0.3277447211016064
+    y: -0.6675616824694373
+    z: 0.4495501530037256
+    w: 0.49482265289993677
+
+biped_s4 ready_q pose: 
+  position: 
+    x: 0.4010543565652259
+    y: -0.29067401205405186
+    z: 0.23674732892827302
+  orientation: 
+    x: -0.3277447211016064
+    y: -0.6675616824694373
+    z: 0.4495501530037256
+    w: 0.49482265289993677    
+"""
