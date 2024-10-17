@@ -35,6 +35,7 @@ class ControlHand(object):
             self._kuavo.set_end_hand(pose, pose)
 
     def release(self):
+        rospy.loginfo("set_hand_position: release")
         self._kuavo.set_end_hand(self._zero_pose, self._zero_pose)
 
     def pick(self, hand: Hand = Hand.Right):

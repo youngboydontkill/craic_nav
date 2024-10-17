@@ -19,6 +19,7 @@ from typing import Tuple
 from geometry_msgs.msg import Pose, Point, Quaternion
 
 fixed_traj_positions = [
+        [math.radians(angle) for angle in [0,0,0,0,0,0,0]],
         [math.radians(angle) for angle in [-3,-10,-15,-15,20,-10,10]],
         [math.radians(angle) for angle in [-6,-20,-25,-25,26,-14,16]],
         [math.radians(angle) for angle in [-11,-40,-24,-25,26,-14,16]],
@@ -26,7 +27,7 @@ fixed_traj_positions = [
         [math.radians(angle) for angle in [-35,-20,-5,-55,50,-30,10]]
 ]
 
-fixed_traj_tims = [4, 6, 8, 10, 12]
+fixed_traj_times = [2, 4, 5.5, 9, 13, 16]
 
 class PickBasketService(object):
     def __init__(self):
@@ -39,7 +40,7 @@ class PickBasketService(object):
         self._arm_controller = ControlArm(model_file_path)
         
         """ Config Variables """
-        self._handup_z_offset = 0.15  # 手抬高 handup_z_offset m
+        self._handup_z_offset = 0.13  # 手抬高 handup_z_offset m
         self._ready_pose = Pose()
 
         self._ready_pose.position = Point(0.40283254624009835,-0.3052970590934898, 0.20502325827796238)
@@ -51,9 +52,6 @@ class PickBasketService(object):
         
         if ee_pose is None:
             return result
-        
-        # 固定轨迹: 准备就绪 
-        
 
         # 抓取轨迹: 从 ready 到 pick 
         ready_q = fixed_traj_positions[-1]
@@ -84,17 +82,15 @@ class PickBasketService(object):
         
         # 抬手归位轨迹：从 toside 到 ready
         traj1 = []
-        traj2 = []
-        last_fixed_traj_time = fixed_traj_tims[-1]
-        for i in range(len(fixed_traj_tims)-1):
-            traj1.append([fixed_traj_positions[i], fixed_traj_tims[i]])
+        for i in range(len(fixed_traj_times)-1):  # 固定轨迹: 准备就绪 
+            traj1.append([fixed_traj_positions[i], fixed_traj_times[i]])
+        traj1.append([pick_q, fixed_traj_times[-1] + 4]) # 抓取轨迹
         
-        traj1.append([pick_q, last_fixed_traj_time + 4])
-
-        traj2.append([pick_q, 4])
-        traj2.append([handup_q, 8])
-        traj2.append([side_q, 10])
-        traj2.append([ready_q, 12])
+        traj2 = []
+        traj2.append([pick_q, 1])
+        traj2.append([handup_q, 5])
+        traj2.append([side_q, 8])
+        traj2.append([ready_q, 10])
 
         return True, traj1, traj2
     def pick_basket(self, pick_position:Point = Point(0.411445, -0.079152, 0.168723))->bool:
@@ -128,8 +124,8 @@ class PickBasketService(object):
         if exe_success == False:
             rospy.logwarn("pick basket fail, execute_traj traj1 failed!")
             return False
-        print("------------ pick basket 执行抓取轨迹: wait for {}s".format(traj1[-1][1]))
-        time.sleep(traj1[-1][1]+4)
+        print("------------ pick basket 执行抓取轨迹: wait for {}s".format(time_count1))
+        time.sleep(time_count1+4)
 
         # 2. 到达抓取点，并灵巧手抓取
         self._hand_controller.open(hand = ControlHand.Hand.Right)
@@ -142,8 +138,8 @@ class PickBasketService(object):
         if exe_success == False:
             rospy.logwarn("pick basket fail, execute_traj traj2 failed!")
             return False        
-        time.sleep(traj2[-1][1]+4)
-        print("------------ pick basket 执行抬手返回轨迹: wait for {}s".format(traj2[-1][1]+4))
+        print("------------ pick basket 执行抬手返回轨迹: wait for {}s".format(time_count2))
+        time.sleep(time_count2+4)
         # self._hand_controller.release() # Debug only
 
         return True
@@ -154,11 +150,8 @@ class PickBasketService(object):
         result = [False, None, None]
 
         print("------------ calculate_pushdown_basket_arm_traj, pose: \n", pose)
-        # 固定轨迹: 准备就绪 
 
         holdon_q = fixed_traj_positions[-1] #保持的姿态
-        
-        hold_pose = copy.deepcopy(self._ready_pose)
         pushdown_q = self._arm_controller.IK(holdon_q, pose)
         if pushdown_q is None:
             rospy.loginfo("calculate_pushdown_basket_arm_traj, ik pushdown pose failed!")
@@ -179,14 +172,14 @@ class PickBasketService(object):
         traj2 = []
         
         traj1.append([holdon_q, 2])
-        traj1.append([pushdown_q, 5])
+        traj1.append([handup_q, 6.5])
+        traj1.append([pushdown_q, 9.5])
 
         traj2.append([pushdown_q, 2])
-        traj2.append([handup_q, 5])
-        index = 1
-        for i in range(len(fixed_traj_tims) - 1, -1, -1):
-            traj2.append([fixed_traj_positions[i], index*2 + 8])
-            index +=1
+        traj2.append([handup_q, 6.5])
+        traj2.append([holdon_q, 11])
+        for i in range(len(fixed_traj_times) - 2, -1, -1): # 固定轨迹: 归位
+            traj2.append([fixed_traj_positions[i], traj2[-1][1]+3.5])
     
         # 返回放置轨迹和抬手归位轨迹
         return [True, traj1, traj2]
@@ -195,10 +188,8 @@ class PickBasketService(object):
             放置篮子到桌子上
             pushdown 然后松开然后手臂归位
         """
-        pushdown_pose = Pose()
-        pushdown_pose.position.x = putdown_position.x
-        pushdown_pose.position.y = putdown_position.y
-        pushdown_pose.position.z = putdown_position.z
+        pushdown_pose = Pose() 
+        pushdown_pose.position = copy.deepcopy(putdown_position)
         pushdown_pose.orientation = rpy_to_orientation(self._config.pick_pose)
 
         success, pushdown_traj, back_traj = self._calculate_pushdown_basket_arm_traj(pushdown_pose)
@@ -218,7 +209,7 @@ class PickBasketService(object):
             rospy.logwarn("putdown basket fail, execute_traj traj1 failed!")
             return False
         print("putdown_basket 执行放置轨迹: wait for {}s".format(time_count1))
-        time.sleep(time_count1)
+        time.sleep(time_count1+4)
 
         self._hand_controller.release() # 松开手
         time.sleep(0.2)
@@ -229,7 +220,7 @@ class PickBasketService(object):
             rospy.logwarn("putdown basket fail, execute_traj traj2 failed!")
             return False
         print("putdown_basket 执行归位轨迹: wait for {}s".format(time_count2))
-        time.sleep(time_count2)
+        time.sleep(time_count2+4)
 
         return True
     

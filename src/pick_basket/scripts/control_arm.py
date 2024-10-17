@@ -221,17 +221,14 @@ class ControlArm(object):
         """
         times = []
         values = []
-        print("frames:", frames)
+        # print("frames:", frames)
         for [joint_postions, time_from_start] in frames:
-            print("time_from_start:", time_from_start)
-            print("joint_postions:", joint_postions)
             times.append(time_from_start)
             values.append([0.0]*7+joint_postions)
 
-        print("times:", times)
-        print("values:", values)
-        return self._kuavo.plan_arm_traj_cubicspline(times, values), 20     
-        # TODO: 实现调用荣满的接口
+        # print("times:", times)
+        # print("values:", values)
+        return self._kuavo.plan_arm_traj_cubicspline(times, values), times[-1]     
     
     def execute_trajs(self, trajs_timecost:list, start_time_point=1.8)-> Tuple[bool, float]:
         """
