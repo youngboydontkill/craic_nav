@@ -215,7 +215,7 @@ class ControlArm(object):
         self._kuavo.set_kuavo_arm_target_poses(times, values)
         return True, time_cost
     
-    def execute_joint_frames(self, frames:list, time_factor = 0.75, timeout=40)-> bool:
+    def execute_joint_frames(self, frames:list, time_factor = 1.0, timeout=40)-> bool:
         """
         execute joint frames
         frames: list of list, each frame is a list of joint angles

@@ -57,7 +57,7 @@ class PickBasketService(object):
         pick_pose = copy.deepcopy(ee_pose)
         pick_q = self._arm_controller.IK(ready_q, pick_pose)
         
-        if pick_pose is None: # 逆解失败，返回None
+        if pick_q is None: # 逆解失败，返回None
             rospy.loginfo("calculate_pick_basket_arm_traj, ik pick pose failed!")
             return result
         
@@ -305,7 +305,7 @@ if __name__ == "__main__":
         if pick_basket_service.pick_basket(pick_position = Point(0.411445, -0.079152, 0.168723)):
             time.sleep(1.5)
             # 放置回去
-            pick_basket_service.putdown_basket(Point(0.411445, -0.079152, 0.188723))
+            rate.sleep()
             rospy.signal_shutdown("Pick basket finished!")
             break
         rate.sleep()

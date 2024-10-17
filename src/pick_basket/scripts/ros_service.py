@@ -4,6 +4,7 @@ import os
 import sys
 import rospy
 import time
+import copy
 import numpy as np
 from typing import Tuple
 from enum import Enum
@@ -63,7 +64,7 @@ class PickBasketRosService:
 
         """ ROS """
         # 订阅 apriltag 信息 NOTE: 每次都抓取同样的位置，不需要根据 tag 位置抓取
-        # self._sub_apriltag = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, self._detection_callback)
+        self._sub_apriltag = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, self._detection_callback)
 
     def _detection_callback(self, msg:AprilTagDetectionArray):
         """
@@ -117,15 +118,16 @@ class PickBasketRosService:
         self._state_machine.set_state(StateMachine.State.Picking)
         
         # 靠近桌子， 到达可抓取范围
-        self._robot_control.close_to_tag_step_by_step()
+        # self._robot_control.close_to_tag_step_by_step()
         rospy.loginfo(f"Attempting to pick basket, close to desktop finish!")
         
         # 抓取前判断是否可以抓取到
         # TODO: 实物调试得到最佳抓取位置
-        pick_position = Point(0.431445, -0.079152, 0.178723) # 固定位置
-        # pick_position = self._tag_pose.position            # 实时根据标签位置抓取
+        pick_position = Point(0.411445, -0.079152, 0.16872) # 固定位置
+        # pick_position = copy.deepcopy(self._tag_pose.position) # 实时根据标签位置抓取
         if not self._pick_basket_service.is_graspable_position(pick_position):
             self._state_machine.reset_state() #更新状态
+            print("tag is not graspable, pick_pose:", pick_position)
             rospy.loginfo(f"Invalid position, can't pick it!")
             return False, "Invalid position, can't pick it!"
 
