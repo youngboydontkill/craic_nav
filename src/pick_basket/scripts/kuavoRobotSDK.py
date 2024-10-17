@@ -150,6 +150,6 @@ if __name__ == "__main__":
 
     kuavo_robot.set_robot_arm_ctl_mode(2)
     # time.sleep(2.0)
-    # kuavo_robot.set_kuavo_arm_target_poses(times, values)
+    kuavo_robot.set_kuavo_arm_target_poses(times, values)
 
-    test_plan_arm_traj_cubicspline(kuavo_robot)
+    # test_plan_arm_traj_cubicspline(kuavo_robot)

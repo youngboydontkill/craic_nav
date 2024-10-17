@@ -27,7 +27,7 @@ fixed_traj_positions = [
         [math.radians(angle) for angle in [-35,-20,-5,-55,50,-30,10]]
 ]
 
-fixed_traj_times = [2, 4, 5.5, 9, 13, 16]
+fixed_traj_times =  [3, 5, 6.5, 10, 14, 17]
 
 class PickBasketService(object):
     def __init__(self):
@@ -119,28 +119,24 @@ class PickBasketService(object):
         time.sleep(2.0)
 
         # 1. 执行轨迹1
-        print("------------ pick basket: execute traj1")
-        exe_success, time_count1 = self._arm_controller.execute_joint_frames(traj1, start_time_point=1.5)
-        if exe_success == False:
+        print("------------ pick basket: execute pick traj")
+        if self._arm_controller.execute_joint_frames(traj1, time_factor = 0.5, timeout=30) == False:
             rospy.logwarn("pick basket fail, execute_traj traj1 failed!")
             return False
-        print("------------ pick basket 执行抓取轨迹: wait for {}s".format(time_count1))
-        time.sleep(time_count1+4)
-
+        
         # 2. 到达抓取点，并灵巧手抓取
         self._hand_controller.open(hand = ControlHand.Hand.Right)
         time.sleep(0.2)
         self._hand_controller.pick(hand = ControlHand.Hand.Right)
         time.sleep(0.2)
         
+        time.sleep(1) # wait for traj1 executed
+
         # 3. 执行轨迹2
-        exe_success, time_count2 = self._arm_controller.execute_joint_frames(traj2, start_time_point=0.5)
-        if exe_success == False:
+        print("------------ pick basket : execute handup traj")
+        if self._arm_controller.execute_joint_frames(traj2, time_factor = 0.5, timeout=30) == False:
             rospy.logwarn("pick basket fail, execute_traj traj2 failed!")
             return False        
-        print("------------ pick basket 执行抬手返回轨迹: wait for {}s".format(time_count2))
-        time.sleep(time_count2+4)
-        # self._hand_controller.release() # Debug only
 
         return True
     
@@ -204,23 +200,21 @@ class PickBasketService(object):
 
         # 执行放置轨迹
         # TODO:如果物品没有在ready点，则不执行 traj1
-        exe_success, time_count1 = self._arm_controller.execute_joint_frames(pushdown_traj, start_time_point=0.5)
-        if exe_success == False:
+        print("------------  putdown_basket : execute pushdown traj")
+        if self._arm_controller.execute_joint_frames(pushdown_traj, time_factor = 0.5, timeout=30) == False:
             rospy.logwarn("putdown basket fail, execute_traj traj1 failed!")
             return False
-        print("putdown_basket 执行放置轨迹: wait for {}s".format(time_count1))
-        time.sleep(time_count1+4)
 
         self._hand_controller.release() # 松开手
         time.sleep(0.2)
 
+        time.sleep(1) # wait for hand release 
+
         # 执行归位轨迹
-        exe_success, time_count2 = self._arm_controller.execute_joint_frames(back_traj, start_time_point=0.5)
-        if exe_success == False:
+        print("------------  putdown_basket : execute goback traj")
+        if self._arm_controller.execute_joint_frames(back_traj, time_factor = 0.5, timeout=30) == False:
             rospy.logwarn("putdown basket fail, execute_traj traj2 failed!")
             return False
-        print("putdown_basket 执行归位轨迹: wait for {}s".format(time_count2))
-        time.sleep(time_count2+4)
 
         return True
     
@@ -284,4 +278,4 @@ if __name__ == "__main__":
             break
         rate.sleep()
     rospy.logwarn("Exiting...")
-    time.sleep(10)    
+    time.sleep(3)    

@@ -16,6 +16,7 @@ from pydrake.all import StartMeshcat
 from kuavoRobotSDK import kuavo
 from arm_ik import ArmIk
 from bezier_utils import smooth_trajectory_with_bezier
+from cubicspline_planner import CubicsplinePlanner
 
 # 四元数球面线性插值函数
 def _quaternion_slerp(qa, qb, t):
@@ -138,6 +139,8 @@ class ControlArm(object):
         meshcat = StartMeshcat()
         self._arm_ik = ArmIk(model_file_path, end_frames_name, meshcat)
         self._arm_ik.init_state(0.0, 0.0, [0] * 14)
+        self._cubicspline_planner = CubicsplinePlanner()
+
     def IK(self, q0:list, target_pose:Pose)->list:
         return _inverse_kinematics(self._arm_ik, q0, target_pose)
     def change_arm_ctrl_mode(self, control_mode)->bool:
@@ -212,24 +215,31 @@ class ControlArm(object):
         self._kuavo.set_kuavo_arm_target_poses(times, values)
         return True, time_cost
     
-    def execute_joint_frames(self, frames:list, start_time_point=1.8)-> bool:
+    def execute_joint_frames(self, frames:list, time_factor = 0.5, timeout=40)-> bool:
         """
         execute joint frames
         frames: list of list, each frame is a list of joint angles
-        start_time_point: float, the time point to start the first frame
-        return: bool, float
+        time_factor: float, the time factor to scale the time
+        timeout: float, the time point to start the first frame
+        return: bool
         """
         times = []
         values = []
-        # print("frames:", frames)
+
+        times.append((frames[0][1]*time_factor)/2)
+        values.append(self._cubicspline_planner.current_arm_joint_state())
+
         for [joint_postions, time_from_start] in frames:
-            times.append(time_from_start)
+            times.append(time_from_start*time_factor)
             values.append([0.0]*7+joint_postions)
 
         # print("times:", times)
         # print("values:", values)
-        return self._kuavo.plan_arm_traj_cubicspline(times, values), times[-1]     
-    
+        # plan arm traj by cubic spline    
+        if self._cubicspline_planner.plan_arm_traj_cubicspline(times, values, timeout) == True:
+            print("execute_joint_frames: plan arm traj by cubic spline success")
+            return True   
+        return False
     def execute_trajs(self, trajs_timecost:list, start_time_point=1.8)-> Tuple[bool, float]:
         """
         execute trajectories in order
