@@ -5,6 +5,7 @@ import rospy
 import json
 import time
 import copy
+import math
 import numpy as np
 import moveit_msgs.msg
 from typing import Tuple
@@ -178,7 +179,7 @@ class ControlArm(object):
             return False, 0.0
 
         print("_execute_kuavo_arm_target_poses, traj:", len(traj.joint_trajectory.points))
-        traj = smooth_trajectory_with_bezier(traj, n_points_per_segment=10)
+        traj = smooth_trajectory_with_bezier(traj, n_points_per_segment=5)
         print("_execute_kuavo_arm_target_poses, smooth traj:", len(traj.joint_trajectory.points))
 
         times = []
@@ -313,13 +314,19 @@ class ControlArm(object):
 
 
 def test_pre_programed_traj(arm_controller:ControlArm):
-    ready_traj_path = '/root/dev/kuavo_ros_application/src/pick_basket/config/r_ready_traj3.json'
+    ready_traj_path = '/root/dev/kuavo_ros_application/src/pick_basket/config/r_ready_traj2.json'
     
     goback_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                        '../config/r_goback_traj.json')
     
     ready_traj = arm_controller.load_traj(ready_traj_path)
 
+    index = 0
+    for points in ready_traj.joint_trajectory.points:
+        if index % 4 == 0:
+            deg_q = [round(math.degrees(rad), 2) for rad in points.positions]
+            print(deg_q)
+        index += 1    
     arm_controller.change_arm_ctrl_mode(2)
     time.sleep(2.5)
     _, time_cost = arm_controller.execute_traj(ready_traj)
@@ -357,3 +364,4 @@ if __name__ == "__main__":
 
     # Test pre-programed traj
     test_pre_programed_traj(arm_controller)
+    exit(0)

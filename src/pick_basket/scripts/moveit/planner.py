@@ -178,6 +178,7 @@ def angle_to_rad(angle_list: list) -> list:
 
 def gen_pre_defined_traj(planner: MoveitPlanner, positions):
     traj = RobotTrajectory()
+    traj.joint_trajectory.joint_names =  ["r_arm_pitch", "r_arm_roll", "r_arm_yaw", "r_forearm_pitch", "r_hand_yaw", "r_hand_pitch", "r_hand_roll"]
     for index in range(0, len(positions)-1):
         planner.set_start_state(angle_to_rad(positions[index]))
         traj1 = planner.plan_to_target_joints(angle_to_rad(positions[index+1]))
@@ -196,14 +197,30 @@ if __name__ == "__main__":
 
     rospy.set_param('~cartesian', True)
     # 定义所有给定的 ee_pose 为 Pose 对象
-    positions =[[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-                [-3, -10, -15, -15, 20, -10, 10],
-                [-6, -20, -25, -25, 26, -14, 16],
-                [-11, -40, -24, -25, 26, -14, 16],
-                [-35, -40, -12, -30, 4, -14, 16],
-                [-35, -19, -14, -47, 4, -24, 16],
-                [-35, -20, -5, -55, 50, -30, 10]]
-    
+    positions = [
+        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [4.89, -15.59, 0.41, -0.16, -0.08, 0.05, 0.04],
+        [2.65, -24.78, -3.22, -0.03, -0.03, -0.04, -0.0],
+        [-4.04, -34.34, -9.65, -0.1, -0.09, -0.11, -0.01],
+        [-10.74, -43.91, -16.08, -0.17, -0.16, -0.19, -0.02],
+        [-17.43, -53.47, -22.51, -0.23, -0.22, -0.26, -0.03],
+        [-24.13, -63.03, -28.94, -0.3, -0.28, -0.34, -0.03],
+        [-30.82, -72.59, -35.37, -0.37, -0.35, -0.41, -0.04],
+        [-32.99, -73.16, -35.35, -2.98, 1.04, -1.59, 2.09],
+        [-32.96, -69.48, -32.05, -8.95, 3.13, -4.76, 6.26],
+        [-32.94, -65.8, -28.76, -14.92, 5.22, -7.93, 10.43],
+        [-32.91, -62.12, -25.46, -20.88, 7.31, -11.11, 14.61],
+        [-32.89, -58.45, -22.16, -26.85, 9.39, -14.28, 18.78],
+        [-32.86, -54.77, -18.87, -32.81, 11.48, -17.46, 22.96],
+        [-33.36, -49.86, -17.99, -34.27, 18.26, -17.54, 20.26],
+        [-33.83, -43.01, -16.65, -35.97, 26.61, -16.93, 16.6],
+        [-34.31, -36.16, -15.31, -37.67, 34.95, -16.33, 12.94],
+        [-34.79, -29.31, -13.96, -39.37, 43.3, -15.72, 9.28],
+        [-35.26, -22.46, -12.62, -41.07, 51.65, -15.11, 5.62],
+        [-35.74, -15.61, -11.27, -42.77, 60.0, -14.5, 1.96],
+        [-36.21, -8.76, -9.93, -44.46, 68.34, -13.89, -1.7],
+        [-37, -5, -9, -45, 73, -14, -4]
+    ]
     ee_poses = []
     for position in positions:
         q = angle_to_rad(position)
@@ -212,9 +229,10 @@ if __name__ == "__main__":
         print(pose_stamped.pose)
 
     # 生成预设轨迹
-    # pre_defined_traj  = gen_pre_defined_traj(planner, positions)
-    # dump_traj(pre_defined_traj, file_name='pre_defined_traj')
-
+    pre_defined_traj  = gen_pre_defined_traj(planner, positions)
+    dump_traj(pre_defined_traj, file_name='pre_defined_traj')
+    exit(0)
+    
     planner.set_start_state([0.0]*7)
     fraction = 0.0
     attempts =  1
@@ -225,6 +243,7 @@ if __name__ == "__main__":
         attempts += 1
         print("attempts:", attempts)
     dump_traj(traj, file_name='ready')
+    
     
     # print("path:", traj)
     print("path len:", len(traj.joint_trajectory.points))
