@@ -63,6 +63,8 @@ add_message_files(
   robotHeadMotionData.msg
   armTargetPoses.msg
   planArmState.msg
+  bezierCurveCubicPoint.msg
+  jointBezierTrajectory.msg
 )
 
 ## Generate services in the 'srv' folder
@@ -79,6 +81,7 @@ add_service_files(
   changeArmCtrlModeOCS2.srv
   pickBasket.srv
   planArmTrajectoryCubicSpline.srv
+  planArmTrajectoryBezierCurve.srv
 )
 
 ## Generate actions in the 'action' folder
