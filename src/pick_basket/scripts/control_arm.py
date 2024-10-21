@@ -16,8 +16,8 @@ from rospy_message_converter import json_message_converter
 from pydrake.all import StartMeshcat
 from kuavoRobotSDK import kuavo
 from arm_ik import ArmIk
-from bezier_utils import smooth_trajectory_with_bezier
 from cubicspline_planner import CubicsplinePlanner
+from bezier_curve_planner import BezierCurvePlanner
 
 # 四元数球面线性插值函数
 def _quaternion_slerp(qa, qb, t):
@@ -141,6 +141,7 @@ class ControlArm(object):
         self._arm_ik = ArmIk(model_file_path, end_frames_name, meshcat)
         self._arm_ik.init_state(0.0, 0.0, [0] * 14)
         self._cubicspline_planner = CubicsplinePlanner()
+        self._bezier_curve_planner = BezierCurvePlanner()
 
     def IK(self, q0:list, target_pose:Pose)->list:
         return _inverse_kinematics(self._arm_ik, q0, target_pose)
@@ -177,10 +178,8 @@ class ControlArm(object):
         """
         if len(traj.joint_trajectory.points) == 0:
             return False, 0.0
-
+        
         print("_execute_kuavo_arm_target_poses, traj:", len(traj.joint_trajectory.points))
-        traj = smooth_trajectory_with_bezier(traj, n_points_per_segment=5)
-        print("_execute_kuavo_arm_target_poses, smooth traj:", len(traj.joint_trajectory.points))
 
         times = []
         values = []
@@ -216,6 +215,19 @@ class ControlArm(object):
         self._kuavo.set_kuavo_arm_target_poses(times, values)
         return True, time_cost
     
+    def execute_action_frames(self, frames, timeout=40)-> bool:
+        """
+        execute joint frames
+        frames: list of list, each frame is a list of joint angles
+        timeout: float, the time point to start the first frame
+        return: bool
+        """
+        # plan arm traj by bezier curve    
+        if self._bezier_curve_planner.plan(frames, timeout) == True:
+            print("execute_action_frames: plan arm traj by bezier curve success")
+            return True   
+        return False
+    
     def execute_joint_frames(self, frames:list, time_factor = 1.0, timeout=40)-> bool:
         """
         execute joint frames
@@ -241,30 +253,7 @@ class ControlArm(object):
             print("execute_joint_frames: plan arm traj by cubic spline success")
             return True   
         return False
-    def execute_trajs(self, trajs_timecost:list, start_time_point=1.8)-> Tuple[bool, float]:
-        """
-        execute trajectories in order
-        trajs: list of RobotTrajectory
-        time_costs: list of float, the time cost of each traj
-        start_time_point: float, the time point to start the first traj
-        return: bool, float
-        """
-        
-        time_point = start_time_point
-        values = []
-        times = []
-        for i, [traj, time_cost] in enumerate(trajs_timecost):
-            soomth_traj = smooth_trajectory_with_bezier(traj, n_points_per_segment=5)
-            point_counts = len(soomth_traj.joint_trajectory.points)
-            dt = time_cost / point_counts
-            # print(f"traj {i}: {point_counts} points, time cost: {time_cost}, dt:{dt}")
-            for j, point in enumerate(soomth_traj.joint_trajectory.points):
-                time_point += dt*1.5
-                times.append(time_point)
-                values.append([0.0]*7 + point.positions)
-
-        self._kuavo.set_kuavo_arm_target_poses(times, values)
-        return True, time_point+1.5
+    
     def execute_traj(self, traj:moveit_msgs.msg.RobotTrajectory, start_time_point=1.8) -> Tuple[bool, float]:
         """
          执行手臂轨迹
