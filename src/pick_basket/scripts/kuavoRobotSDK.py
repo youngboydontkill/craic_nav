@@ -127,15 +127,16 @@ if __name__ == "__main__":
 # ["r_arm_pitch", "r_arm_roll", "r_arm_yaw", "r_forearm_pitch", "r_hand_yaw", "r_hand_pitch", "r_hand_roll"]
 
     positions = [
-        [6, -20, 0, 0, 0, 0, 0],
-        [-33, -75, -37, 0, 0, 0, 0],
-        [-33, -55, -19, -33, 12, -18, 23],
-        [-37, -5, -9, -45, 73, -14, -4]
+        [0, 0, 0, 0, 0, 0, 0],
+        [0, -80, 0, 0, 0, 0, 0],
+        [-70, -80, -7.5, -2.5, 0, 0, 0],
+        [-80, -80, -15, -5, 0, -10, 0],
+        [-65, -0, 0, -20, 85, 0, -5]
     ]
     values = []
     times = []
     start_time = 2.0
-    dt = 2.0
+    dt = 1.2
     for i in range(len(positions)):
         times.append(start_time + dt*i)
         q = (np.array(positions[i])/180*np.pi).tolist()
