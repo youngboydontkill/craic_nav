@@ -49,6 +49,9 @@ class ControlHand(object):
 
     def ok(self, hand: Hand = Hand.Right):
         self._set_hand_position('ok', hand)
+
+    def control(self, hand, action):
+        self._set_hand_position(action, hand)  
         
     def control_end_hand(self, l_hand_pos, r_hand_pos):
         """

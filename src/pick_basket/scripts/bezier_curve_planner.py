@@ -213,23 +213,8 @@ def last_q_from_action_frames(action_frames) -> list:
         q.append(end_point_i)
     return q
 
-def get_traj_points_after_seperate_time_q(points_all):
-        # 将点拆分为时间和关节位置
-        final_message_torque = []
-        final_message_time = []
-        
-        # 取出时间
-        for i in range(len(points_all[0])):
-            final_message_time.append([points_all[0][i][0]])
-        
-        # final_message_torque 应该是n个14维的数组
-        for i in range(len(points_all[0])): # 18
-            final_message_torque.append([])
-        for i in range(len(points_all[0])):    # 18
-            for j in range(len(points_all)): # 14
-                final_message_torque[i].append(points_all[j][i][1])
-        return (final_message_time, final_message_torque)
-
+def get_timecost_from_action_frames(action_frames) -> list:
+    return action_frames[1][-1][2][0] - x_shift
 
 class BezierCurvePlanner():
     def __init__(self):
@@ -378,6 +363,7 @@ class BezierCurvePlanner():
             req.multi_joint_bezier_trajectory.append(msg)
         req.start_frame_time = START_FRAME_TIME
         req.end_frame_time = filter_data[1][-1][2][0]
+        print("req end_frame_time:", req.end_frame_time)
         req.joint_names = ["l_arm_pitch", "l_arm_roll", "l_arm_yaw", "l_forearm_pitch", "l_hand_yaw", "l_hand_pitch", "l_hand_roll", "r_arm_pitch", "r_arm_roll", "r_arm_yaw", "r_forearm_pitch", "r_hand_yaw", "r_hand_pitch", "r_hand_roll"]
         return req
     

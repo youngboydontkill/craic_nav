@@ -19,20 +19,6 @@ from arm_ik import ArmIk
 from cubicspline_planner import CubicsplinePlanner
 from bezier_curve_planner import BezierCurvePlanner
 
-# 四元数球面线性插值函数
-def _quaternion_slerp(qa, qb, t):
-    cos_half_theta = np.dot(qa, qb)
-    if cos_half_theta < 0.0:
-        qb = -np.array(qb)
-        cos_half_theta = -cos_half_theta
-    if cos_half_theta > 0.999:
-        return qa
-    half_theta = np.arccos(cos_half_theta)
-    sin_half_theta = np.sqrt(1.0 - cos_half_theta * cos_half_theta)
-    ratio_a = np.sin((1.0 - t) * half_theta) / sin_half_theta
-    ratio_b = np.sin(t * half_theta) / sin_half_theta
-    return (ratio_a * np.array(qa)) + (ratio_b * np.array(qb))
-
 # 假设这是你的逆解函数
 def _inverse_kinematics(arm_ik:ArmIk, q0:list, target_pose)->list:
     if len(q0) != 7:
@@ -45,49 +31,6 @@ def _inverse_kinematics(arm_ik:ArmIk, q0:list, target_pose)->list:
     if arm_q is not None:
         ik_joint_q = arm_q[-7:].tolist()
     return  ik_joint_q
-
-# 生成插值轨迹的函数
-def generate_interpolate_trajectory(arm_ik:ArmIk, start_pose, end_pose, duration=2.0, num_points=5):
-    start_position = np.array([start_pose.position.x, start_pose.position.y, start_pose.position.z])
-    end_position = np.array([end_pose.position.x, end_pose.position.y, end_pose.position.z])
-    
-    start_orientation = [start_pose.orientation.x, start_pose.orientation.y, start_pose.orientation.z, start_pose.orientation.w]
-    end_orientation = [end_pose.orientation.x, end_pose.orientation.y, end_pose.orientation.z, end_pose.orientation.w]
-
-    waypoints = []
-    time_increment = duration / float(num_points - 1)  # 每个点之间的时间间隔
-
-    joint_values = [0.0]*7
-    last_joint_q = [0.0]*7
-    for i in range(num_points):
-        t = float(i) / (num_points - 1)
-        position = (1 - t) * start_position + t * end_position
-        orientation = _quaternion_slerp(start_orientation, end_orientation, t)
-        
-        pose = Pose()
-        pose.position.x, pose.position.y, pose.position.z = position
-        pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w = orientation
-        
-        # 调用逆解函数
-        joint_values = _inverse_kinematics(arm_ik, last_joint_q, pose)
-        if joint_values is not None:  # 确保有解
-            point = JointTrajectoryPoint()
-            point.positions = joint_values
-            point.time_from_start = rospy.Duration(i * time_increment)  # 设置每个点的时间戳
-            waypoints.append(point)
-            last_joint_q = copy.deepcopy(joint_values)
-
-        else:
-            # print("No IK solution found for point", i)
-            pass
-    # 创建RobotTrajectory消息
-    trajectory = RobotTrajectory()
-    trajectory.joint_trajectory.header.frame_id = 'torso'
-    trajectory.joint_trajectory.joint_names = ["r_arm_pitch", "r_arm_roll", "r_arm_yaw", "r_forearm_pitch", "r_hand_yaw", "r_hand_pitch", "r_hand_roll"]
-    trajectory.joint_trajectory.points = waypoints
-
-    return trajectory
-
 
 def generate_smooth_trajectory(q0, q_target, duration=2.0, num_points=200):
     """
@@ -145,6 +88,7 @@ class ControlArm(object):
 
     def IK(self, q0:list, target_pose:Pose)->list:
         return _inverse_kinematics(self._arm_ik, q0, target_pose)
+    
     def change_arm_ctrl_mode(self, control_mode)->bool:
         """
         - 修改手臂控制模式，control_mode 有三种模式
@@ -170,6 +114,60 @@ class ControlArm(object):
             traj.joint_trajectory.points.append(point)
         return traj  
     
+    def get_interpolate_trajectory(self, start_q, start_pose, end_pose, duration=2.0, num_points=5):
+        # 提取位置信息
+        start_position = np.array([start_pose.position.x, start_pose.position.y, start_pose.position.z])
+        end_position = np.array([end_pose.position.x, end_pose.position.y, end_pose.position.z])
+
+        # 固定使用的四元数
+        fixed_orientation = copy.deepcopy(end_pose.orientation)
+
+        total_dist = 0.0
+        waypoints = []
+        joint_values = [0.0]*7
+        prev_position = start_position
+        
+        if num_points == 1:
+            pose = Pose()
+            pose.position.x, pose.position.y, pose.position.z = end_position
+            pose.orientation = copy.deepcopy(fixed_orientation)
+            joint_values = self.IK(start_q, pose)
+            if joint_values is not None:
+                waypoints.append([duration, joint_values])  # 时间戳为0.0
+                return True, waypoints
+            else:
+                print("No IK solution found for the single point")
+                return False, []
+    
+        for i in range(num_points):
+            t = float(i) / (num_points - 1)
+            position = (1 - t) * start_position + t * end_position
+            
+            pose = Pose()
+            pose.position.x, pose.position.y, pose.position.z = position
+            pose.orientation = copy.deepcopy(fixed_orientation)
+            
+            # 调用逆解函数
+            joint_values = self.IK(start_q, pose)
+            if joint_values is not None:  # 确保有解
+                dist = np.linalg.norm(position - prev_position)
+                total_dist += dist
+                prev_position = position
+                waypoints.append([dist, joint_values])
+            else:
+                print("No IK solution found for point", i)
+                pass
+
+        # can't reach end_pose       
+        if self.IK(start_q, end_pose) is None:
+            return False, waypoints
+        else:
+            for i in range(len(waypoints)):
+                dist = waypoints[i][0]
+                time_gap = (dist / total_dist) * duration # 根据距离比例计算时间间隔
+                waypoints[i][0] = time_gap
+            return True, waypoints  
+
     def _execute_kuavo_arm_target_poses(self, traj:moveit_msgs.msg.RobotTrajectory, start_time_point) \
         -> Tuple[bool, float]:
         """
@@ -228,32 +226,6 @@ class ControlArm(object):
             return True   
         return False
     
-    def execute_joint_frames(self, frames:list, time_factor = 1.0, timeout=40)-> bool:
-        """
-        execute joint frames
-        frames: list of list, each frame is a list of joint angles
-        time_factor: float, the time factor to scale the time
-        timeout: float, the time point to start the first frame
-        return: bool
-        """
-        times = []
-        values = []
-
-        times.append((frames[0][1]*time_factor)/2)
-        values.append(self._cubicspline_planner.current_arm_joint_state())
-
-        for [joint_postions, time_from_start] in frames:
-            times.append(time_from_start*time_factor)
-            values.append([0.0]*7+joint_postions)
-
-        # print("times:", times)
-        # print("values:", values)
-        # plan arm traj by cubic spline    
-        if self._cubicspline_planner.plan_arm_traj_cubicspline(times, values, timeout) == True:
-            print("execute_joint_frames: plan arm traj by cubic spline success")
-            return True   
-        return False
-    
     def execute_traj(self, traj:moveit_msgs.msg.RobotTrajectory, start_time_point=1.8) -> Tuple[bool, float]:
         """
          执行手臂轨迹
@@ -264,44 +236,7 @@ class ControlArm(object):
     def arm_reset(self):    
         self._kuavo.set_mpc_arm_traj([1.5], [[0,0,0,-0,0,0,0,0,0,0,-0,0,0,0]])
         time.sleep(1.5)
-
-    def get_target_traj_by_pose(self, q0_pose:Pose, target_pose:Pose, duration=2.0,num_points=200) \
-        -> moveit_msgs.msg.RobotTrajectory:
-        return generate_interpolate_trajectory(self._arm_ik, q0_pose, target_pose, duration=duration, num_points=num_points)
-        
-    # def get_target_traj_by_pose(self, q0:list, target_pose:Pose, duration=2.0,num_points=200) \
-    #     -> moveit_msgs.msg.RobotTrajectory:
-    #     if q0 is None or target_pose is None:
-    #         return None
-    #     target_arm_q = self._IK(q0, target_pose)
-    #     if target_arm_q is None:
-    #         rospy.loginfo("get_target_traj, ik failed!")
-    #         return None
-
-    #     # print("num_points:", num_points)    
-    #     # print("ik q:", target_arm_q)
-    #     return self.get_target_traj_by_q(q0=q0, q_target=target_arm_q, duration=duration, num_points=num_points)
-
-    def get_target_traj_by_q(self, q0:list, q_target:list, duration=2.0, num_points=200) \
-        -> moveit_msgs.msg.RobotTrajectory:
-        if q0 is None or q_target is None:
-            return None
-        return generate_smooth_trajectory(q0, q_target, duration=duration, num_points=num_points)
-
-    def last_joint_q_of_traj(self, traj: moveit_msgs.msg.RobotTrajectory) -> list: 
-        if traj is None or len(traj.joint_trajectory.points) == 0:
-            return None
-        q = traj.joint_trajectory.points[-1].positions
-        # print("arm_q:", q)
-        return q       
-    def first_joint_q_of_traj(self, traj: moveit_msgs.msg.RobotTrajectory) -> list: 
-        if traj is None or len(traj.joint_trajectory.points) == 0:
-            return None
-        q = traj.joint_trajectory.points[0].positions
-        # print("arm_q:", q)
-        return q     
-
-
+     
 def test_pre_programed_traj(arm_controller:ControlArm):
     ready_traj_path = '/root/dev/kuavo_ros_application/src/pick_basket/config/r_ready_traj2.json'
     
