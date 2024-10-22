@@ -79,7 +79,8 @@ def dump_action_data_to_tact_file(action_data, file_path) -> list:
             attr_item["CP"] = CP
             attr_item["CPType"] = ["AUTO", "AUTO"]
             attr_item["select"] = False
-            attribute[str(key)] = attr_item 
+            attribute[str(key)] = attr_item
+        # servos = servos + [0.0]*(len(INIT_ARM_POS) - len(servos))   
         frame = {
             "servos": servos,
             "keyframe": keyframe,
@@ -213,8 +214,12 @@ def last_q_from_action_frames(action_frames) -> list:
         q.append(end_point_i)
     return q
 
-def get_timecost_from_action_frames(action_frames) -> list:
-    return action_frames[1][-1][2][0] - x_shift
+def first_q_from_action_frames(action_frames) -> list:
+    q = []
+    for i in action_frames:
+        start_point_i = action_frames[i][0][0][1]
+        q.append(start_point_i)
+    return q
 
 class BezierCurvePlanner():
     def __init__(self):
