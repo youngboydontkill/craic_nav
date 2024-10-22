@@ -8,8 +8,7 @@ import threading
 import time
 import math
 import numpy as np
-import matplotlib.pyplot as plt
-from dataclasses import dataclass
+from common.bezier_utils import Point, CurveCalculator
 from dynamic_biped.srv import planArmTrajectoryBezierCurve, planArmTrajectoryBezierCurveRequest
 from dynamic_biped.msg import bezierCurveCubicPoint, jointBezierTrajectory
 from dynamic_biped.srv import changeArmCtrlModeOCS2
@@ -22,59 +21,6 @@ INIT_ARM_POS = [20, 0, 0, -30, 0, 0, 0, 20, 0, 0, -30, 0, 0, 0, 0, 0, 0, 0, 0, 0
 START_FRAME_TIME = 0
 x_shift = START_FRAME_TIME - 1
 KEYFRAME_FACTOR = 50
-
-@dataclass
-class Point:
-    x: float
-    y: float
-
-def get_point(x, y):
-    return Point(x, y)
-
-class CurveCalculator:
-    def __init__(self):
-        self.ab_curve_scaling = 0.5
-
-    def get_target_k(self, prev_point, target_point, next_point):
-        k = 0
-        if ((prev_point.y < target_point.y < next_point.y) or
-            (prev_point.y > target_point.y > next_point.y)):
-            v1 = get_point(prev_point.x - target_point.x, prev_point.y - target_point.y)
-            v2 = get_point(next_point.x - target_point.x, next_point.y - target_point.y)
-            
-            if v2.x != 0 and abs(v1.x / v2.x - v1.y / v2.y) < 1e-6:  # Use epsilon for float comparison
-                k = v1.y / v1.x if v1.x != 0 else 0
-            else:
-                tmp_point_x = (prev_point.x + target_point.x) / 2.0 - (target_point.x + next_point.x) / 2.0
-                tmp_point_y = (prev_point.y + target_point.y) / 2.0 - (target_point.y + next_point.y) / 2.0
-                k = tmp_point_y / tmp_point_x if tmp_point_x != 0 else 0
-        return k
-
-    def get_control_point(self, prev_point, target_point, next_point):
-        left_cp = [0, 0]
-        right_cp = [0, 0]
-        k = 0
-        if prev_point and next_point:
-            k = self.get_target_k(prev_point, target_point, next_point)
-        
-        if prev_point:
-            ab_interval = -(target_point.x - prev_point.x)
-            left_cp = [
-                ab_interval * self.ab_curve_scaling,
-                k * (ab_interval * self.ab_curve_scaling)
-            ]
-        
-        if next_point:
-            ab_interval = next_point.x - target_point.x
-            right_cp = [
-                ab_interval * self.ab_curve_scaling,
-                k * (ab_interval * self.ab_curve_scaling)
-            ]
-        
-        return [
-            [round(left_cp[0], 1), round(left_cp[1], 1)],
-            [round(right_cp[0], 1), round(right_cp[1], 1)]
-        ]
 
 def add_init_frame(frames):
     action_data = {}
@@ -103,7 +49,58 @@ def add_init_frame(frames):
                 ])
     return action_data
 
+import json
+
+def dump_action_data_to_tact_file(action_data, file_path) -> list:
+    if not action_data or not all(action_data):
+        rospy.logerr("Invalid action_data provided")
+        return []
+
+    frames = []
+    # print(action_data[0])
+    for i in range(len(action_data[1])):
+        servos = []
+        keyframe = int(action_data[1][i][0][0]*KEYFRAME_FACTOR)
+        attribute = {}    
+        for index in range(len(action_data)):
+            key = index + 1
+            q = math.degrees(action_data[key][i][0][1])
+            servos.append(round(q, 1))
+            
+            left_cp  = [action_data[key][i][1][0]*KEYFRAME_FACTOR - keyframe,
+                        math.degrees(action_data[key][i][1][1]) - q]
+            
+            right_cp  = [action_data[key][i][2][0]*KEYFRAME_FACTOR - keyframe,
+                        math.degrees(action_data[key][i][2][1]) - q]
+
+            CP = [left_cp, right_cp]
+            
+            attr_item = {}
+            attr_item["CP"] = CP
+            attr_item["CPType"] = ["AUTO", "AUTO"]
+            attr_item["select"] = False
+            attribute[str(key)] = attr_item 
+        frame = {
+            "servos": servos,
+            "keyframe": keyframe,
+            "attribute": attribute
+        }
+        frames.append(frame)    
+
+    # Dump frames to JSON file
+    try:
+        with open(file_path, "w") as f:
+            data = {}
+            data["frames"] = frames
+            json.dump(data, f, indent=4)
+        rospy.loginfo(f"Successfully dumped {len(frames)} frames to {file_path}")
+    except IOError as e:
+        rospy.logerr(f"Error writing to file {file_path}: {e}")
+
+    return frames
+
 def load_action_frames_file(file_path) -> list:
+
     if not os.path.exists(file_path):
         rospy.logerr(f"File does not exist: {file_path}")
         return None
@@ -120,42 +117,94 @@ def load_action_frames_file(file_path) -> list:
         rospy.logerr(f"Error processing file {file_path}: {e}")
         return None
 
-def append_action_frames_rad(action_frames, time_gap, q_target_rad:list):
+def pushfront_action_frames_rad(action_frames, time_gap, q_target_rad:list):
     q_target_deg = [math.degrees(q) for q in q_target_rad]
-    return append_action_frames(action_frames, time_gap, q_target_deg)
+    return _pushfront_action_frames_rad(action_frames, time_gap, q_target_deg)
 
-def append_action_frames(action_frames, time_gap, q_target:list):
+def pushback_action_frames_rad(action_frames, time_gap, q_target_rad:list):
+    q_target_deg = [math.degrees(q) for q in q_target_rad]
+    return _append_action_frames(action_frames, time_gap, q_target_deg)
+
+def _pushfront_action_frames_rad(action_frames, time_gap, q_target:list):
     if len(q_target) != 14:
         print("append_action_frames, q_target should be of length 14!")
-        return action_frames
+        return
+    
+    keyframe = (time_gap / 100) * KEYFRAME_FACTOR
+    calculator = CurveCalculator()
+    for index, q in enumerate(q_target):
+        key = index + 1
+        if key == 15:
+            break
+        
+        q_keyframe = 0
+        q0_keyframe = (keyframe + action_frames[key][0][0][0])*KEYFRAME_FACTOR
+        q1_keyframe = (keyframe + action_frames[key][1][0][0])*KEYFRAME_FACTOR
+        
+        # 修改第一个点
+        q0 = math.degrees(action_frames[key][0][0][1])  # 第一帧关节值
+        q1 = math.degrees(action_frames[key][1][0][1])  # 第二帧关节值
+
+        q_point = Point(q_keyframe, q)
+        q0_point = Point(q0_keyframe, q0)
+        q1_point = Point(q1_keyframe, q1)
+
+        # 重新计算第一帧控制点
+        left_CP, right_CP = calculator.get_control_point(prev_point = q_point, target_point=q0_point, next_point=q1_point)
+        # 更新第一帧的左右控制点
+        action_frames[key][0][0] = [round((q0_keyframe)/KEYFRAME_FACTOR, 1), math.radians(q0)]
+        action_frames[key][0][1] = [round((q0_keyframe+left_CP[0])/KEYFRAME_FACTOR, 1), math.radians(q0 + left_CP[1])]
+        action_frames[key][0][2] = [round((q0_keyframe+right_CP[0])/KEYFRAME_FACTOR, 1), math.radians(q0 + right_CP[1])]
+        
+        for j in range(1, len(action_frames[key])):
+            # print("keyframe:", action_frames[key][j][0][0])
+            # print("keyframe left", action_frames[key][j][1][0])
+            # print("keyframe right",action_frames[key][j][2][0])
+            action_frames[key][j][0][0] += keyframe
+            action_frames[key][j][1][0] += keyframe
+            action_frames[key][j][2][0] += keyframe
+        
+        # 计算插入的帧的控制点
+        left_CP, right_CP = calculator.get_control_point(prev_point = q_point, target_point=q_point, next_point=q0_point)
+        q_frame = [
+            [0, math.radians(q)],
+            [0, math.radians(q + left_CP[1])],
+            [0, math.radians(q + right_CP[1])],
+        ]
+        action_frames[key].insert(0, q_frame)
+def _append_action_frames(action_frames, time_gap, q_target:list):
+    if len(q_target) != 14:
+        print("append_action_frames, q_target should be of length 14!")
+        return
     
     calculator = CurveCalculator()
-    for index, value in enumerate(q_target):
+    for index, q in enumerate(q_target):
         key = index + 1
-        keyframe = (time_gap + action_frames[key][-1][0][0])*KEYFRAME_FACTOR
+        prev_keyframe = action_frames[key][-2][0][0]*KEYFRAME_FACTOR  # 倒数第二帧
+        last_keyframe = action_frames[key][-1][0][0]*KEYFRAME_FACTOR  # 最后一帧
+        append_keyframe = time_gap*KEYFRAME_FACTOR + last_keyframe    # 追加的帧  
         
-        prev_value = math.degrees(action_frames[key][-2][0][1])
-        current_value = math.degrees(action_frames[key][-1][0][1])
+        prev_q = math.degrees(action_frames[key][-2][0][1])           # 倒数第二帧关节值
+        last_q = math.degrees(action_frames[key][-1][0][1])           # 最后一帧关节值
         
-        prev_point = Point(action_frames[key][-2][0][0]*KEYFRAME_FACTOR, prev_value)
-        current_point = Point(action_frames[key][-1][0][0]*KEYFRAME_FACTOR, current_value)
-        next_point = Point(keyframe,  value)
+        prev_point = Point(prev_keyframe, prev_q)
+        last_point = Point(last_keyframe, last_q)
+        append_point = Point(append_keyframe,  q)
         
-        left_CP, right_CP = calculator.get_control_point(prev_point, current_point, next_point)
+        # 重新计算最后一帧的控制点
+        left_CP, right_CP = calculator.get_control_point(prev_point = prev_point, target_point=last_point, next_point=append_point)
+        # 更新最后一帧的左右控制点
+        action_frames[key][-1][1] = [round((last_keyframe+left_CP[0])/KEYFRAME_FACTOR, 1), math.radians(last_q + left_CP[1])]
+        action_frames[key][-1][2] = [round((last_keyframe+right_CP[0])/KEYFRAME_FACTOR, 1), math.radians(last_q + right_CP[1])]
         
-        end_point = [keyframe/KEYFRAME_FACTOR, math.radians(value)]
-
-        # print(left_CP)
-        # print(right_CP)
-        # action_frames[key][-1][2] = [round((keyframe+left_CP[0])/KEYFRAME_FACTOR, 1), math.radians(value + left_CP[1])]
-
+        # 计算末尾追加帧的控制点
+        left_CP, right_CP = calculator.get_control_point(prev_point = last_point, target_point=append_point, next_point=None)
+        end_point = [round(append_keyframe/KEYFRAME_FACTOR, 1), math.radians(q)]
         action_frames[key].append([
             end_point,
-            [round((keyframe+left_CP[0])/KEYFRAME_FACTOR, 1), math.radians(value + left_CP[1])],
-            # end_point
-            [round((keyframe+right_CP[0])/KEYFRAME_FACTOR, 1), math.radians(value + right_CP[1])],
+            [round((append_keyframe+left_CP[0])/KEYFRAME_FACTOR, 1), math.radians(q + left_CP[1])],
+            end_point
         ])
-    return action_frames
 
 def last_q_from_action_frames(action_frames) -> list:
     q = []
@@ -188,7 +237,6 @@ class BezierCurvePlanner():
         self._srv_plan_bezier_curve_name = '/bezier/plan_arm_trajectory'
         self._current_arm_joint_state = []
         self.joint_state = JointState()
-        self._flag_recv_traj = False
         self._flag_planing = False
         self._arm_traj_state = planArmState()
         self._arm_traj_state.is_finished = False
@@ -340,11 +388,19 @@ class BezierCurvePlanner():
         try:
             plan_service = rospy.ServiceProxy(service_name, planArmTrajectoryBezierCurve)
             res = plan_service(req)
-            time.sleep(0.5)
-            self._flag_planing = True
-            self.wait_finish(timeout=timeout)  
-            self._flag_planing = False
-            return res.success
+            if res.success:
+                self._arm_traj_state.is_finished = False # update state
+                self._arm_traj_state.progress = 0
+                time.sleep(0.5)
+                self._flag_planing = True                # set flag
+                if self.wait_finish(timeout=timeout):  
+                    self._flag_planing = False
+                    return True
+                else:
+                    self._flag_planing = False                # set flag
+                    return False
+            else:
+                return False
         except rospy.ServiceException as e:
             rospy.logerr(f"Service call failed: {e}")
             return False
@@ -385,6 +441,7 @@ def main():
     tact_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/action_files/right_hand.tact")
     print(tact_path)
     action_frames = load_action_frames_file(tact_path)
+    dump_action_data_to_tact_file(action_frames, "test.json")
     if not action_frames:
         return
     print("last q: ", last_q_from_action_frames(action_frames))
