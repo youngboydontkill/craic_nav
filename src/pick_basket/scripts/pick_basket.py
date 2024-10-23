@@ -30,7 +30,7 @@ class PickBasketService(object):
         self._arm_controller = ControlArm(model_file_path)
         
         """ Config Variables """
-        self._handup_z_offset = 0.20  # 手抬高 handup_z_offset m
+        self._handup_z_offset = 0.23  # 手抬高 handup_z_offset m
 
         self._holdon_pose = Pose(
             position=Point(x=0.411445, y=-0.299152, z=0.20872299999999996),
@@ -57,7 +57,7 @@ class PickBasketService(object):
         start_pose.position = Point(0.40, -0.48, 1.11)
         start_pose.orientation = Quaternion(-0.3355, -0.76072, 0.15, 0.53)
         pick_pose = copy.deepcopy(ee_pose)
-        success, pick_waypoints = self._arm_controller.get_interpolate_trajectory(ready_q, start_pose, pick_pose, 4.8, 5)
+        success, pick_waypoints = self._arm_controller.get_interpolate_trajectory(ready_q, start_pose, pick_pose, 4.5, 5)
         if not success: # 逆解失败，返回None
             rospy.loginfo("calculate_pick_basket_arm_traj, get_interpolate_trajectory failed!")
             return result
@@ -83,8 +83,8 @@ class PickBasketService(object):
             pushback_action_frames_rad(action_frames=traj1_action_frames, time_gap=time_gap, q_target_rad= [0.0]*7 + q)
         
         # traj2:
-        pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=2.2, q_target_rad=[0.0]*7 + handup_q)
-        pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=2.2, q_target_rad=[0.0]*7 + pick_q)
+        pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=2.0, q_target_rad=[0.0]*7 + handup_q)
+        pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=2.0, q_target_rad=[0.0]*7 + pick_q)
 
         return True, traj1_action_frames, traj2_action_frames
     
@@ -174,7 +174,7 @@ class PickBasketService(object):
 
         # traj2 
         pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=2.0, q_target_rad= [0.0]*7 + handup_q)
-        pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=1.5, q_target_rad= [0.0]*7 + pushdown_q)
+        pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=1.3, q_target_rad= [0.0]*7 + pushdown_q)
         pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=0.1, q_target_rad= [0.0]*7 + pushdown_q)
 
         # 返回放置轨迹和抬手归位轨迹
@@ -196,7 +196,7 @@ class PickBasketService(object):
         
         # 设置手臂外部控制
         self._arm_controller.change_arm_ctrl_mode(2)
-        time.sleep(2)
+        time.sleep(1.0)
 
         dump_action_data_to_tact_file(traj1_action_frames, 'putdown1.tact')
         dump_action_data_to_tact_file(traj2_action_frames, 'putdown2.tact')
@@ -208,7 +208,7 @@ class PickBasketService(object):
             return False
 
         # 松开手
-        time.sleep(1.0)
+        time.sleep(0.5)
         self._hand_controller.release()
 
         # 2. 执行轨迹2
@@ -272,11 +272,11 @@ if __name__ == "__main__":
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
         # 0.421445, -0.059152, 0.208723
-        if pick_basket_service.pick_basket(pick_position = Point(0.411445, -0.059152, 0.208723)):
+        if pick_basket_service.pick_basket(pick_position = Point(0.421445, -0.059152, 0.178723)):
         # if pick_basket_service.putdown_basket(putdown_position = Point(0.431445, -0.079152, 0.20723)):
             time.sleep(1.5)
             # 放置回去
-            pick_basket_service.putdown_basket(putdown_position = Point(0.431445, -0.079152, 0.20723)) 
+            pick_basket_service.putdown_basket(putdown_position = Point(0.431445, -0.059152, 0.17723)) 
             rate.sleep()
             rospy.signal_shutdown("Pick basket finished!")
             break
