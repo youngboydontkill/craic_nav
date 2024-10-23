@@ -339,6 +339,10 @@ AprilTagDetectionArray TagDetector::detectTags (
     // TODO solvePnP[Ransac] better?
     std::vector<cv::Point3d > standaloneTagObjectPoints;
     std::vector<cv::Point2d > standaloneTagImagePoints;
+    std::cout << "standaloneTagImagePoints:" << std::endl;
+    for (const auto& point : standaloneTagImagePoints) {
+        std::cout << "Point2d(" << point.x << ", " << point.y << ")" << std::endl;
+    }
     addObjectPoints(tag_size/2, cv::Matx44d::eye(), standaloneTagObjectPoints);
     addImagePoints(detection, standaloneTagImagePoints);
     Eigen::Isometry3d transform = getRelativeTransform(standaloneTagObjectPoints,

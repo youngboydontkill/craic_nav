@@ -1,10 +1,12 @@
 #! /usr/bin/env python
-
+import time
 import rospy
 from apriltag_ros.msg import AprilTagDetectionArray
 from geometry_msgs.msg import TransformStamped
 import tf2_ros
 import tf2_geometry_msgs
+from dynamic_biped.msg import robotHeadMotionData  # 头部电机控制
+from joint_state_publisher import JointStatePublisher
 
 class ARControlNode(object):
     def __init__(self):
@@ -12,9 +14,26 @@ class ARControlNode(object):
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
         self.tf_broadcaster = tf2_ros.TransformBroadcaster()
-
+        self._head_traj_pub = rospy.Publisher("/robot_head_motion_data", robotHeadMotionData, queue_size=10)
         self.publisher = rospy.Publisher('/robot_tag_info', AprilTagDetectionArray, queue_size=10)
         self.subscription = rospy.Subscriber('/tag_detections', AprilTagDetectionArray, self.tag_callback)
+    def pub_kuavo_head_traj(self, from_joint_state, target_joint_state):
+        # 头部包含两个电机，数据格式为长度为 2 的数组
+        # 第一个值代表水平方向，范围 -30 ~ 30
+        # 第二个值代表竖直方向，范围 -25 ~ 25
+        # 按照每次 3 度进行插值处理
+        head_traj_msg = robotHeadMotionData()
+
+        step = 3 if target_joint_state[0] > from_joint_state[0] else -3
+        for i in range(from_joint_state[0], target_joint_state[0], step):
+            head_traj_msg.joint_data = [i, from_joint_state[1]]
+            self._head_traj_pub.publish(head_traj_msg)
+            time.sleep(0.1)
+        step = 3 if target_joint_state[1] > from_joint_state[1] else -3
+        for i in range(from_joint_state[1], target_joint_state[1], step):
+            head_traj_msg.joint_data = [target_joint_state[0], i]
+            self._head_traj_pub.publish(head_traj_msg)
+            time.sleep(0.1)
 
     def tag_callback(self, msg):
         new_msg = AprilTagDetectionArray()
@@ -49,6 +68,7 @@ class ARControlNode(object):
     
         # 发布消息
         self.publisher.publish(new_msg)
+    
 
     def broadcast_transform(self, pose, tag_id):
         transform_stamped = TransformStamped()
