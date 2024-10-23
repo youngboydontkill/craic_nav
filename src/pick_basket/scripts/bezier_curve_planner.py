@@ -20,7 +20,7 @@ from dynamic_biped.msg import planArmState
 INIT_ARM_POS = [20, 0, 0, -30, 0, 0, 0, 20, 0, 0, -30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 START_FRAME_TIME = 0
 x_shift = START_FRAME_TIME - 1
-KEYFRAME_FACTOR = 50
+KEYFRAME_FACTOR = 80
 
 def add_init_frame(frames):
     action_data = {}

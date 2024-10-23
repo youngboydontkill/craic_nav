@@ -169,10 +169,10 @@ class PickBasketService(object):
 
         # traj1
         pushback_action_frames_rad(action_frames=traj1_action_frames, time_gap=3.5, q_target_rad= [0.0]*7 + handup_q)
-        pushback_action_frames_rad(action_frames=traj1_action_frames, time_gap=4.5, q_target_rad= [0.0]*7 + pushdown_q)
+        pushback_action_frames_rad(action_frames=traj1_action_frames, time_gap=3.5, q_target_rad= [0.0]*7 + pushdown_q)
 
         # traj2 
-        pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=8.5, q_target_rad= [0.0]*7 + handup_q)
+        pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=6.5, q_target_rad= [0.0]*7 + handup_q)
         pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=4.5, q_target_rad= [0.0]*7 + pushdown_q)
         pushfront_action_frames_rad(action_frames=traj2_action_frames, time_gap=0.5, q_target_rad= [0.0]*7 + pushdown_q)
 
@@ -270,7 +270,8 @@ if __name__ == "__main__":
     
     rate = rospy.Rate(10)
     while not rospy.is_shutdown():
-        if pick_basket_service.pick_basket(pick_position = Point(0.411445, -0.079152, 0.208723)):
+        # 0.421445, -0.059152, 0.208723
+        if pick_basket_service.pick_basket(pick_position = Point(0.411445, -0.059152, 0.208723)):
         # if pick_basket_service.putdown_basket(putdown_position = Point(0.431445, -0.079152, 0.20723)):
             time.sleep(1.5)
             # 放置回去
