@@ -37,7 +37,7 @@ def add_init_frame(frames):
                         action_data[key].append([
                             [0, math.radians(INIT_ARM_POS[key-1])],
                             [0, math.radians(INIT_ARM_POS[key-1])],
-                            [0, 0],
+                            [0, math.radians(INIT_ARM_POS[key-1])],
                 ])
             if value is not None:
                 CP = attribute[str(key)]["CP"]
@@ -221,35 +221,27 @@ def first_q_from_action_frames(action_frames) -> list:
         q.append(start_point_i)
     return q
 
-class BezierCurvePlanner():
+class ArmJointPublisher():
     def __init__(self):
-        """ Variables """
-        self._srv_plan_bezier_curve_name = '/bezier/plan_arm_trajectory'
-        self._current_arm_joint_state = []
-        self.joint_state = JointState()
-        self._flag_planing = False
-        self._arm_traj_state = planArmState()
-        self._arm_traj_state.is_finished = False
-        self._arm_traj_state.progress = 0
+        self.kuavo_arm_traj_pub = rospy.Publisher('/kuavo_arm_traj', JointState, queue_size=1, tcp_nodelay=True)
+        self._traj_sub = rospy.Subscriber('/bezier/arm_traj', JointTrajectory, self._traj_callback,queue_size=1, tcp_nodelay=True)
 
-        """ ROS  """
-        self.mpc_obs_sub = rospy.Subscriber('/humanoid_mpc_observation', mpc_observation, self._mpc_obs_callback)
-        self.kuavo_arm_traj_pub = rospy.Publisher('/kuavo_arm_traj', JointState, queue_size=10)
-        self._traj_sub = rospy.Subscriber('/bezier/arm_traj', JointTrajectory, self._traj_callback)
-        self._sub_arm_traj_state = rospy.Subscriber("/bezier/arm_traj_state", planArmState, self._arm_traj_state_callback)
-        
+        self.joint_state = JointState()
+        self._running = True
+        self._flag_publish = False
+
         """ Thread """
-        self.running = True
-        self.publish_thread = threading.Thread(target=self.publish_loop)
+        self.publish_thread = threading.Thread(target=self._publish_loop)
         self.publish_thread.start()
-    def _arm_traj_state_callback(self, msg):
-        """ 轨迹规划状态回调函数
-        :param msg: planArmState
-        """
-        if not self._flag_planing:
-            return
-        
-        self._arm_traj_state = msg
+
+    def start_publish(self):
+        self._flag_publish = True
+
+    def stop_publish(self):
+        self._flag_publish = False
+
+    def stop(self):
+        self._running = False
 
     def _traj_callback(self, msg):
         if len(msg.points) == 0:
@@ -277,6 +269,48 @@ class BezierCurvePlanner():
         self.joint_state.position = [math.degrees(pos) for pos in point.positions[:14]]
         self.joint_state.velocity = [math.degrees(vel) for vel in point.velocities[:14]]
         self.joint_state.effort = [0] * 14
+        self.kuavo_arm_traj_pub.publish(self.joint_state)
+
+    def _publish_loop(self):
+        rate = 100
+        while not rospy.is_shutdown() and self._running:
+            try:
+                if len(self.joint_state.position) == 0:
+                    continue
+                if not self._flag_publish:
+                    continue
+                self.kuavo_arm_traj_pub.publish(self.joint_state)
+            except Exception as e:
+                rospy.logerr(f"Failed to publish arm trajectory: {e}")
+            except KeyboardInterrupt:
+                break
+            rospy.sleep(1/rate)
+
+class BezierCurvePlanner():
+    def __init__(self):
+        """ Variables """
+        self._srv_plan_bezier_curve_name = '/bezier/plan_arm_trajectory'
+        self._current_arm_joint_state = []
+        # joint_state = JointState()
+        self._flag_planing = False
+        self._arm_traj_state = planArmState()
+        self._arm_traj_state.is_finished = False
+        self._arm_traj_state.progress = 0
+
+        """ ROS  """
+        self.mpc_obs_sub = rospy.Subscriber('/humanoid_mpc_observation', mpc_observation, self._mpc_obs_callback)
+        self._sub_arm_traj_state = rospy.Subscriber("/bezier/arm_traj_state", planArmState, self._arm_traj_state_callback)
+
+        self._arm_joint_publisher = ArmJointPublisher() 
+
+    def _arm_traj_state_callback(self, msg):
+        """ 轨迹规划状态回调函数
+        :param msg: planArmState
+        """
+        if not self._flag_planing:
+            return
+        
+        self._arm_traj_state = msg
 
     def _mpc_obs_callback(self, msg):
         self._current_arm_joint_state = msg.state.value[24:]
@@ -380,15 +414,18 @@ class BezierCurvePlanner():
             plan_service = rospy.ServiceProxy(service_name, planArmTrajectoryBezierCurve)
             res = plan_service(req)
             if res.success:
-                self._arm_traj_state.is_finished = False # update state
+                self._arm_joint_publisher.start_publish()   # start publish
+                self._arm_traj_state.is_finished = False    # update state
                 self._arm_traj_state.progress = 0
                 time.sleep(0.5)
-                self._flag_planing = True                # set flag
+                self._flag_planing = True                   # set flag
                 if self.wait_finish(timeout=timeout):  
                     self._flag_planing = False
+                    self._arm_joint_publisher.stop_publish()
                     return True
                 else:
                     self._flag_planing = False                # set flag
+                    self._arm_joint_publisher.stop_publish()
                     return False
             else:
                 return False
@@ -411,35 +448,22 @@ class BezierCurvePlanner():
                 return False
             rospy.sleep(0.1)  # 防止CPU占用过高
 
-    def publish_loop(self):
-        rate = 1000
-        while not rospy.is_shutdown() and self.running:
-            try:
-                if len(self.joint_state.position) == 0:
-                    continue
-                if not self._flag_planing:
-                    continue
-                self.kuavo_arm_traj_pub.publish(self.joint_state)
-            except Exception as e:
-                rospy.logerr(f"Failed to publish arm trajectory: {e}")
-            except KeyboardInterrupt:
-                break
-            time.sleep(1.0 / rate)
 def main():
     rospy.init_node("bezier_curve_planner_demo_node")
     planner = BezierCurvePlanner()
 
-    tact_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/action_files/right_hand.tact")
+    tact_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/action_files/pick1.tact")
     print(tact_path)
     action_frames = load_action_frames_file(tact_path)
-    dump_action_data_to_tact_file(action_frames, "test.json")
+    
     if not action_frames:
         return
+    
     print("last q: ", last_q_from_action_frames(action_frames))
-    # append_action_frames(action_frames, 3.50, [0.0]*14)
-    print("last q: ", last_q_from_action_frames(action_frames))
+
     rospy.loginfo("Planning arm trajectory...")
     planner.change_arm_ctrl_mode(2) # change arm control mode
+
     success = planner.plan(action_frames)
     if success:
         rospy.loginfo("Arm trajectory planned successfully")

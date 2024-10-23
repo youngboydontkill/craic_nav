@@ -16,9 +16,8 @@ from rospy_message_converter import json_message_converter
 from pydrake.all import StartMeshcat
 from kuavoRobotSDK import kuavo
 from arm_ik import ArmIk
-from cubicspline_planner import CubicsplinePlanner
 from bezier_curve_planner import BezierCurvePlanner
-
+from bezier_curve_planner import (load_action_frames_file)
 # 假设这是你的逆解函数
 def _inverse_kinematics(arm_ik:ArmIk, q0:list, target_pose)->list:
     if len(q0) != 7:
@@ -83,7 +82,6 @@ class ControlArm(object):
         meshcat = StartMeshcat()
         self._arm_ik = ArmIk(model_file_path, end_frames_name, meshcat)
         self._arm_ik.init_state(0.0, 0.0, [0] * 14)
-        self._cubicspline_planner = CubicsplinePlanner()
         self._bezier_curve_planner = BezierCurvePlanner()
 
     def IK(self, q0:list, target_pose:Pose)->list:
@@ -286,6 +284,12 @@ if __name__ == "__main__":
                                        '../../ros_robotModel/biped_s3/urdf/biped_s3_arm.urdf')
     arm_controller = ControlArm(model_file_path)
 
+    tact_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/action_files/pick1.tact")
+
+    action_frames = load_action_frames_file(tact_path)
+    time.sleep(0.5)
+    arm_controller.execute_action_frames(action_frames)
+
     # Test pre-programed traj
-    test_pre_programed_traj(arm_controller)
+    # test_pre_programed_traj(arm_controller)
     exit(0)
