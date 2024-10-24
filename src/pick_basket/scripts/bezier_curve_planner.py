@@ -9,13 +9,14 @@ import time
 import math
 import numpy as np
 from common.bezier_utils import Point, CurveCalculator
-from dynamic_biped.srv import planArmTrajectoryBezierCurve, planArmTrajectoryBezierCurveRequest
-from dynamic_biped.msg import bezierCurveCubicPoint, jointBezierTrajectory
-from dynamic_biped.srv import changeArmCtrlModeOCS2
-from ocs2_msgs.msg import mpc_observation
 from sensor_msgs.msg import JointState
 from trajectory_msgs.msg import JointTrajectory
-from dynamic_biped.msg import planArmState
+from pick_basket.msg import planArmState
+from pick_basket.msg import bezierCurveCubicPoint, jointBezierTrajectory
+from pick_basket.srv import changeArmCtrlModeOCS2
+from pick_basket.srv import planArmTrajectoryBezierCurve, planArmTrajectoryBezierCurveRequest
+from ocs2_msgs.msg import mpc_observation
+
 
 INIT_ARM_POS = [20, 0, 0, -30, 0, 0, 0, 20, 0, 0, -30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 START_FRAME_TIME = 0

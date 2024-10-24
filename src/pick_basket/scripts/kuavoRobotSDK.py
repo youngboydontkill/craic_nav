@@ -7,9 +7,9 @@ import numpy as np
 from sensor_msgs.msg import JointState
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from dynamic_biped.msg import robotHandPosition
-from dynamic_biped.srv import changeArmCtrlModeOCS2, changeArmCtrlModeOCS2Request
 from dynamic_biped.msg import armTargetPoses
-from dynamic_biped.srv import planArmTrajectoryCubicSpline, planArmTrajectoryCubicSplineRequest
+from pick_basket.srv import changeArmCtrlModeOCS2, changeArmCtrlModeOCS2Request
+from pick_basket.srv import planArmTrajectoryCubicSpline, planArmTrajectoryCubicSplineRequest
 
 class kuavo:
     def __init__(self, name):

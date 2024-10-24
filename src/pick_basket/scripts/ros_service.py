@@ -8,12 +8,12 @@ import copy
 import numpy as np
 from typing import Tuple
 from enum import Enum
-from pick_basket import PickBasketService
+from pick_basket_service import PickBasketService
 from close_to_tag import CloseToTagNode
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ""))
 from common.config import Config
 from geometry_msgs.msg import Pose, Point, Quaternion
-from dynamic_biped.srv import pickBasket, pickBasketResponse
+from pick_basket.srv import pickBasketSrv, pickBasketSrvResponse
 from apriltag_ros.msg import AprilTagDetectionArray
 
 class StateMachine:
@@ -42,7 +42,7 @@ class PickBasketRosService:
     def __init__(self):
         # 初始化ROS节点
         rospy.init_node('pick_basket_service_node')
-        self.service = rospy.Service('pick_basket', pickBasket, self.handle_pick_basket)
+        self.service = rospy.Service('pick_basket', pickBasketSrv, self.handle_pick_basket)
         rospy.loginfo("Pick basket service is ready to handle requests.")
 
         self._pick_basket_service = PickBasketService()

@@ -7,8 +7,8 @@ import math
 import time
 from sensor_msgs.msg import JointState
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
-from dynamic_biped.srv import planArmTrajectoryCubicSpline, planArmTrajectoryCubicSplineRequest
-from dynamic_biped.msg import planArmState
+from pick_basket.msg import planArmState
+from pick_basket.srv import planArmTrajectoryCubicSpline, planArmTrajectoryCubicSplineRequest
 from ocs2_msgs.msg import mpc_observation
 
 class CubicsplinePlanner:

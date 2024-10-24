@@ -5,8 +5,6 @@ import os
 import time
 import rospy
 import copy
-import math
-from threading import Thread
 from common.utils import rpy_to_orientation
 from common.config import Config
 from control_hand import ControlHand
