@@ -25,8 +25,6 @@ class kuavo:
         # 切换手臂模式
         self._arm_ctrl_mode_client = rospy.ServiceProxy("/arm_traj_change_mode", changeArmCtrlModeOCS2)
 
-        self._srv_plan_arm_traj_cubicspline = rospy.ServiceProxy('/cubic_spline/plan_arm_trajectory', planArmTrajectoryCubicSpline)
-
     def _srv_changeArmCtrlMode(self, control_mode)->bool:
         try:
             request = changeArmCtrlModeOCS2Request()
@@ -90,37 +88,6 @@ class kuavo:
         # print("values:", len(arm_target_poses_msg.values))
         self._pub_kuavo_arm_target.publish(arm_target_poses_msg)
 
-    def plan_arm_traj_cubicspline(self, times:list, l_r_joint_positions:list):
-        rospy.wait_for_service('/cubic_spline/plan_arm_trajectory')
-        request = planArmTrajectoryCubicSplineRequest()
-        joint_trajectory = JointTrajectory()
-        for i in range(len(times)):
-            joint_trajectory.points.append(JointTrajectoryPoint())
-            joint_trajectory.points[-1].positions = l_r_joint_positions[i]
-            joint_trajectory.points[-1].time_from_start = rospy.Duration(times[i])
-        request.joint_trajectory = joint_trajectory
-        response = self._srv_plan_arm_traj_cubicspline(request)
-
-        return response.success
-
-def deg_to_rad(deg):
-    return math.radians(deg)
-def test_plan_arm_traj_cubicspline(kuavo_robot:kuavo):
-    positions = [
-        [deg_to_rad(angle) for angle in [0,0,0,0,0,0,0,-3,-10,-15,-15,20,-10,10]],
-        [deg_to_rad(angle) for angle in [0,0,0,0,0,0,0,-6,-20,-25,-25,26,-14,16]],
-        [deg_to_rad(angle) for angle in [0,0,0,0,0,0,0,-11,-40,-24,-25,26,-14,16]],
-        [deg_to_rad(angle) for angle in [0,0,0,0,0,0,0,-35,-40,-12,-30,4,-14,16]],
-        [deg_to_rad(angle) for angle in [0,0,0,0,0,0,0,-35,-20,-5,-55,50,-30,10]],
-        [0,0,0,0,0,0,0,-0.78, 0.07, 0.56, -0.69, 1.15, -0.14, -0.02],
-        [0,0,0,0,0,0,0,-0.94, 0.095, 0.399, -1.11, 1.14, -0.04, 0.42],
-        [0,0,0,0,0,0,0,-0.87, -0.35, 0.12, -1.19, 0.84, -0.45, 0.55]
-    ]
-
-    time_from_starts = [4, 6, 8, 10, 12, 14, 16, 18]
-    res = kuavo_robot.plan_arm_traj_cubicspline(time_from_starts, positions)
-    print("plan_arm_traj_cubicspline result:", res)
-
 if __name__ == "__main__":
     rospy.init_node('kuavo_sdk_demo_node', anonymous=True)
     kuavo_robot = kuavo("kuavo_robot")
@@ -145,5 +112,3 @@ if __name__ == "__main__":
     kuavo_robot.set_robot_arm_ctl_mode(2)
     time.sleep(2.0)
     kuavo_robot.set_kuavo_arm_target_poses(times, values)
-
-    # test_plan_arm_traj_cubicspline(kuavo_robot)

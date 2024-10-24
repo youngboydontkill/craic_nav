@@ -10,7 +10,6 @@ from typing import Tuple
 from enum import Enum
 from pick_basket_service import PickBasketService
 from close_to_tag import CloseToTagNode
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ""))
 from common.config import Config
 from geometry_msgs.msg import Pose, Point, Quaternion
 from pick_basket.srv import pickBasketSrv, pickBasketSrvResponse
@@ -46,14 +45,18 @@ class PickBasketRosService:
         rospy.loginfo("Pick basket service is ready to handle requests.")
 
         self._pick_basket_service = PickBasketService()
-        # TODO: 调试站立抓取期望位置
-        expected_offset=[-0.5941477310174345, -0.05, 0] # xyz
-        threshold = [0.05, 0.05, np.radians(20)]
-        self._robot_control = CloseToTagNode(tag_id=1, expected_offset=expected_offset, threshold=threshold)
 
         self._config = Config(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
-                                           '../config/config.json'))
+                                    '../config/config.json'))
         
+        # TODO: 调试站立抓取期望位置
+        expected_offset= self._config.stand_params["expected_offset"] # xyz
+        threshold = [self._config.stand_params["x_threshold"], 
+                     self._config.stand_params["y_threshold"], 
+                     np.radians(self._config.stand_params["yaw_deg_threshold"])]
+        
+        self._robot_control = CloseToTagNode(tag_id=1, expected_offset=expected_offset, threshold=threshold)
+
         """ Config Variables """
         self._tag_pose = Pose()
         self._tag_pose.position = Point(0.431445, -0.079152, 0.218723)
@@ -93,7 +96,7 @@ class PickBasketRosService:
             return
         
     def handle_pick_basket(self, req):
-        res = pickBasketResponse()
+        res = pickBasketSrvResponse()
         res.result = True
         res.message = "success"
         # 根据请求执行动作

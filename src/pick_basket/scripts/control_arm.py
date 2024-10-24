@@ -18,7 +18,8 @@ from kuavoRobotSDK import kuavo
 from arm_ik import ArmIk
 from bezier_curve_planner import BezierCurvePlanner
 from bezier_curve_planner import (load_action_frames_file)
-# 假设这是你的逆解函数
+
+# 逆解函数
 def _inverse_kinematics(arm_ik:ArmIk, q0:list, target_pose)->list:
     if len(q0) != 7:
         raise ValueError("q0 长度必须为 7")
@@ -235,24 +236,6 @@ class ControlArm(object):
         self._kuavo.set_mpc_arm_traj([1.5], [[0,0,0,-0,0,0,0,0,0,0,-0,0,0,0]])
         time.sleep(1.5)
      
-def test_pre_programed_traj(arm_controller:ControlArm):
-    ready_traj_path = '/root/dev/kuavo_ros_application/src/pick_basket/config/r_ready_traj2.json'
-    
-    goback_traj_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                       '../config/r_goback_traj.json')
-    
-    ready_traj = arm_controller.load_traj(ready_traj_path)
-
-    index = 0
-    for points in ready_traj.joint_trajectory.points:
-        if index % 4 == 0:
-            deg_q = [round(math.degrees(rad), 2) for rad in points.positions]
-            print(deg_q)
-        index += 1    
-    arm_controller.change_arm_ctrl_mode(2)
-    time.sleep(2.5)
-    _, time_cost = arm_controller.execute_traj(ready_traj)
-    
 def test_pre_defined_traj(arm_controller:ControlArm):
     positions =[[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
                 [-3, -10, -15, -15, 20, -10, 10],
@@ -290,6 +273,4 @@ if __name__ == "__main__":
     time.sleep(0.5)
     arm_controller.execute_action_frames(action_frames)
 
-    # Test pre-programed traj
-    # test_pre_programed_traj(arm_controller)
     exit(0)

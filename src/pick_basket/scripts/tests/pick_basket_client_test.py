@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import rospy
-from dynamic_biped.srv import pickBasket, pickBasketRequest
+from pick_basket.srv import pickBasketSrv, pickBasketSrvRequest
 import signal
 import sys
 
@@ -15,10 +15,10 @@ def pick_basket_client(action, tag_id):
     rospy.wait_for_service('pick_basket')
     try:
         # 创建服务代理
-        pick_basket = rospy.ServiceProxy('pick_basket', pickBasket)
+        pick_basket = rospy.ServiceProxy('pick_basket', pickBasketSrv)
         
         # 创建请求对象
-        req = pickBasketRequest()
+        req = pickBasketSrvRequest()
         req.action = action
         req.tag_id = tag_id
         

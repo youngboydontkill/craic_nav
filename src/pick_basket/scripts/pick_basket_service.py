@@ -28,15 +28,18 @@ class PickBasketService(object):
         self._arm_controller = ControlArm(model_file_path)
         
         """ Config Variables """
-        self._handup_z_offset = 0.23  # 手抬高 handup_z_offset m
-
         self._holdon_pose = Pose(
             position=Point(x=0.411445, y=-0.299152, z=0.20872299999999996),
             orientation=Quaternion(x=-0.53, y=-0.49, z=0.468, w=0.506))
         
     def _calculate_pick_basket_arm_traj(self, ee_pose:Pose) \
         -> Tuple[bool, any, any]:
-        
+        """
+            计算抓取篮子动作轨迹
+            -----------
+            pose: 抓取 Basket 的目标位置
+            return: [bool, action_frames1, action_frames2]
+        """
         result = [False, None, None]
         
         if ee_pose is None:
@@ -67,7 +70,7 @@ class PickBasketService(object):
 
         pick_q = pick_waypoints[-1][1]
         handup_pose = copy.deepcopy(ee_pose)
-        handup_pose.position.z += self._handup_z_offset # 抬高（单位m）
+        handup_pose.position.z += self._config.handup_z_offset # 抬高（单位m）
         handup_q = self._arm_controller.IK(pick_q, handup_pose)
         if handup_q is None:
             rospy.loginfo("calculate_pushdown_basket_arm_traj, ik handup pose failed!")
@@ -144,7 +147,7 @@ class PickBasketService(object):
 
         # handup 
         handup_pose = copy.deepcopy(pose)
-        handup_pose.position.z += self._handup_z_offset - 0.00 # 抬高（单位m）
+        handup_pose.position.z += self._config.handup_z_offset - 0.00 # 抬高（单位m）
         handup_pose.orientation = rpy_to_orientation(self._config.handup_pose)
         print("------------ calculate_pushdown_basket_arm_traj, handup_pose: \n", handup_pose)
         handup_q = self._arm_controller.IK(last_q, handup_pose)
