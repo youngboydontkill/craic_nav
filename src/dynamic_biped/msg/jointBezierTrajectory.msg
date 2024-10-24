@@ -1,1 +1,0 @@
-dynamic_biped/bezierCurveCubicPoint[] bezier_curve_points

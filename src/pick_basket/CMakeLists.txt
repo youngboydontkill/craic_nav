@@ -14,6 +14,8 @@ find_package(catkin REQUIRED COMPONENTS
   std_msgs
   tf
   message_generation
+  geometry_msgs
+  trajectory_msgs
 )
 
 ## System dependencies are found with CMake's conventions
@@ -50,16 +52,21 @@ find_package(catkin REQUIRED COMPONENTS
 ##   * add every package in MSG_DEP_SET to generate_messages(DEPENDENCIES ...)
 
 ## Generate messages in the 'msg' folder
-# add_message_files(
-#   FILES
-#   robotHandPosition.msg
-# )
+add_message_files(
+  FILES
+  planArmState.msg
+  bezierCurveCubicPoint.msg
+  jointBezierTrajectory.msg
+)
 
 ## Generate services in the 'srv' folder
-# add_service_files(
-#   FILES
-#   pickBasket.srv
-# )
+add_service_files(
+  FILES
+  pickBasketSrv.srv
+  changeArmCtrlModeOCS2.srv
+  planArmTrajectoryCubicSpline.srv
+  planArmTrajectoryBezierCurve.srv
+)
 
 ## Generate actions in the 'action' folder
 # add_action_files(
@@ -73,6 +80,8 @@ generate_messages(
   DEPENDENCIES
   sensor_msgs#   std_msgs
   std_msgs
+  geometry_msgs
+  trajectory_msgs
 )
 
 ################################################

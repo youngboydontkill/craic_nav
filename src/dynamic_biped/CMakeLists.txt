@@ -14,7 +14,6 @@ find_package(catkin REQUIRED COMPONENTS
   message_generation
   rospy
   geometry_msgs
-  trajectory_msgs
 )
 
 ## System dependencies are found with CMake's conventions
@@ -62,9 +61,6 @@ add_message_files(
   robotHandPosition.msg
   robotHeadMotionData.msg
   armTargetPoses.msg
-  planArmState.msg
-  bezierCurveCubicPoint.msg
-  jointBezierTrajectory.msg
 )
 
 ## Generate services in the 'srv' folder
@@ -78,10 +74,6 @@ add_service_files(
   controlEndHand.srv
   playmusic.srv
   recordmusic.srv
-  changeArmCtrlModeOCS2.srv
-  pickBasket.srv
-  planArmTrajectoryCubicSpline.srv
-  planArmTrajectoryBezierCurve.srv
 )
 
 ## Generate actions in the 'action' folder
@@ -96,7 +88,6 @@ generate_messages(
   DEPENDENCIES
   std_msgs
   geometry_msgs
-  trajectory_msgs
 )
 
 ################################################
