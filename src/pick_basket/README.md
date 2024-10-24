@@ -51,6 +51,14 @@ catkin build ocs2_msgs dynamic_biped pick_basket apriltag_ros
 
 ### 启动 ocs2 节点
 首先需要先启动 ocs2 节点，详细操作步骤阅读请[参考文档](https://www.lejuhub.com/highlydynamic/craic_code_repo/-/blob/beta/readme.md)。
+
+由于我们的节点依赖`humanoid_plan_arm_trajectory`手臂规划节点，因此请你在 OCS2 对应的 launch 文件中添加如下内容：
+
+```bash
+    # 在 load_normal_controller_mujoco_nodelet.launch 和 load_kuavo_real.launch 添加如下内容启动 humanoid_plan_arm_trajectory 节点
+    <include file="$(find humanoid_plan_arm_trajectory)/launch/humanoid_plan_arm_trajectory.launch"/>
+```
+
 ```bash
 git clone https://www.lejuhub.com/highlydynamic/craic_code_repo.git
 git checkout beta
