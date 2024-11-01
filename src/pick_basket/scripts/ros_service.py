@@ -121,7 +121,7 @@ class PickBasketRosService:
         self._state_machine.set_state(StateMachine.State.Picking)
         
         # 靠近桌子， 到达可抓取范围
-        # self._robot_control.close_to_tag_step_by_step()
+        self._robot_control.close_to_tag_step_by_step()
         rospy.loginfo(f"Attempting to pick basket, close to desktop finish!")
         
         # 抓取前判断是否可以抓取到
