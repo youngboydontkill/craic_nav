@@ -1,4 +1,5 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 
 import rospy
 import tf2_ros
@@ -14,8 +15,8 @@ basket_tag_id = 0
 desktop_tag_id = 1
 basket_tag_size = 0.05
 desktop_tag_size = 0.05
-basket_tag_position = Point(0.801, 0.50, 0.77)
-desktop_tag_position = Point(0.801, 0.50, 0.77)
+basket_tag_position = Point(1.2801, 0.50, 0.77)
+desktop_tag_position = Point(1.2801, 0.50, 0.77)
 
 # Convert 60 degrees to radians
 angle_rad = math.radians(30)

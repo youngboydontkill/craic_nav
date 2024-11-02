@@ -55,7 +55,7 @@ class PickBasketRosService:
                      self._config.stand_params["y_threshold"], 
                      np.radians(self._config.stand_params["yaw_deg_threshold"])]
         
-        self._robot_control = CloseToTagNode(tag_id=1, expected_offset=expected_offset, threshold=threshold)
+        self._robot_control = CloseToTagNode(tag_id=7, expected_offset=expected_offset, threshold=threshold)
 
         """ Config Variables """
         self._tag_pose = Pose()
@@ -121,7 +121,7 @@ class PickBasketRosService:
         self._state_machine.set_state(StateMachine.State.Picking)
         
         # 靠近桌子， 到达可抓取范围
-        self._robot_control.close_to_tag_step_by_step()
+        self._robot_control.close_to_tag()
         rospy.loginfo(f"Attempting to pick basket, close to desktop finish!")
         
         # 抓取前判断是否可以抓取到
@@ -158,7 +158,7 @@ class PickBasketRosService:
         self._state_machine.set_state(StateMachine.State.PuttingDown)
 
         # 靠近桌子， 到达可抓取范围
-        self._robot_control.close_to_tag_step_by_step()
+        self._robot_control.close_to_tag()
         rospy.loginfo(f"Attempting to pushdown basket, close to desktop finish!")
         
         # TODO: 实物调试得到最佳放下位置

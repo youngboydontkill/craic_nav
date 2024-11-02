@@ -7,7 +7,7 @@ import sys
 
 PICK_BASKET = 0
 PUSHDOWN_BASKET = 1
-TAG_ID = 0
+TAG_ID = 7
 
 def pick_basket_client(action, tag_id):
     # 等待服务启动
