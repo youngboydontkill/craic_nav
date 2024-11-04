@@ -8,3 +8,7 @@
 # ROS File
 build_isolated/
 devel_isolated/
+build/
+devel/
+logs/
+.catkin_tools/
