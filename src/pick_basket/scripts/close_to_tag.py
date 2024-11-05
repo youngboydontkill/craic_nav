@@ -3,14 +3,27 @@
 import rospy
 import numpy as np
 from tf.transformations import euler_from_quaternion
-from geometry_msgs.msg import Pose
 from ocs2_msgs.msg import footPose, footPoseTargetTrajectories
 from ocs2_msgs.srv import singleStepControl, singleStepControlRequest
 from apriltag_ros.msg import AprilTagDetectionArray
-import tf2_ros
-import geometry_msgs.msg
+from geometry_msgs.msg import Pose, Quaternion
 
+def quaternion_multiply(q1, q2):
+    """ 四元数乘法 """
+    w1, x1, y1, z1 = q1
+    w2, x2, y2, z2 = q2
+    w = w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2
+    x = w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2
+    y = w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2
+    z = w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2
+    return np.array([w, x, y, z])
 
+def rotate_around_y_axis(q, angle):
+    """ 绕y轴旋转angle角度 """
+    sin_half_angle = np.sin(angle / 2)
+    cos_half_angle = np.cos(angle / 2)
+    q_y = np.array([cos_half_angle, 0, sin_half_angle, 0])
+    return quaternion_multiply(q_y, q)
 
 class CloseToTagNode:
     def __init__(self, tag_id, expected_offset=[-0.4, 0, 0], threshold = [0.05, 0.05, np.radians(10)]) -> None:
@@ -27,7 +40,29 @@ class CloseToTagNode:
 
         for detection in msg.detections:
             if detection.id[0] == self._tag_id:
-                self._tag_pose = detection.pose.pose.pose
+                # extract the quaternion
+                current_quaternion = np.array([
+                    detection.pose.pose.pose.orientation.w,
+                    detection.pose.pose.pose.orientation.x,
+                    detection.pose.pose.pose.orientation.y,
+                    detection.pose.pose.pose.orientation.z
+                ])
+                
+                # WARN! WARN! WARN!: apriltag 垂直于桌面表面张贴
+                # 绕y轴旋转-90°
+                rotated_quaternion = rotate_around_y_axis(current_quaternion, np.pi / 2)
+                
+                # update the pose
+                self._tag_pose = Pose()
+                self._tag_pose.orientation = Quaternion(
+                    w=rotated_quaternion[0],
+                    x=rotated_quaternion[1],
+                    y=rotated_quaternion[2],
+                    z=rotated_quaternion[3]
+                )
+                
+                # save the position
+                self._tag_pose.position = detection.pose.pose.pose.position
                 break
 
     def call_single_step_control(self, time_traj, torso_traj):
@@ -204,12 +239,12 @@ class CloseToTagNode:
 if __name__ == "__main__":
     rospy.init_node('close_to_tag_node', anonymous=True)
     
-    desktop_tag_id = 1  # Assuming the desktop tag ID is 1
+    desktop_tag_id = 7  # Assuming the desktop tag ID is 1
     close_to_tag_node = CloseToTagNode(desktop_tag_id)
     while not rospy.is_shutdown():
         import time
         time.sleep(1)
-        close_to_tag_node.close_to_tag_step_by_step()
+        close_to_tag_node.close_to_tag()
         # rospy.sleep(10)
         # close_to_tag_node.backward_specify_distance(-0.5)      
         break
