@@ -15,7 +15,12 @@ find_package(catkin REQUIRED COMPONENTS
   rospy
   geometry_msgs
   sensor_msgs
+  nav_msgs
+  std_srvs
+  apriltag_ros
 )
+
+find_package(Eigen3 REQUIRED)
 
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
@@ -131,8 +136,9 @@ catkin_package(
 ## Specify additional locations of header files
 ## Your package locations should be listed before other locations
 include_directories(
-# include
+  include
   ${catkin_INCLUDE_DIRS}
+  ${EIGEN3_INCLUDE_DIR}
 )
 
 ## Declare a C++ library
@@ -167,6 +173,13 @@ add_executable(joint_state_republisher src/joint_state_republisher.cpp)
 target_link_libraries(joint_state_republisher
   ${catkin_LIBRARIES}
 )
+
+add_executable(tag_tracker_node src/TagTracker.cpp src/PoseTransformer.cpp)
+
+## Link libraries to the executable
+target_link_libraries(tag_tracker_node
+  ${catkin_LIBRARIES})
+
 #############
 ## Install ##
 #############
