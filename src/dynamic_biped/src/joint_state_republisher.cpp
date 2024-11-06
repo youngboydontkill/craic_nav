@@ -75,7 +75,7 @@ private:
             }
 
             joint_state_pub_.publish(joint_state_msg);
-            ROS_INFO("Published joint states to /joint_states");
+            // ROS_INFO("Published joint states to /joint_states");
 
             rate.sleep();
         }
