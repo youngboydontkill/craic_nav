@@ -15,6 +15,7 @@ TagTracker::TagTracker()
 
     // Initialize publishers
     head_orientation_pub_ = nh_.advertise<dynamic_biped::robotHeadMotionData>("/robot_head_motion_data", 10);
+    tag_world_pose_pub_ = nh_.advertise<geometry_msgs::Pose>("/tag_world_pose", 10);  // New publisher for tag world pose
 
     // Initialize services
     one_time_track_srv_ = nh_.advertiseService("one_time_track", &TagTracker::oneTimeTrackService, this);
@@ -52,6 +53,17 @@ void TagTracker::tagInfoCallback(const apriltag_ros::AprilTagDetectionArray::Con
 
 void TagTracker::updateTagWorldPose() {
     tag_pose_world_ = PoseTransformer::transformPoseToWorld(tag_pose_robot_, robot_pose_world_);
+    geometry_msgs::Pose tag_world_pose;
+    tag_world_pose.position.x = tag_pose_world_(0);
+    tag_world_pose.position.y = tag_pose_world_(1);
+    tag_world_pose.position.z = tag_pose_world_(2);
+    tag_world_pose.orientation.x = tag_pose_world_(3);
+    tag_world_pose.orientation.y = tag_pose_world_(4);
+    tag_world_pose.orientation.z = tag_pose_world_(5);
+    tag_world_pose.orientation.w = tag_pose_world_(6);
+
+    tag_world_pose_pub_.publish(tag_world_pose);
+
     // std::cout << "tag_pose_world_ : " << tag_pose_world_ << std::endl;
 }
 

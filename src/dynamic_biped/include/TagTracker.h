@@ -36,6 +36,8 @@ private:
     ros::Publisher head_orientation_pub_;
     ros::ServiceServer one_time_track_srv_;
     ros::ServiceServer continuous_track_srv_;
+    ros::Publisher tag_world_pose_pub_;
+
 
     // State variables
     Eigen::VectorXd robot_pose_world_;  // Robot pose in the world frame (7-dim: pos + quat)
