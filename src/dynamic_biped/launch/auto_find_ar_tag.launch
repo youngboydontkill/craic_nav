@@ -1,7 +1,14 @@
 <launch>
-    <!-- 定义模型路径和GUI选项 -->
-    <arg name="model" default="$(find biped_s4)/urdf/biped_s4_head.urdf"/>
-    <arg name="gui" default="false" />
+    <!-- 定义模型路径选项 -->
+    <arg name = "using_s42" default = "true"/>
+
+    <!-- 4pro模型 -->
+    <arg name="model" if="$(arg using_s42)" default="$(find biped_s42)/urdf/biped_s42_head.urdf"/>
+
+    <!-- 4代模型 -->
+    <!-- <arg name="model" default="$(find biped_s4)/urdf/biped_s4_head.urdf"/> -->
+    <arg name="model" unless="$(arg using_s42)" default="$(find biped_s4)/urdf/biped_s4_head.urdf"/>
+
     <arg name="rvizconfig" default="$(find dynamic_biped)/biped_s4_head.rviz" />
 
     <!-- 发布机器人描述 -->
