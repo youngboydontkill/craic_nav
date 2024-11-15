@@ -14,5 +14,9 @@
     "ready_action_path": "../config/action_files/r_ready.tact",
     "goback_action_path": "../config/action_files/r_goback.tact",
     "handup_action_path": "../config/action_files/r_handup.tact",
-    "handdown_action_path": "../config/action_files/r_handdown.tact"
+    "handdown_action_path": "../config/action_files/r_handdown.tact",
+    "head_orientation": {
+        "yaw_deg": 0,
+        "pitch_deg": 15
+    }
 }
