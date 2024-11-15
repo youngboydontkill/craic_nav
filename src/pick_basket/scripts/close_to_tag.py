@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import rospy
+import copy
 import numpy as np
 from tf.transformations import euler_from_quaternion
 from ocs2_msgs.msg import footPose, footPoseTargetTrajectories
@@ -54,15 +55,17 @@ class CloseToTagNode:
                 
                 # update the pose
                 self._tag_pose = Pose()
-                self._tag_pose.orientation = Quaternion(
-                    w=rotated_quaternion[0],
-                    x=rotated_quaternion[1],
-                    y=rotated_quaternion[2],
-                    z=rotated_quaternion[3]
-                )
+                # 不需要旋转!
+                # self._tag_pose.orientation = Quaternion(
+                #     w=rotated_quaternion[0],
+                #     x=rotated_quaternion[1],
+                #     y=rotated_quaternion[2],
+                #     z=rotated_quaternion[3]
+                # )
+                self._tag_pose.orientation =  copy.deepcopy(detection.pose.pose.pose.orientation)
                 
                 # save the position
-                self._tag_pose.position = detection.pose.pose.pose.position
+                self._tag_pose.position =  copy.deepcopy(detection.pose.pose.pose.position)
                 break
 
     def call_single_step_control(self, time_traj, torso_traj):

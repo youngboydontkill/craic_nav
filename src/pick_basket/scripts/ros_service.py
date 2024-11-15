@@ -238,6 +238,8 @@ class PickBasketRosService:
 if __name__ == "__main__":
     try:
         node = PickBasketRosService()
+        time.sleep(2.0)
+        node.robot_lookdown()
         rospy.spin()
     except rospy.ROSInterruptException:
         pass
