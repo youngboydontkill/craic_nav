@@ -14,6 +14,7 @@ from common.config import Config
 from geometry_msgs.msg import Pose, Point, Quaternion
 from pick_basket.srv import pickBasketSrv, pickBasketSrvResponse
 from apriltag_ros.msg import AprilTagDetectionArray
+from dynamic_biped.msg import robotHeadMotionData
 
 class StateMachine:
     class State(Enum):
@@ -41,11 +42,9 @@ class PickBasketRosService:
     def __init__(self):
         # 初始化ROS节点
         rospy.init_node('pick_basket_service_node')
-        self.service = rospy.Service('pick_basket', pickBasketSrv, self.handle_pick_basket)
         rospy.loginfo("Pick basket service is ready to handle requests.")
 
         self._pick_basket_service = PickBasketService()
-
         self._config = Config(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
                                     '../config/config.json'))
         
@@ -55,7 +54,7 @@ class PickBasketRosService:
                      self._config.stand_params["y_threshold"], 
                      np.radians(self._config.stand_params["yaw_deg_threshold"])]
         
-        self._robot_control = CloseToTagNode(tag_id=1, expected_offset=expected_offset, threshold=threshold)
+        self._robot_control = CloseToTagNode(tag_id=7, expected_offset=expected_offset, threshold=threshold)
 
         """ Config Variables """
         self._tag_pose = Pose()
@@ -68,6 +67,49 @@ class PickBasketRosService:
         """ ROS """
         # 订阅 apriltag 信息 NOTE: 每次都抓取同样的位置，不需要根据 tag 位置抓取
         self._sub_apriltag = rospy.Subscriber("/robot_tag_info", AprilTagDetectionArray, self._detection_callback)
+        self.service = rospy.Service('pick_basket', pickBasketSrv, self.handle_pick_basket)
+        self._head_traj_pub = rospy.Publisher("/robot_head_motion_data", robotHeadMotionData, queue_size=10)
+
+    def control_head(self, yaw, pitch):
+        """
+        yaw: desired yaw angle in degrees
+        pitch: desired pitch angle in degrees
+        """    
+
+        # Print the values
+        print(f"[Tag] Head pitch: {pitch}")
+        print(f"[Tag] Head yaw: {yaw}")
+
+        # Clamp yaw to the range [-30, 30]
+        yaw = max(-30.0, min(30.0, yaw))
+
+        # Clamp pitch to the range [-25, 25]
+        pitch = max(-25.0, min(25.0, pitch))
+
+        # Create and populate the robotHeadMotionData message
+        head_cmd = robotHeadMotionData()
+        head_cmd.joint_data = [0.0, 0.0]  # Initialize with zeros
+        head_cmd.joint_data[0] = yaw  # yaw in degrees
+        head_cmd.joint_data[1] = pitch  # pitch in degrees
+
+        # Publish the command
+        self._head_traj_pub.publish(head_cmd)
+
+    def robot_lookdown(self):
+        """
+            调整头部位置 低头
+        """
+
+        print("ROS service: Adjusting head position to low")
+        self.control_head(self._config.head_orientation["yaw_deg"], self._config.head_orientation["pitch_deg"])
+
+    def robot_head_reset(self):
+        """
+            调整头部位置 低头
+        """
+
+        print("ROS service: Adjusting head position to normal")
+        self.control_head(0, 0)
 
     def _detection_callback(self, msg:AprilTagDetectionArray):
         """
@@ -117,11 +159,14 @@ class PickBasketRosService:
         if not self._state_machine.is_free_state():
             return False, "Robot is busy!"
         
+        # 调整头部位置
+        self.robot_lookdown()
+
         # 更新状态
         self._state_machine.set_state(StateMachine.State.Picking)
         
         # 靠近桌子， 到达可抓取范围
-        # self._robot_control.close_to_tag_step_by_step()
+        self._robot_control.close_to_tag()
         rospy.loginfo(f"Attempting to pick basket, close to desktop finish!")
         
         # 抓取前判断是否可以抓取到
@@ -145,6 +190,9 @@ class PickBasketRosService:
         rospy.loginfo(f"set arm fixed ,keep it!")    
         self._pick_basket_service.set_arm_fixed()
         time.sleep(0.5)
+
+        self.robot_head_reset() # 回正
+
         rospy.loginfo(f"Attempting to pick basket, pick finish, backward!")
         self._robot_control.backward_specify_distance(-0.5) # 往后退！
         self._state_machine.reset_state() #更新状态
@@ -154,11 +202,14 @@ class PickBasketRosService:
         if not self._state_machine.is_free_state():
             return False, "Robot is busy!"
         
+        # 调整头部位置
+        self.robot_lookdown()
+
         # 更新状态
         self._state_machine.set_state(StateMachine.State.PuttingDown)
 
         # 靠近桌子， 到达可抓取范围
-        self._robot_control.close_to_tag_step_by_step()
+        self._robot_control.close_to_tag()
         rospy.loginfo(f"Attempting to pushdown basket, close to desktop finish!")
         
         # TODO: 实物调试得到最佳放下位置
@@ -179,11 +230,16 @@ class PickBasketRosService:
 
         # 手臂控制恢复摆手
         self._pick_basket_service.set_arm_flexible()
+
+        self.robot_head_reset() # 回正
+
         return True, "success"
 
 if __name__ == "__main__":
     try:
         node = PickBasketRosService()
+        time.sleep(2.0)
+        node.robot_lookdown()
         rospy.spin()
     except rospy.ROSInterruptException:
         pass

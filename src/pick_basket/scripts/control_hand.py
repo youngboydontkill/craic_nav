@@ -18,7 +18,7 @@ class ControlHand(object):
         self._kuavo = kuavo("control_hand")
         self._zero_pose = [0] * 6
         self._poses = {
-            'pick': [100, 100, 80, 80, 80, 80], # 抓取
+            'pick': [100, 100, 95, 95, 95, 95], # 抓取
             'open': [0, 100, 0, 0, 0, 0],       # 打开
             'fist': [65, 65, 90, 80, 80, 90],   # 握拳
             'ok': [65, 65, 60, 0, 0, 0]         # OK

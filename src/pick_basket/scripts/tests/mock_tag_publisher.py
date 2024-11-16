@@ -1,4 +1,5 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 
 import rospy
 import tf2_ros
@@ -11,18 +12,18 @@ import math
 
 # 定义标签ID、大小和位置
 basket_tag_id = 0
-desktop_tag_id = 1
+desktop_tag_id = 7
 basket_tag_size = 0.05
 desktop_tag_size = 0.05
-basket_tag_position = Point(0.801, 0.50, 0.77)
-desktop_tag_position = Point(0.801, 0.50, 0.77)
+basket_tag_position = Point(1.2801, 0.50, 0.77)
+desktop_tag_position = Point(1.2801, 0.50, 0.77)
 
 # Convert 60 degrees to radians
 angle_rad = math.radians(30)
 
 # Create quaternions for 60 degree rotation around Z-axis
-basket_tag_orientation = Quaternion(*quaternion_from_euler(0, 0, angle_rad))
-desktop_tag_orientation = Quaternion(*quaternion_from_euler(0, 0, angle_rad))
+basket_tag_orientation = Quaternion(*quaternion_from_euler(0, math.radians(-90), angle_rad))
+desktop_tag_orientation = Quaternion(*quaternion_from_euler(0, math.radians(-90), angle_rad))
 
 def create_mock_detection(tf_buffer):
     # 创建篮子标签的检测数据

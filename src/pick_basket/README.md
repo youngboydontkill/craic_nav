@@ -1,5 +1,17 @@
 # Demo - pick/putdown basket!
 
+> 已通过测试的 commit:
+> - kuavo-ros-control: dev 分支, commit: bfa20d5c9f7d76e32aa1ba75abcd6f97dc9cccac
+> - apriltag 识别功能, kuavo_ros_application 仓库 task_navigation 分支, commit: 9e1f4bb07cf22bd835289508f5c1e6c08dbfcc09
+> - 本示例: kuavo_ros_application 仓库, dev 分支, commit:c8d11fde7e04942c61259909a1d65982bbded142
+
+**重要! 重要! 重要! 摆放说明:**
+- 请务必调整 apriltag 的粘贴方向, 确保在 tag 基于 torso 的 X 朝向是正前方.
+- 可以在 rviz 中查看 apriltag 的姿态朝向, 确认无误后在运行程序,
+- **否则, 由于机器人需要根据 tag 的姿态来调整机器的朝向, 有可能会出现原地扭转的现象, 导致崩溃运行中断.**
+
+![](docs/images/place.jpg)
+
 ## 目录结构
 ```bash
 .
@@ -75,6 +87,18 @@ source devel/setup.bash
 roslaunch humanoid_controllers load_kuavo_real.launch
 ```
 
+### 启动apriltag识别节点
+```bash
+# 新建一个目录
+mkdir -p ~/<your-path>/ && cd ~/<your-path>/
+git clone https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git
+git checkout task_navigation
+catkin buiild # 编译
+
+source devel/setup.bash
+roslaunch dynamic_biped sensor_robot_head_pub.launch
+```
+
 ### 本节点启动
 
 ```bash
@@ -94,10 +118,11 @@ roslaunch pick_basket pick_basket.launch
 - `handdown_action_path`: 抓取固定轨迹2,即抓取完放到旁边的动作文件，
 - `handup_action_path`: 放置固定轨迹1, 即从旁边抬起物品放置的动作文件，
 - `goback_action_path`: 放置固定轨迹2, 即手臂归位到原点的动作文件，
-- `stand_params.expected_offset`: 站位点期望距离 tag 的偏移量，
+- `stand_params.expected_offset`: 站位点期望距离 tag 的偏移量， 根据 tag 的粘贴的位置与机器人站立桌前的位置调整.
 - `stand_params.x_threshold`: x 的阈值，
 - `stand_params.y_threshold`: y 的阈值，
 - `stand_params.yaw_deg_threshold`: 机器人姿态与 tag 的偏航角差值（度数）。
+- `head_orientation`: 机器人头部姿态，因为需要低头才能看到 tag, 可根据实际需求进行设置。
 ```json
 {
     "tag_id": 0,
