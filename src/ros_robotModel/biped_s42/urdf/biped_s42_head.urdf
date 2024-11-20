@@ -5,6 +5,19 @@
 <robot
   name="biped_s42">
 
+  <link name="torso">
+    <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <mass value="0" />
+        <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+  </link>
+  <joint name="torso" type="fixed">
+    <parent link="torso" />
+    <child link="base_link" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+
   <link
     name="base_link">
     <inertial>
@@ -166,7 +179,7 @@
   </joint>
 
   <link
-    name="camera">
+    name="head_camera">
     <inertial>
       <origin
         xyz="-0.00550944340867907 -0.0160960721500232 -4.88215811402792E-05"
@@ -206,7 +219,7 @@
     </collision> -->
   </link>
   <joint
-    name="camera"
+    name="head_camera"
     type="fixed">
     <origin
       xyz="0.0967509784707853 0.0175003248712456 0.125953265112721"
@@ -214,7 +227,7 @@
     <parent
       link="head" />
     <child
-      link="camera" />
+      link="head_camera" />
     <axis
       xyz="0.565415371333248 -0.245538929357162 0.787411005784073" />
   </joint>

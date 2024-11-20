@@ -1,5 +1,6 @@
 #include <ros/ros.h>
 #include <sensor_msgs/JointState.h>
+#include <dynamic_biped/sensorsData.h>
 #include <thread>
 #include <mutex>
 #include <cmath>
@@ -11,7 +12,7 @@ public:
         joint_state_pub_ = nh.advertise<sensor_msgs::JointState>("/joint_states", 10);
 
         // 初始化 Subscriber，订阅 /head_sensors_data_raw
-        head_sensor_data_sub_ = nh.subscribe("/head_sensors_data_raw", 10, &JointStateRepublisher::headSensorDataCallback, this);
+        head_sensor_data_sub_ = nh.subscribe("/sensors_data_raw", 10, &JointStateRepublisher::headSensorDataCallback, this);
 
         // 启动发布线程
         publish_thread_ = std::thread(&JointStateRepublisher::publishLoop, this);
@@ -39,19 +40,28 @@ private:
     }
 
     // 回调函数，用于处理 /head_sensors_data_raw 数据
-    void headSensorDataCallback(const sensor_msgs::JointState::ConstPtr& msg) {
+    void headSensorDataCallback(const dynamic_biped::sensorsData::ConstPtr& msg) {
         std::lock_guard<std::mutex> lock(data_mutex_);
         
-        latest_joint_state_ = *msg;
+    if (msg->joint_data.joint_q.size() == 28) {
+        
         latest_joint_state_.header.stamp = ros::Time::now();
 
-        // 转换角度为弧度
-        for (double& position : latest_joint_state_.position) {
-            position = degreeToRadian(position);
-            position = -position;
-        }
+        // Keep only the last two elements in the position vector
+        latest_joint_state_.position = {msg->joint_data.joint_q[26], msg->joint_data.joint_q[27]};
+        latest_joint_state_.name = {"head_yaw", "head_pitch"};
+
+
+        // Convert angles to radians and invert sign
+        // for (double& position : latest_joint_state_.position) {
+        //     position = degreeToRadian(position);
+        //     position = -position;
+        // }
 
         data_received_ = true;
+    } else {
+        ROS_WARN("Received data does not have 28 elements in the position vector. Ignoring message.");
+    }
     }
 
     // 发布线程，持续发布数据

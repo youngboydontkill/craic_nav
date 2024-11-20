@@ -67,6 +67,10 @@ add_message_files(
   robotHandPosition.msg
   robotHeadMotionData.msg
   armTargetPoses.msg
+  imuData.msg
+  jointData.msg
+  endEffectorData.msg
+  sensorsData.msg
 )
 
 ## Generate services in the 'srv' folder
