@@ -1,7 +1,5 @@
 # kuavo_ros_application
-
-
-
+![Kuavo图片](./docs/imgs/banner-kuavo.jpg)
 ## 基础信息
 
 * 用户名：kuavo
@@ -23,6 +21,100 @@ Codename:	jammy
 kuavo@kuavo-NUC12WSKi7:~$ uname -r
 6.2.0-26-generic
 ```
+
+## 基础环境功能包讲解
+```mermaid
+graph LR
+ros_robotModel---DDS
+ros_sensor_integration---DDS
+DDS---ros_plan
+DDS---ros_audio
+DDS---ros_vision
+
+
+ddynamic_reconfigure---ros_realsense
+realsense2_camera---ros_realsense
+realsense2_description---ros_realsense
+ros_realsense---ros_sensor_integration
+
+ros_plan---kuavo40_moveit_config
+ros_plan---moveit_interface_plan
+
+ros_audio---kuavo_audio_player
+ros_audio---kuavo_audio_recorder
+
+biped_s4---ros_robotModel
+
+ros_vision---detection_apriltag
+ros_vision---detection_yolo
+```
+* ros_audio: 音频流集合，包括音频采集、处理、识别和合成等功能。
+```markdown
+kuavo_audio_player   -- 播放音频功能包
+kuavo_audio_recorder -- 录制音频功能包 
+```
+
+* ros_sensor_integration:通用传感器基础节点数据流集合。包含realsense相机，以及后续更新的激光雷达等
+```markdown
+ros_realsense
+* ddynamic_reconfigure -- realsense动态参数功能包
+* realsense2_camera -- realsense相机功能包
+* realsense2_description -- realsense相机模型功能包
+```
+
+* ros_robotModel:机器人模型集合，用于存放Kuavo机器人的urdf及mesh碰撞体，可用于规划仿真或者导航仿真
+```markdown
+biped_s4 -- Kuavo4代机器人模型功能包
+```
+
+* ros_vision:视觉功能集合，用于处理视觉数据的节点和工具。这可能包括对象检测、识别、姿态估计和图像处理等功能的实现。
+```markdown
+detection_apriltag 
+* 里面包含了AprilTag的识别 
+* 将目标转换至机器人世界坐标系
+
+detection_yolo     
+* 里面包含了yolov5的识别推理 
+* 将目标转换至机器人世界坐标系
+* 将识别出来的目标的进行点云分割（包含基于Boundingbox的分割 和 SegmentMask像素区域分割）
+```
+
+* ros_plan:机器人手臂规划集合，用于通过接收外部的poseStamped，对机器人的抓取姿态进行轨迹规划
+```markdown
+kuavo40_moveit_config
+* 根据kuavo4代机器人配置的ROS启动功能包
+
+moveit_interface_plan
+* 包含了基于moveit服务的模式调用设计
+* moveit规划两种方式 关节正解joint规划 | 末端pose规划
+```
+
+*ros_plan/pick_apriltag_sponge_demo: 基于 apriltag 抓取海绵块或矿泉水瓶的Demo
+
+- [使用说明文档](src/ros_plan/pick_apriltag_sponge_demo/README.md)
+- [快速开始文档](src/ros_plan/pick_apriltag_sponge_demo/docs/快速开始.md)
+
+## 快速构建 & 快速启动
+### (1) glone & build your workspace
+```bash
+git clone https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git   # Clone Apriltag library
+cd ~/kuavo_ros_application
+git checkout ros1_main     # 切换为ros1_main分支
+source /opt/ros/noetic/setup.bash
+
+catkin build apriltag_ros  # 优先编译apriltag_ros
+catkin build               # 之前所有功能包进行编译
+```
+### (2) Launch启动传感器感知节点(一键启动launch所有功能)
+```bash
+cd ~/kuavo_ros_application
+source /opt/ros/noetic/setup.bash
+source ~/kuavo_ros_application/devel_isolated/setup.bash 
+
+roslaunch dynamic_biped sensor_robot_enable.launch 
+```
+
+### (3) `根据个人对于上位机的使用需求，启动不同的demo的launch文件，具体可查看docs/How_to_use_demo的上位机案例`
 
 ## 环境配置
 
@@ -142,4 +234,11 @@ sudo apt-get update
 ```bash
 sudo apt-get install ros-noetic-realsense2-camera
 sudo apt-get install librealsense2-utils
+```
+
+### 源码编译 -- ros1 noetic
+* 机器内部 ubuntu22.04 搭载了ros1 noetic源码编译好的环境，但是使用的时候需要激活一下
+* 如果需要使用ros1环境，直接终端输入`sros1` 或者 `source ~/ros_catkin_ws/install_isolated/local_setup.bash` 即可以激活ros1环境
+```bash
+alias sros1='source ~/ros_catkin_ws/install_isolated/local_setup.bash'
 ```
