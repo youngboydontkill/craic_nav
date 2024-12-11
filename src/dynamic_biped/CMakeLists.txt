@@ -14,7 +14,13 @@ find_package(catkin REQUIRED COMPONENTS
   message_generation
   rospy
   geometry_msgs
+  sensor_msgs
+  nav_msgs
+  std_srvs
+  apriltag_ros
 )
+
+find_package(Eigen3 REQUIRED)
 
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
@@ -61,6 +67,10 @@ add_message_files(
   robotHandPosition.msg
   robotHeadMotionData.msg
   armTargetPoses.msg
+  imuData.msg
+  jointData.msg
+  endEffectorData.msg
+  sensorsData.msg
 )
 
 ## Generate services in the 'srv' folder
@@ -120,7 +130,7 @@ generate_messages(
 ## CATKIN_DEPENDS: catkin_packages dependent projects also need
 ## DEPENDS: system dependencies of this project that dependent projects also need
 catkin_package(
-  CATKIN_DEPENDS rospy message_runtime
+  CATKIN_DEPENDS rospy message_runtime roscpp sensor_msgs
 )
 
 ###########
@@ -130,13 +140,14 @@ catkin_package(
 ## Specify additional locations of header files
 ## Your package locations should be listed before other locations
 include_directories(
-# include
+  include
   ${catkin_INCLUDE_DIRS}
+  ${EIGEN3_INCLUDE_DIR}
 )
 
 ## Declare a C++ library
-# add_library(${PROJECT_NAME}
-#   src/${PROJECT_NAME}/dynamic_interface_biped.cpp
+# add_library(joint_state_republisher
+#   src/joint_state_republisher.cpp
 # )
 
 ## Add cmake target dependencies of the library
@@ -147,7 +158,7 @@ include_directories(
 ## Declare a C++ executable
 ## With catkin_make all packages are built within a single CMake context
 ## The recommended prefix ensures that target names across packages don't collide
-# add_executable(${PROJECT_NAME}_node src/dynamic_interface_biped_node.cpp)
+add_executable(joint_state_republisher src/joint_state_republisher.cpp)
 
 ## Rename C++ executable without prefix
 ## The above recommended prefix causes long target names, the following renames the
@@ -163,6 +174,15 @@ include_directories(
 # target_link_libraries(${PROJECT_NAME}_node
 #   ${catkin_LIBRARIES}
 # )
+target_link_libraries(joint_state_republisher
+  ${catkin_LIBRARIES}
+)
+
+add_executable(tag_tracker_node src/TagTracker.cpp src/PoseTransformer.cpp)
+
+## Link libraries to the executable
+target_link_libraries(tag_tracker_node
+  ${catkin_LIBRARIES})
 
 #############
 ## Install ##
@@ -184,6 +204,14 @@ include_directories(
 #   RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 # )
 
+
+install(DIRECTORY launch
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
+)
+
+install(TARGETS joint_state_republisher
+  RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
 ## Mark libraries for installation
 ## See http://docs.ros.org/melodic/api/catkin/html/howto/format1/building_libraries.html
 # install(TARGETS ${PROJECT_NAME}
@@ -219,9 +247,7 @@ include_directories(
 ## Add folders to be run by python nosetests
 # catkin_add_nosetests(test)
 
-install(DIRECTORY launch
-  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
-)
+
 
 catkin_install_python(PROGRAMS
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}

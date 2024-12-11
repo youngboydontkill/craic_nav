@@ -21,7 +21,8 @@
 
     <!-- 机器人全身关节tf树 biped_s4.urdf 发布 -->
     <include file="$(find urdf_tutorial)/launch/display.launch">
-        <arg name="model" value="$(find biped_s4)/urdf/biped_s4.urdf" />
+        <arg name="model" value="$(find biped_s4)/urdf/biped_s4_head.urdf" /> 
+        <arg name="gui" value="false" />
     </include>
     
     <!-- 启动yolov5 目标检测 及 分割节点 -->
