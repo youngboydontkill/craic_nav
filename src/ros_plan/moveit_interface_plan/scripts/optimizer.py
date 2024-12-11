@@ -61,8 +61,7 @@ class Optimizer(Base):
                 variances[i] += np.var(positions)
             rospy.loginfo("第{}条轨迹方差：{}".format(i+1, variances[i]))
         
-        rospy.loginfo("选中第{}条轨迹".format(variances.index(min(variances))+1))
-        
+        rospy.loginfo("选中第{}条轨迹, 方差值:{}".format(variances.index(min(variances))+1, min(variances)))
         return trajs[variances.index(min(variances))]
     
     def interpolate_traj(self, traj: trajectory_msgs.msg.JointTrajectory, scale: int=10) -> trajectory_msgs.msg.JointTrajectory:
