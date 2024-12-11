@@ -8,8 +8,11 @@ Panels:
         - /Status1
         - /RobotModel1
         - /TF1
+        - /Image1
+        - /Image2
+        - /Image3
       Splitter Ratio: 0.5
-    Tree Height: 189
+    Tree Height: 187
   - Class: rviz/Selection
     Name: Selection
   - Class: rviz/Tool Properties
@@ -27,7 +30,7 @@ Panels:
   - Class: rviz/Time
     Name: Time
     SyncMode: 0
-    SyncSource: ""
+    SyncSource: Image
 Preferences:
   PromptSaveOnExit: true
 Toolbars:
@@ -63,17 +66,22 @@ Visualization Manager:
         Expand Link Details: false
         Expand Tree: false
         Link Tree Style: Links in Alphabetic Order
+        base_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        head:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
         head_camera:
           Alpha: 1
           Show Axes: false
           Show Trail: false
           Value: true
-        head_pitch:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        head_yaw:
+        neck_motor:
           Alpha: 1
           Show Axes: false
           Show Trail: false
@@ -82,12 +90,6 @@ Visualization Manager:
           Alpha: 1
           Show Axes: false
           Show Trail: false
-          Value: true
-        torso_camera:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
       Name: RobotModel
       Robot Description: robot_description
       TF Prefix: ""
@@ -101,15 +103,117 @@ Visualization Manager:
       Frame Timeout: 15
       Frames:
         All Enabled: true
+        base_link:
+          Value: true
+        box_object_0:
+          Value: true
+        camera:
+          Value: true
+        camera_aligned_depth_to_color_frame:
+          Value: true
+        camera_color_frame:
+          Value: true
+        camera_color_optical_frame:
+          Value: true
+        camera_depth_frame:
+          Value: true
+        camera_depth_optical_frame:
+          Value: true
+        camera_link:
+          Value: true
+        dummy_link:
+          Value: true
+        head:
+          Value: true
         head_camera:
           Value: true
-        head_pitch:
+        l_foot_heel:
           Value: true
-        head_yaw:
+        l_foot_toe:
+          Value: true
+        leg_l1_link:
+          Value: true
+        leg_l2_link:
+          Value: true
+        leg_l3_link:
+          Value: true
+        leg_l4_link:
+          Value: true
+        leg_l5_link:
+          Value: true
+        leg_l6_link:
+          Value: true
+        leg_r1_link:
+          Value: true
+        leg_r2_link:
+          Value: true
+        leg_r3_link:
+          Value: true
+        leg_r4_link:
+          Value: true
+        leg_r5_link:
+          Value: true
+        leg_r6_link:
+          Value: true
+        ll_foot_heel:
+          Value: true
+        ll_foot_toe:
+          Value: true
+        lr_foot_heel:
+          Value: true
+        lr_foot_toe:
+          Value: true
+        neck_motor:
+          Value: true
+        odom:
+          Value: true
+        r_foot_heel:
+          Value: true
+        r_foot_toe:
+          Value: true
+        rl_foot_heel:
+          Value: true
+        rl_foot_toe:
+          Value: true
+        rr_foot_heel:
+          Value: true
+        rr_foot_toe:
           Value: true
         torso:
           Value: true
-        torso_camera:
+        torso_box_object_0:
+          Value: true
+        zarm_l1_link:
+          Value: true
+        zarm_l2_link:
+          Value: true
+        zarm_l3_link:
+          Value: true
+        zarm_l4_link:
+          Value: true
+        zarm_l5_link:
+          Value: true
+        zarm_l6_link:
+          Value: true
+        zarm_l7_end_effector:
+          Value: true
+        zarm_l7_link:
+          Value: true
+        zarm_r1_link:
+          Value: true
+        zarm_r2_link:
+          Value: true
+        zarm_r3_link:
+          Value: true
+        zarm_r4_link:
+          Value: true
+        zarm_r5_link:
+          Value: true
+        zarm_r6_link:
+          Value: true
+        zarm_r7_end_effector:
+          Value: true
+        zarm_r7_link:
           Value: true
       Marker Alpha: 1
       Marker Scale: 0.30000001192092896
@@ -118,18 +222,87 @@ Visualization Manager:
       Show Axes: true
       Show Names: true
       Tree:
-        torso:
-          head_yaw:
-            head_pitch:
-              head_camera:
+        dummy_link:
+          {}
+        odom:
+          base_link:
+            leg_l1_link:
+              leg_l2_link:
+                leg_l3_link:
+                  leg_l4_link:
+                    leg_l5_link:
+                      leg_l6_link:
+                        l_foot_heel:
+                          {}
+                        l_foot_toe:
+                          {}
+                        ll_foot_heel:
+                          {}
+                        ll_foot_toe:
+                          {}
+                        lr_foot_heel:
+                          {}
+                        lr_foot_toe:
+                          {}
+            leg_r1_link:
+              leg_r2_link:
+                leg_r3_link:
+                  leg_r4_link:
+                    leg_r5_link:
+                      leg_r6_link:
+                        r_foot_heel:
+                          {}
+                        r_foot_toe:
+                          {}
+                        rl_foot_heel:
+                          {}
+                        rl_foot_toe:
+                          {}
+                        rr_foot_heel:
+                          {}
+                        rr_foot_toe:
+                          {}
+            neck_motor:
+              head:
+                camera:
+                  {}
+                head_camera:
+                  camera_link:
+                    camera_aligned_depth_to_color_frame:
+                      camera_color_optical_frame:
+                        box_object_0:
+                          {}
+                    camera_color_frame:
+                      {}
+                    camera_depth_frame:
+                      camera_depth_optical_frame:
+                        {}
+            torso:
+              torso_box_object_0:
                 {}
-          torso_camera:
-            {}
+            zarm_l1_link:
+              zarm_l2_link:
+                zarm_l3_link:
+                  zarm_l4_link:
+                    zarm_l5_link:
+                      zarm_l6_link:
+                        zarm_l7_link:
+                          zarm_l7_end_effector:
+                            {}
+            zarm_r1_link:
+              zarm_r2_link:
+                zarm_r3_link:
+                  zarm_r4_link:
+                    zarm_r5_link:
+                      zarm_r6_link:
+                        zarm_r7_link:
+                          zarm_r7_end_effector:
+                            {}
       Update Interval: 0
       Value: true
     - Class: rviz/Image
       Enabled: true
-      Image Topic: /object_yolo_segment_image
+      Image Topic: /camera/color/image_raw
       Max Value: 1
       Median window: 5
       Min Value: 0
@@ -169,7 +342,7 @@ Visualization Manager:
       Value: true
     - Class: rviz/Image
       Enabled: true
-      Image Topic: /object_yolo_segment_mask
+      Image Topic: /camera/aligned_depth_to_color/image_raw
       Max Value: 1
       Median window: 5
       Min Value: 0
@@ -219,7 +392,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 2.0837302207946777
+      Distance: 2.2670488357543945
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -235,19 +408,19 @@ Visualization Manager:
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.3803969919681549
+      Pitch: 0.2953970432281494
       Target Frame: <Fixed Frame>
-      Yaw: 0.05358172953128815
+      Yaw: 0.06358056515455246
     Saved: ~
 Window Geometry:
   Displays:
     collapsed: false
-  Height: 1011
+  Height: 1016
   Hide Left Dock: false
   Hide Right Dock: false
   Image:
     collapsed: false
-  QMainWindow State: 000000ff00000000fd00000004000000000000015600000353fc020000000afb0000001200530065006c0065006300740069006f006e00000001e10000009b0000005c00fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed000001df00000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073010000003b00000146000000c700fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000a0049006d0061006700650100000187000001390000001600fffffffb0000000a0049006d00610067006501000002c6000000c80000001600ffffff00000001000001ea00000353fc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fc0000003b00000353000000bb0100001afa000000000100000002fb0000000a0049006d0061006700650100000000ffffffff0000005a00fffffffb0000000a0056006900650077007301000006710000010f0000010000fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e100000197000000030000078000000044fc0100000002fb0000000800540069006d00650100000000000007800000031600fffffffb0000000800540069006d00650100000000000004500000000000000000000004340000035300000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+  QMainWindow State: 000000ff00000000fd00000004000000000000015600000354fc020000000afb0000001200530065006c0065006300740069006f006e00000001e10000009b0000005c00fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed000001df00000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073010000003d00000146000000c900fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000a0049006d00610067006501000001890000013a0000001600fffffffb0000000a0049006d00610067006501000002c9000000c80000001600ffffff00000001000001ea00000354fc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fc0000003d00000354000000c10100001cfa000000000100000002fb0000000a0049006d0061006700650100000000ffffffff0000005e00fffffffb0000000a0056006900650077007301000006710000010f0000010000fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e100000197000000030000073a00000044fc0100000002fb0000000800540069006d006501000000000000073a000003cc00fffffffb0000000800540069006d00650100000000000004500000000000000000000003ee0000035400000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
   Selection:
     collapsed: false
   Time:
@@ -256,6 +429,6 @@ Window Geometry:
     collapsed: false
   Views:
     collapsed: false
-  Width: 1920
-  X: 0
-  Y: 32
+  Width: 1850
+  X: 70
+  Y: 27
