@@ -19,7 +19,7 @@
     <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" />
 
     <!-- 启动 RViz，并加载指定的配置文件 -->
-    <node name="rviz" pkg="rviz" type="rviz" args="-d $(arg rvizconfig)" required="true" />
+    <node name="head_rviz" pkg="rviz" type="rviz" args="-d $(arg rvizconfig)" required="true" />
 
     <!-- 启动头部 realsense2_camera 相机  -->
     <include file="$(find realsense2_camera)/launch/rs_camera.launch" >

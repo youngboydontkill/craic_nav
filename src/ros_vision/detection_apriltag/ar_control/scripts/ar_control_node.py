@@ -1,12 +1,10 @@
 #! /usr/bin/env python
-import time
+
 import rospy
 from apriltag_ros.msg import AprilTagDetectionArray
-from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import TransformStamped, PoseStamped  
 import tf2_ros
 import tf2_geometry_msgs
-from dynamic_biped.msg import robotHeadMotionData  # 头部电机控制
-from joint_state_publisher import JointStatePublisher
 
 class ARControlNode(object):
     def __init__(self):
@@ -14,61 +12,45 @@ class ARControlNode(object):
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
         self.tf_broadcaster = tf2_ros.TransformBroadcaster()
-        self._head_traj_pub = rospy.Publisher("/robot_head_motion_data", robotHeadMotionData, queue_size=10)
+
         self.publisher = rospy.Publisher('/robot_tag_info', AprilTagDetectionArray, queue_size=10)
         self.subscription = rospy.Subscriber('/tag_detections', AprilTagDetectionArray, self.tag_callback)
-    def pub_kuavo_head_traj(self, from_joint_state, target_joint_state):
-        # 头部包含两个电机，数据格式为长度为 2 的数组
-        # 第一个值代表水平方向，范围 -30 ~ 30
-        # 第二个值代表竖直方向，范围 -25 ~ 25
-        # 按照每次 3 度进行插值处理
-        head_traj_msg = robotHeadMotionData()
+        self.target_frame = 'torso'  # 指定目标坐标系
+        self.source_frame = 'camera_color_optical_frame' # 指定源坐标系
 
-        step = 3 if target_joint_state[0] > from_joint_state[0] else -3
-        for i in range(from_joint_state[0], target_joint_state[0], step):
-            head_traj_msg.joint_data = [i, from_joint_state[1]]
-            self._head_traj_pub.publish(head_traj_msg)
-            time.sleep(0.1)
-        step = 3 if target_joint_state[1] > from_joint_state[1] else -3
-        for i in range(from_joint_state[1], target_joint_state[1], step):
-            head_traj_msg.joint_data = [target_joint_state[0], i]
-            self._head_traj_pub.publish(head_traj_msg)
-            time.sleep(0.1)
 
     def tag_callback(self, msg):
         new_msg = AprilTagDetectionArray()
-        new_msg.header.stamp = rospy.Time.now()
-        new_msg.header.frame_id = 'base_link'
-    
+        new_msg.header = msg.header  # 保持消息头一致
+        new_msg.header.frame_id = self.target_frame # 使用设定的目标坐标系
+
         for detection in msg.detections:
-            # Make sure the detection's pose has a valid frame_id
-            if detection.pose.header.frame_id == '':
-                detection.pose.header.frame_id = 'camera_color_optical_frame'
-    
-            # 转换
-            if self.tf_buffer.can_transform('torso', detection.pose.header.frame_id, detection.pose.header.stamp, rospy.Duration(1.0)):
-                transform = self.tf_buffer.lookup_transform('torso', detection.pose.header.frame_id, detection.pose.header.stamp)
-            else:
-                rospy.logwarn("Cannot transform from {} to {} at time {}".format(detection.pose.header.frame_id, 'torso', detection.pose.header.stamp))
-                continue
-            
-            # 注意这里需要使用 detection.pose.pose.pose 来获取实际的 Pose 对象
-            transformed_pose = tf2_geometry_msgs.do_transform_pose(detection.pose.pose, transform)
-        
-            # 转换后的目标进行赋值
-            detection.pose.pose.pose.position = transformed_pose.pose.position  # position赋值
-            detection.pose.pose.pose.orientation = transformed_pose.pose.orientation  # orientation 赋值
-            detection.pose.header.frame_id = 'torso' # 重新该标签是基于base_link的坐标
-    
-            # 添加至队尾
-            new_msg.detections.append(detection)
-    
-            # Broadcast transform to tf
-            self.broadcast_transform(transformed_pose, detection.id)
-    
-        # 发布消息
+            # 使用 PoseStamped 简化转换
+            pose_stamped = PoseStamped()
+            pose_stamped.header = detection.pose.header
+            if pose_stamped.header.frame_id == '':
+                pose_stamped.header.frame_id = self.source_frame # 使用设定的源坐标系
+            pose_stamped.pose = detection.pose.pose.pose
+
+            try:
+                # 等待转换可用，设置超时时间
+                transform = self.tf_buffer.lookup_transform(self.target_frame, pose_stamped.header.frame_id, rospy.Time(0)) 
+                transformed_pose = tf2_geometry_msgs.do_transform_pose(pose_stamped, transform)
+
+                # 更新 detection 的位姿
+                detection.pose.pose.pose = transformed_pose.pose
+                detection.pose.header.frame_id = self.target_frame
+
+                new_msg.detections.append(detection)
+
+                # 广播 tf 变换
+                self.broadcast_transform(transformed_pose, detection.id)
+
+            except (tf2_ros.LookupException, tf2_ros.ConnectivityException, tf2_ros.ExtrapolationException) as e:
+                rospy.logwarn(f"无法转换 AprilTag ID {detection.id} 的位姿: {e}")
+
+
         self.publisher.publish(new_msg)
-    
 
     def broadcast_transform(self, pose, tag_id):
         transform_stamped = TransformStamped()

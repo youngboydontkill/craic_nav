@@ -25,7 +25,7 @@
     <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" />
 
     <!-- 启动 RViz，并加载指定的配置文件 -->
-    <node name="rviz" pkg="rviz" type="rviz" args="-d $(arg rvizconfig)" required="true" />
+    <node name="head_rviz" pkg="rviz" type="rviz" args="-d $(arg rvizconfig)" required="true" />
 
     <!-- Launch realsense2_camera for head camera -->
     <include file="$(find realsense2_camera)/launch/rs_camera.launch" >
@@ -45,7 +45,8 @@
 
     <!-- tf2_ros 静态转换 发布urdf里面的head_camera 和 相机坐标系下的camera_link 进行对齐 -->
     <node pkg="tf2_ros" type="static_transform_publisher" name="camera_to_real_frame" args="0 0 0 0 0 0 head_camera camera_link" />
-
+    <node pkg="tf2_ros" type="static_transform_publisher" name="base_link_to_torso" args="0 0 0 0 0 0 base_link torso" />
+ 
     <!-- 启动 apriltag_ros continuous_detection -->
     <include file="$(find apriltag_ros)/launch/continuous_detection.launch">
       <arg name="camera_name" value="/camera/color" />
