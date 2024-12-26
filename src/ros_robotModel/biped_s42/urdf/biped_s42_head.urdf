@@ -102,7 +102,7 @@
     </collision> -->
   </link>
   <joint
-    name="neck_joint_yaw"
+    name="head_yaw"
     type="revolute">
     <origin
       xyz="-0.0185 0 0.6014"
@@ -161,7 +161,7 @@
     </collision> -->
   </link>
   <joint
-    name="neck_joint_pitch"
+    name="head_pitch"
     type="revolute">
     <origin
       xyz="0 0 0"
