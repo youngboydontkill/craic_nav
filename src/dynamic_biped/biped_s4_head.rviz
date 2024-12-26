@@ -71,17 +71,22 @@ Visualization Manager:
           Show Axes: false
           Show Trail: false
           Value: true
+        camera:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
         head:
           Alpha: 1
           Show Axes: false
           Show Trail: false
           Value: true
-        head_camera:
+        neck_motor:
           Alpha: 1
           Show Axes: false
           Show Trail: false
           Value: true
-        neck_motor:
+        radar:
           Alpha: 1
           Show Axes: false
           Show Trail: false
@@ -105,8 +110,6 @@ Visualization Manager:
         All Enabled: true
         base_link:
           Value: true
-        box_object_0:
-          Value: true
         camera:
           Value: true
         camera_aligned_depth_to_color_frame:
@@ -124,8 +127,6 @@ Visualization Manager:
         dummy_link:
           Value: true
         head:
-          Value: true
-        head_camera:
           Value: true
         l_foot_heel:
           Value: true
@@ -171,6 +172,8 @@ Visualization Manager:
           Value: true
         r_foot_toe:
           Value: true
+        radar:
+          Value: true
         rl_foot_heel:
           Value: true
         rl_foot_toe:
@@ -180,8 +183,6 @@ Visualization Manager:
         rr_foot_toe:
           Value: true
         torso:
-          Value: true
-        torso_box_object_0:
           Value: true
         zarm_l1_link:
           Value: true
@@ -265,21 +266,17 @@ Visualization Manager:
             neck_motor:
               head:
                 camera:
-                  {}
-                head_camera:
                   camera_link:
                     camera_aligned_depth_to_color_frame:
                       camera_color_optical_frame:
-                        box_object_0:
-                          {}
+                        {}
                     camera_color_frame:
                       {}
                     camera_depth_frame:
                       camera_depth_optical_frame:
                         {}
-            torso:
-              torso_box_object_0:
-                {}
+                radar:
+                  {}
             zarm_l1_link:
               zarm_l2_link:
                 zarm_l3_link:
@@ -298,6 +295,8 @@ Visualization Manager:
                         zarm_r7_link:
                           zarm_r7_end_effector:
                             {}
+        torso:
+          {}
       Update Interval: 0
       Value: true
     - Class: rviz/Image
@@ -368,7 +367,7 @@ Visualization Manager:
   Global Options:
     Background Color: 48; 48; 48
     Default Light: true
-    Fixed Frame: torso
+    Fixed Frame: base_link
     Frame Rate: 30
   Name: root
   Tools:
@@ -392,7 +391,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 2.2670488357543945
+      Distance: 2.228358745574951
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -400,17 +399,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 0
-        Y: 0
-        Z: 0
+        X: 0.00046863150782883167
+        Y: -0.03639180585741997
+        Z: -0.07136565446853638
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.2953970432281494
+      Pitch: -0.03020360879600048
       Target Frame: <Fixed Frame>
-      Yaw: 0.06358056515455246
+      Yaw: 0.013591651804745197
     Saved: ~
 Window Geometry:
   Displays:

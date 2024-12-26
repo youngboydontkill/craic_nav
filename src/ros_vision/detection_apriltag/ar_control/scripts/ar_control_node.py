@@ -15,7 +15,7 @@ class ARControlNode(object):
 
         self.publisher = rospy.Publisher('/robot_tag_info', AprilTagDetectionArray, queue_size=10)
         self.subscription = rospy.Subscriber('/tag_detections', AprilTagDetectionArray, self.tag_callback)
-        self.target_frame = 'torso'  # 指定目标坐标系
+        self.target_frame = 'base_link'  # 指定目标坐标系
         self.source_frame = 'camera_color_optical_frame' # 指定源坐标系
 
 
@@ -55,7 +55,7 @@ class ARControlNode(object):
     def broadcast_transform(self, pose, tag_id):
         transform_stamped = TransformStamped()
         transform_stamped.header.stamp = rospy.Time.now()
-        transform_stamped.header.frame_id = 'torso'
+        transform_stamped.header.frame_id = 'base_link'
         transform_stamped.child_frame_id = 'tag_origin_' + str(tag_id)
         transform_stamped.transform.translation.x = pose.pose.position.x
         transform_stamped.transform.translation.y = pose.pose.position.y
