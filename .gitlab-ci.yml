@@ -7,11 +7,9 @@ deploy_to_opensource:
   script:
     - echo "Sync to opensource"
     - cd $CI_PROJECT_DIR
-    - echo "当前路径是：$(pwd)"
-    - if [ -f ~/.ssh/id_rsa.pub ]; then
-        echo "公钥文件路径：~/.ssh/id_rsa.pub";
-      else
-        echo "没有找到公钥文件";
+    - if git remote get-url "opensource_gitee" &>/dev/null; then
+        echo "远程仓库 opensource_gitee 已存在。";
+        git remote remove opensource_gitee;
       fi
     - git fetch --all
     - git clean -dfx && git checkout .
@@ -30,12 +28,7 @@ deploy_to_opensource:
     - git config --global user.email $GIT_USER_EMAIL
     - git config --global user.name $GIT_USER_NAME
     - git commit -am "sync $CI_PROJECT_URL/commit/$CI_COMMIT_SHA "
-    # 更新开源仓库信息
-    - echo "Check remote opensource url"
-    - if git remote get-url "opensource_gitee" &>/dev/null; then
-        echo "远程仓库 opensource_gitee 已存在。";
-        git remote remove opensource_gitee;
-      fi
+    - echo "Add remote opensource url"
     - git remote add opensource_gitee git@gitee.com:leju-robot/kuavo_ros_application.git
     - echo "远程仓库 opensource_gitee 已成功添加。"
     # 将最新的代码推送到开源仓库
