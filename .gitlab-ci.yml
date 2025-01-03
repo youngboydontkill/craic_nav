@@ -9,7 +9,7 @@ deploy_to_opensource:
     - cd $CI_PROJECT_DIR
     - git fetch --all
     - git clean -dfx && git checkout .
-    - if git show-ref --verify --quiet refs/heads/$CI_COMMIT_BRANCH; then
+    - if git show-ref --verify --quiet refs/remotes/origin/$CI_COMMIT_BRANCH; then
         echo "Branch $CI_COMMIT_BRANCH exists. Checking out.";
         git checkout -f $CI_COMMIT_BRANCH;
       else
