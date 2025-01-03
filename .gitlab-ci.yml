@@ -7,6 +7,12 @@ deploy_to_opensource:
   script:
     - echo "Sync to opensource"
     - cd $CI_PROJECT_DIR
+    - echo "当前路径是：$(pwd)"
+    - if [ -f ~/.ssh/id_rsa.pub ]; then
+        echo "公钥文件路径：~/.ssh/id_rsa.pub";
+      else
+        echo "没有找到公钥文件";
+      fi
     - git fetch --all
     - git clean -dfx && git checkout .
     - if git show-ref --verify --quiet refs/remotes/origin/$CI_COMMIT_BRANCH; then
