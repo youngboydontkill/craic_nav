@@ -21,6 +21,8 @@ deploy_to_opensource:
     - git clean -df
     - rm .gitlab-ci.yml
     - git add . && git add -u
+    - git config --global user.email $GIT_USER_EMAIL
+    - git config --global user.name $GIT_USER_NAME
     - git commit -am "sync $CI_PROJECT_URL/commit/$CI_COMMIT_SHA "
     # 更新开源仓库信息
     - echo "Check remote opensource url"
