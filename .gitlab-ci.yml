@@ -26,8 +26,13 @@ deploy_to_opensource:
     - git commit -am "sync $CI_PROJECT_URL/commit/$CI_COMMIT_SHA "
     # 更新开源仓库信息
     - echo "Check remote opensource url"
-    - git remote remove opensource_gitee 2>/dev/null
-    - git remote add opensource_gitee https://$GITEE_TOKEN@gitee.com/leju-robot/kuavo_ros_application.git
+    - if git remote get-url "opensource_gitee" &>/dev/null; then
+        echo "远程仓库 opensource_gitee 已存在。"
+      else
+        echo "远程仓库 opensource_gitee 不存在，正在添加..."
+        git remote add opensource_gitee https://$GITEE_TOKEN@gitee.com/leju-robot/kuavo_ros_application.git
+        echo "远程仓库 '$REMOTE_NAME' 已成功添加。"
+      fi
     # 将最新的代码推送到开源仓库
     - git push -f opensource_gitee $CI_COMMIT_BRANCH
     - echo "$CI_COMMIT_BRANCH 同步成功"
