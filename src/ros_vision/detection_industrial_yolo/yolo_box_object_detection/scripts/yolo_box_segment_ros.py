@@ -155,22 +155,20 @@ def process_frame(model, input_image, depth_image, camera_info):
 
     # 使用 Ultralytics 进行目标检测
     results = model(input_image)
-    # 获取第一个检测结果
     result = results[0]
 
     # 获取边界框、置信度和类别ID
-    boxes = result.boxes.xyxy.cpu().numpy()  # 将边界框转换为 (x1, y1, x2, y2) 格式
+    boxes = result.boxes.xyxy.cpu().numpy()
     scores = result.boxes.conf.cpu().numpy()
     class_ids = result.boxes.cls.cpu().numpy().astype(int)
 
-    # 可视化结果
-    annotated_image = result.plot()  # 使用 Ultralytics 的绘图功能
+    # 创建一个副本用于可视化
+    combined_img = input_image.copy()
+    
+    # 计算FPS
     end_time = time.time()
     inference_time = end_time - start_time
     fps = 1 / inference_time
-    # rospy.loginfo(f"FPS : {fps:.4f} HZ")
-    combined_img = annotated_image.copy()
-    # 在图像左上角添加FPS信息
     cv2.putText(combined_img, f"FPS: {fps:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
 
     # 创建Detection2DArray消息
@@ -179,10 +177,21 @@ def process_frame(model, input_image, depth_image, camera_info):
     detection_msg.header.frame_id = "camera_color_optical_frame"
 
     for box, score, class_id in zip(boxes, scores, class_ids):
+        # 只处理ID为1的对象
+        if class_id != 1:
+            continue
+            
         rospy.loginfo(f"Class ID: {class_id}, Score: {score}")
         if score < 0.6:
             rospy.loginfo("Detection filtered out due to low confidence.")
-            continue  # 忽略置信度低于0.4的检测结果
+            continue
+
+        # 在图像上绘制边界框和标签
+        x1, y1, x2, y2 = map(int, box)
+        cv2.rectangle(combined_img, (x1, y1), (x2, y2), (0, 255, 0), 2)
+        label = f"package: {score:.2f}"
+        cv2.putText(combined_img, label, (x1, y1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+
         detection = Detection2D()
         hypothesis = ObjectHypothesisWithPose()
         hypothesis.id = int(class_id)
@@ -225,7 +234,7 @@ def process_frame(model, input_image, depth_image, camera_info):
 
         detection_msg.detections.append(detection)
 
-    return annotated_image, detection_msg
+    return combined_img, detection_msg
 
 # 持续处理帧并发布检测结果
 def process_frames(model, executor, pub, image_pub, tf_broadcaster):
@@ -270,7 +279,7 @@ def main():
     rospy.Subscriber('/camera/color/camera_info', CameraInfo, camera_info_callback)
 
     # 使用 Ultralytics 加载模型
-    model_path = os.path.join(rospkg.RosPack().get_path('yolo_box_object_detection'), 'scripts/models/best.pt')
+    model_path = os.path.join(rospkg.RosPack().get_path('yolo_box_object_detection'), 'scripts/models/weights/best.pt')
     model = YOLO(model_path)
 
     # 初始化线程池
