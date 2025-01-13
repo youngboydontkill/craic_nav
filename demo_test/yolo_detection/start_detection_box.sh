@@ -13,8 +13,7 @@ chmod 700 "$XDG_RUNTIME_DIR"
 export DISPLAY=:1
 
 # 获取脚本所在目录的绝对路径
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-KUAVO_WS="${HOME}/kuavo_ros_application"
+KUAVO_WS="../../../kuavo_ros_application"
 
 # 检查工作空间是否存在
 if [ ! -d "$KUAVO_WS" ]; then
@@ -34,17 +33,18 @@ log "清理现有ROS进程..."
 killall -9 rosmaster roscore 2>/dev/null
 sleep 2
 
-# 确保ROS环境已经加载
-source ${KUAVO_WS}/devel/setup.bash
+
 
 # 启动机器人头部相机
 log "启动机器人头部launch文件..."
+source ${KUAVO_WS}/devel/setup.bash
 roslaunch dynamic_biped load_robot_head.launch &
 LAUNCH_PID=$!
 sleep 5
 
 # 启动YOLO检测节点
 log "启动YOLO箱子检测程序..."
+source ${KUAVO_WS}/devel/setup.bash
 roslaunch yolo_box_object_detection yolo_segment_detect.launch &
 YOLO_PID=$!
 
@@ -66,7 +66,8 @@ fi
 
 # 启动位姿检测程序
 log "启动位姿检测程序..."
-python3 ${SCRIPT_DIR}/yolo_detection_average_info.py &
+source ${KUAVO_WS}/devel/setup.bash
+python3 yolo_detection_average_info.py &
 PYTHON_PID=$!
 
 # 捕捉Ctrl+C终止信号，确保程序结束时清理所有进程

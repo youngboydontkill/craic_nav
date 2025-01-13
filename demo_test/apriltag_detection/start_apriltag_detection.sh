@@ -19,14 +19,14 @@ sleep 2
 # 复制tags.yaml到apriltag_ros包的配置目录
 echo "复制tags.yaml配置文件..."
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-APRILTAG_CONFIG_DIR="${HOME}/kuavo_ros_application/src/ros_vision/detection_apriltag/apriltag_ros/config"
+APRILTAG_CONFIG_DIR="../../../kuavo_ros_application/src/ros_vision/detection_apriltag/apriltag_ros/config"
 
 # 使用完整路径复制文件
 sudo cp "${SCRIPT_DIR}/tags.yaml" "${APRILTAG_CONFIG_DIR}/tags.yaml"
 
 # 启动launch文件
 echo "启动机器人头部launch文件..."
-source ${HOME}/kuavo_ros_application/devel/setup.bash
+source ../../../kuavo_ros_application/devel/setup.bash
 roslaunch dynamic_biped load_robot_head.launch &
 LAUNCH_PID=$!
 
