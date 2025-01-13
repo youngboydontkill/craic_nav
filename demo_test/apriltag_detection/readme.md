@@ -1,7 +1,7 @@
 # AprilTag 视觉检测程序
 
 ## 功能概述
-本程序通过 RealSense D435 相机和 apriltag_ros 实现 AprilTag 二维码的实时检测，可获取标签的三维位置信息并进行可视化显示。
+本程序通过 RealSense D435 相机和 apriltag_ros 实现 AprilTag 二维码的检测，并输出标签的三维位置信息到apriltag_results.txt文件中。
 
 ## 快速开始
 1. 环境准备：
@@ -24,10 +24,6 @@
    - 使用[在线生成工具](https://chev.me/arucogen/)
    - 选择类型：apriltag (36h11)
 
-2. 打印规格：
-   - 默认尺寸：93mm × 93mm（ID 0）
-   - 其他标签：42mm × 42mm（ID 1-2）
-   - 使用 A4 纸打印，注意实际尺寸
 
 ## 核心组件
 
@@ -51,7 +47,9 @@ get_averaged_apriltag_data(tag_id, num_samples=10)  # 获取平均数据
     "off_horizontal": x偏移(米),
     "off_camera": y偏移(米),
     "off_vertical": z偏移(米),
-    "yaw_angle": 偏航角度(度)
+    "roll_angle": 横滚角(-180° ~ 180°),
+    "pitch_angle": 俯仰角(-180° ~ 180°),
+    "yaw_angle": 偏航角(-180° ~ 180°)
 }
 ```
 

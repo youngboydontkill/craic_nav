@@ -41,36 +41,22 @@ def get_position_and_orientation(sample_count=100):
     # 返回 Position 和 Orientation
     return (avg_position, avg_orientation)
 
-def save_detection_results(position=None, orientation=None, normalized_quat=None, file_path="yolo_box_info.txt"):
-    """将检测结果保存到文本文件，包括未检测到目标的情况"""
+def save_detection_results(position=None, file_path="yolo_box_info.txt"):
+    """将检测结果保存到文本文件，只保存位置信息"""
     try:
         current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         
-        if position is None or orientation is None:
-            # 未检测到目标时的内容
+        if position is None:
             content = f"""检测时间: {current_time}
 状态: 未检测到有效目标
 ----------------------------------------
 """
         else:
-            # 检测到目标时的内容（原有内容不变）
             content = f"""检测时间: {current_time}
 位置信息:
-    X: {position.x:.4f}
-    Y: {position.y:.4f}
-    Z: {position.z:.4f}
-
-原始四元数:
-    X: {orientation.x:.4f}
-    Y: {orientation.y:.4f}
-    Z: {orientation.z:.4f}
-    W: {orientation.w:.4f}
-
-归一化四元数:
-    X: {normalized_quat[0]:.4f}
-    Y: {normalized_quat[1]:.4f}
-    Z: {normalized_quat[2]:.4f}
-    W: {normalized_quat[3]:.4f}
+X: {position.x:.4f}
+Y: {position.y:.4f}
+Z: {position.z:.4f}
 ----------------------------------------
 """
         # 以追加模式打开文件
@@ -81,26 +67,17 @@ def save_detection_results(position=None, orientation=None, normalized_quat=None
         rospy.logerr(f"保存检测结果时出错: {str(e)}")
 
 if __name__ == '__main__':
-
-  rospy.init_node('object_yolo_box_listener', anonymous=True)
-  
-  # 获取位置和方向信息
-  position, orientation = get_position_and_orientation()
-  
-  if position is not None and orientation is not None:
-      # 提取位置和四元数
-      xyz = [position.x, position.y, position.z]
-      quat = [orientation.x, orientation.y, orientation.z, orientation.w]
-      
-      # 对四元数进行归一化
-      quat_normalized = normalize_quaternion(quat)
-      
-      # 保存检测结果
-      save_detection_results(position, orientation, quat_normalized)
-      
-      rospy.loginfo("检测完成并保存结果")
-  else:
-      # 保存未检测到目标的结果
-      save_detection_results()
-      rospy.logwarn("未检测到有效目标")
+    rospy.init_node('object_yolo_box_listener', anonymous=True)
+    
+    # 获取位置和方向信息
+    position, orientation = get_position_and_orientation()
+    
+    if position is not None:
+        # 只保存位置信息
+        save_detection_results(position)
+        rospy.loginfo("检测完成并保存结果")
+    else:
+        # 保存未检测到目标的结果
+        save_detection_results()
+        rospy.logwarn("未检测到有效目标")
             

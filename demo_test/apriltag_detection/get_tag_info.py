@@ -17,9 +17,9 @@ class AprilTagProcessor:
 
     def quaternion_to_euler(self, w, x, y, z):
         """
-        将四元数转换为欧拉角（yaw）。
+        将四元数转换为欧拉角。
         :param w, x, y, z: 四元数的分量。
-        :return: 以度为单位的yaw角。
+        :return: 包含三个欧拉角（roll, pitch, yaw）的元组，单位为度。
         """
         # 计算roll, pitch, yaw
         sinr_cosp = 2 * (w * z + x * y)
@@ -33,7 +33,8 @@ class AprilTagProcessor:
         cosy_cosp = 1 - 2 * (x**2 + y**2)
         yaw = math.atan2(siny_cosp, cosy_cosp)
 
-        return math.degrees(yaw)
+        # 转换为角度并返回所有三个角度
+        return (math.degrees(roll), math.degrees(pitch), math.degrees(yaw))
 
     def get_apriltag_data(self):
         """
@@ -55,8 +56,9 @@ class AprilTagProcessor:
             quaternion = detection.pose.pose.pose.orientation  # 获取姿态的四元数
             pos = detection.pose.pose.pose.position  # 获取位置
 
-            # 将四元数转换为yaw角
-            yaw_angle = self.quaternion_to_euler(quaternion.x, quaternion.y, quaternion.z, quaternion.w)
+            # 获取所有三个欧拉角
+            roll_angle, pitch_angle, yaw_angle = self.quaternion_to_euler(
+                quaternion.w, quaternion.x, quaternion.y, quaternion.z)
 
             # 构建AprilTag数据字典
             tag_data = {
@@ -64,6 +66,8 @@ class AprilTagProcessor:
                 "off_horizontal": round(pos.x, 3),
                 "off_camera": round(pos.y, 3),
                 "off_vertical": round(pos.z, 3),
+                "roll_angle": roll_angle,
+                "pitch_angle": pitch_angle,
                 "yaw_angle": yaw_angle
             }
             data_list.append(tag_data)
@@ -115,6 +119,8 @@ class AprilTagProcessor:
         avg_off_horizontal = np.mean([tag["off_horizontal"] for tag in data_list])
         avg_off_camera = np.mean([tag["off_camera"] for tag in data_list])
         avg_off_vertical = np.mean([tag["off_vertical"] for tag in data_list])
+        avg_roll_angle = np.mean([tag["roll_angle"] for tag in data_list])
+        avg_pitch_angle = np.mean([tag["pitch_angle"] for tag in data_list])
         avg_yaw_angle = np.mean([tag["yaw_angle"] for tag in data_list])
 
         result = {
@@ -122,9 +128,11 @@ class AprilTagProcessor:
             "avg_off_horizontal": round(avg_off_horizontal, 3),
             "avg_off_camera": round(avg_off_camera, 3),
             "avg_off_vertical": round(avg_off_vertical, 3),
+            "avg_roll_angle": round(avg_roll_angle, 3),
+            "avg_pitch_angle": round(avg_pitch_angle, 3),
             "avg_yaw_angle": round(avg_yaw_angle, 3)
         }
-        rospy.loginfo(f"AprilTag ID: {result['id']}, 位置: x={result['avg_off_horizontal']}, y={result['avg_off_camera']}, z={result['avg_off_vertical']}, 倾斜角: {result['avg_yaw_angle']}")
+        rospy.loginfo(f"AprilTag ID: {result['id']}, 位置: x={result['avg_off_horizontal']}, y={result['avg_off_camera']}, z={result['avg_off_vertical']}, 横滚角(Roll): {result['avg_roll_angle']}, 俯仰角(Pitch): {result['avg_pitch_angle']}, 偏航角(Yaw): {result['avg_yaw_angle']}")
         return result
 
 
@@ -143,7 +151,9 @@ if __name__ == '__main__':
                 f.write(f"水平偏移: {tag_data['avg_off_horizontal']} 米\n")
                 f.write(f"相机偏移: {tag_data['avg_off_camera']} 米\n")
                 f.write(f"垂直偏移: {tag_data['avg_off_vertical']} 米\n")
-                f.write(f"偏转角度: {tag_data['avg_yaw_angle']} 度\n")
+                f.write(f"横滚角(Roll): {tag_data['avg_roll_angle']} 度\n")
+                f.write(f"俯仰角(Pitch): {tag_data['avg_pitch_angle']} 度\n")
+                f.write(f"偏航角(Yaw): {tag_data['avg_yaw_angle']} 度\n")
             rospy.loginfo("结果已保存到 apriltag_results.txt")
         else:
             rospy.logerr("未获取到有效数据，无法保存文件")
