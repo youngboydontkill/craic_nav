@@ -26,6 +26,7 @@ sudo cp "${SCRIPT_DIR}/tags.yaml" "${APRILTAG_CONFIG_DIR}/tags.yaml"
 
 # 启动launch文件
 echo "启动机器人头部launch文件..."
+source ${HOME}/kuavo_ros_application/devel/setup.bash
 roslaunch dynamic_biped load_robot_head.launch &
 LAUNCH_PID=$!
 
