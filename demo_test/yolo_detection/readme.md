@@ -22,7 +22,7 @@
 ## 模型准备
 1. 模型要求：
    - 格式：YOLOv8 (.pt文件)
-   - 位置：`<kuavo_ros_application>/src/ros_vision/detection_industrial_yolo/yolo_box_object_detection/scripts/models/`
+   - 位置：`<kuavo_ros_application>/src/ros_vision/detection_industrial_yolo/yolo_box_object_detection/scripts/models/weights/best.pt`
 
 2. 检测对象：
    - 目标类型：箱子

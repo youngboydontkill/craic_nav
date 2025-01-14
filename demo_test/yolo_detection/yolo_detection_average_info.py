@@ -59,8 +59,8 @@ Y: {position.y:.4f}
 Z: {position.z:.4f}
 ----------------------------------------
 """
-        # 以追加模式打开文件
-        with open(file_path, 'a', encoding='utf-8') as f:
+        # 以写模式打开文件
+        with open(file_path, 'w', encoding='utf-8') as f:
             f.write(content)
         rospy.loginfo(f"检测结果已保存到: {file_path}")
     except Exception as e:
