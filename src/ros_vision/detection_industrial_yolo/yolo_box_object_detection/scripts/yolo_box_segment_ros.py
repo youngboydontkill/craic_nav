@@ -279,7 +279,7 @@ def main():
     rospy.Subscriber('/camera/color/camera_info', CameraInfo, camera_info_callback)
 
     # 使用 Ultralytics 加载模型
-    model_path = os.path.join(rospkg.RosPack().get_path('yolo_box_object_detection'), 'scripts/models/weights/best.pt')
+    model_path = os.path.join(rospkg.RosPack().get_path('yolo_box_object_detection'), 'scripts/models/best.pt')
     model = YOLO(model_path)
 
     # 初始化线程池
