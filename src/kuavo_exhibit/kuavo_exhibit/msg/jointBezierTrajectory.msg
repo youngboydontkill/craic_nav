@@ -1,1 +1,0 @@
-bezierCurveCubicPoint[] bezier_curve_points

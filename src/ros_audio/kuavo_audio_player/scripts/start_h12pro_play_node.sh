@@ -38,12 +38,10 @@ while true; do
         get_joystick_type
         if [ "$joystick_type" == "h12" ] && [ "$nodes_started" == false ]; then
             roslaunch kuavo_audio_player play_music.launch &
-            rosrun kuavo_exhibit arm_trajectory_bezier_process.py &
             nodes_started=true 
         elif [ "$joystick_type" != "h12" ] && [ "$nodes_started" == true ]; then
             echo "Joystick type is not h12. Stopping nodes..."
             pkill -f "play_music.launch"
-            pkill -f "arm_trajectory_bezier_process.py"
             nodes_started=false 
         fi
     fi
