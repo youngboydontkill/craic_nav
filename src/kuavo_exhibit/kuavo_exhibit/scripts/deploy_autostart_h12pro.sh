@@ -1,6 +1,6 @@
 #!/bin/bash
 
-sudo cp /home/kuavo/wuhao/kuavo_ros_application/src/kuavo_exhibit/kuavo_exhibit/services/start_h12pro_play_node.service /etc/systemd/system/
+sudo cp /home/kuavo/kuavo_ros_application/src/kuavo_exhibit/kuavo_exhibit/services/start_h12pro_play_node.service /etc/systemd/system/
 sudo systemctl daemon-reload
 
 read -p "Do you want to enable h12pro play service to start on boot? (y/n): " enable_response

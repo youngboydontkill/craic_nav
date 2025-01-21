@@ -4,7 +4,7 @@ from kuavo_audio_player.srv import playmusic, playmusicResponse, playmusicReques
 import os
 import subprocess  # 引入 subprocess 模块
 
-audio_path = os.environ['HOME'] + '/wuhao/kuavo_ros_application/Music/kuavo_music'
+audio_path = os.environ['HOME'] + '/kuavo_ros_application/Music/kuavo_music'
 
 print(audio_path)
 

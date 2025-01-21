@@ -8,7 +8,7 @@ User=kuavo
 Environment="ROS_DISTRO=noetic"
 Environment="ROS_MASTER_URI=http://192.168.26.19:11311"
 Environment="ROS_IP=192.168.26.1"
-ExecStart=/bin/bash /home/kuavo/wuhao/kuavo_ros_application/src/kuavo_exhibit/kuavo_exhibit/scripts/start_h12pro_play_node.sh
+ExecStart=/bin/bash /home/kuavo/kuavo_ros_application/src/kuavo_exhibit/kuavo_exhibit/scripts/start_h12pro_play_node.sh
 Restart=always
 RestartSec=5
 

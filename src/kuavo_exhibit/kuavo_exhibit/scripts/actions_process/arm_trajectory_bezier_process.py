@@ -49,7 +49,7 @@ class ArmTrajectoryBezierDemo:
         
         # Store the file path base directory for actions
         # self.action_files_path = "/home/kuavo/kuavo_ros_application/src/ros_navigation/basic_demo/actions/base_action_tact"
-        self.action_files_path = "/home/kuavo/wuhao/kuavo_ros_application/src/kuavo_exhibit/kuavo_exhibit/actions/base_action_tact"
+        self.action_files_path = "/home/kuavo/kuavo_ros_application/src/kuavo_exhibit/kuavo_exhibit/actions/base_action_tact"
         rospy.loginfo("arm_trajectory_bezier_process is ready.")
         rospy.loginfo("***************************arm_trajectory_bezier_process_end*****************************************")
 

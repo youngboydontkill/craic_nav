@@ -1,8 +1,8 @@
 #!/bin/bash
 
-cd /home/kuavo/wuhao/kuavo_ros_application
+cd /home/kuavo/kuavo_ros_application
 source /opt/ros/noetic/setup.bash  
-source ~/wuhao/kuavo_ros_application/devel/setup.bash      
+source ~/kuavo_ros_application/devel/setup.bash      
 
 sudo alsa force-reload
 
