@@ -1,8 +1,14 @@
 #!/bin/bash
 
-cd /home/kuavo/kuavo_ros_application
-source /opt/ros/noetic/setup.bash  
-source ~/kuavo_ros_application/devel/setup.bash      
+source /opt/ros/noetic/setup.bash
+source $KUAVO_ROS_APPLICATION_WS_PATH/devel/setup.bash
+KUAVO_AUDIO_PLAYER_DIR=$(rospack find kuavo_audio_player)
+
+cd $KUAVO_AUDIO_PLAYER_DIR
+echo "KUAVO_ROS_APPLICATION_WS_PATH: $KUAVO_ROS_APPLICATION_WS_PATH"
+echo "KUAVO_AUDIO_PLAYER_DIR: $KUAVO_AUDIO_PLAYER_DIR"
+echo "ROS_MASTER_URI: $ROS_MASTER_URI"
+echo "ROS_IP: $ROS_IP"
 
 sudo alsa force-reload
 

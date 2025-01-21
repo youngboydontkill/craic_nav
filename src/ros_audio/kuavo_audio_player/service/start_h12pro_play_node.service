@@ -5,9 +5,10 @@ After=network.target
 [Service]
 Type=simple
 User=kuavo  
+Environment=KUAVO_ROS_APPLICATION_WS_PATH=/home/kuavo/kuavo_ros_application
 Environment="ROS_DISTRO=noetic"
-Environment="ROS_MASTER_URI=http://192.168.26.19:11311"
-Environment="ROS_IP=192.168.26.1"
+Environment=ROS_MASTER_URI=http://127.0.0.1:11311
+Environment=ROS_IP=127.0.0.1
 ExecStart=/bin/bash /home/kuavo/kuavo_ros_application/src/ros_audio/kuavo_audio_player/scripts/start_h12pro_play_node.sh
 Restart=always
 RestartSec=5
