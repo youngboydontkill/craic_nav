@@ -4,7 +4,11 @@ from kuavo_audio_player.srv import playmusic, playmusicResponse, playmusicReques
 import os
 import subprocess  # 引入 subprocess 模块
 
-audio_path = os.environ['HOME'] + '/kuavo_ros_application/Music/kuavo_music'
+
+script_path = os.path.abspath(__file__)
+script_dir = os.path.dirname(script_path)
+kuavo_ros_application_ws_path = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(script_dir))))
+audio_path = os.path.join(kuavo_ros_application_ws_path, "Music", "kuavo_music")
 
 print(audio_path)
 
@@ -21,13 +25,13 @@ class MusicPlayerNode:
             volume = req.volume
 
             # 构建音乐文件路径
-            music_file = os.path.join(self.music_directory, f"{music_number}.mp3")
+            music_file = os.path.join(self.music_directory, f"{music_number}")
 
             # 初始化设备及调整音量
-            setting_command = ['pactl', 'set-default-sink', '0']
-            subprocess.call(setting_command)
-            volume_command = ['pactl', 'set-sink-volume', '0', f'{volume}%']
-            subprocess.call(volume_command)
+            # setting_command = ['pactl', 'set-default-sink', '2']
+            # subprocess.call(setting_command)
+            # volume_command = ['pactl', 'set-sink-volume', '2', f'{volume}%']
+            # subprocess.call(volume_command)
 
             # 使用 subprocess 调用 play 命令播放音乐
             play_command = ['play', '-q', music_file]
