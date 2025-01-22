@@ -5,11 +5,7 @@ import os
 import subprocess  # 引入 subprocess 模块
 
 
-script_path = os.path.abspath(__file__)
-script_dir = os.path.dirname(script_path)
-kuavo_ros_application_ws_path = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(script_dir))))
-audio_path = os.path.join(kuavo_ros_application_ws_path, "Music", "kuavo_music")
-
+audio_path = "/home/kuavo/.config/lejuconfig/music"
 print(audio_path)
 
 class MusicPlayerNode:
