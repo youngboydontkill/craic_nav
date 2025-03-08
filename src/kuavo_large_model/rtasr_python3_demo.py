@@ -97,55 +97,41 @@ def chat():
         wf.setframerate(RATE)
         wf.writeframes(b''.join(frames))
 
-def minimax(text):
-    group_id = "1885232384064897286"
-    api_key = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJHcm91cE5hbWUiOiJ3dSIsIlVzZXJOYW1lIjoid3UiLCJBY2NvdW50IjoiIiwiU3ViamVjdElEIjoiMTg4NTIzMjM4NDA2OTA5MjI4OSIsIlBob25lIjoiMTU1MzUwNTcyNTYiLCJHcm91cElEIjoiMTg4NTIzMjM4NDA2NDg5NzI4NiIsIlBhZ2VOYW1lIjoiIiwiTWFpbCI6IiIsIkNyZWF0ZVRpbWUiOiIyMDI1LTAyLTA2IDE1OjUxOjAyIiwiVG9rZW5UeXBlIjoxLCJpc3MiOiJtaW5pbWF4In0.BWiR-8KLE0q6VpMoU3u4Hk7RiwgYQEBKqD3AKosVbz9ngNmi62ismv2Ol7LlxOZTT22UHRaIJqy34T1q0DVu473K_pSo6R5-pUPmp3FpdALcmhoXyHxhje7fXiFRYUefhvJwIhOsN3OASPeRDQyMr08lgblsWAETziEi6TtbUPSNKOQae_wqKxXnTJ0raFa_p18h0F_BfWGQ03LSPFFbfU9bhXGiJf8JZBv4E7US2okWD1wLN9lrb_yduaXvnwCcsATlw9X1K4eT0vDOBRiLUNbKrLVDTGbVsR8JuY8kzR56cZU8d3Qds-ZvxpZoXT88zpfo4UO0PwFN9hnZEJGbBg"
-
-    url = f"https://api.minimax.chat/v1/text/chatcompletion_pro?GroupId={group_id}"
-    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-
-    # tokens_to_generate/bot_setting/reply_constraints可自行修改
-    request_body = payload = {
-        "model": "abab6.5-chat",
-        "tokens_to_generate": 1024,
-        "reply_constraints": {"sender_type": "BOT", "sender_name": "Kuavo"},
-        "temperature": 0.02,
-        'prompt': '回答问题尽量简洁,不要说太多。',
-        "messages": [],
-        "bot_setting": [
-            {
-                "bot_name": "Kuavo",
-                "content": "我叫夸父，是一个功能丰富的机器人。回答要简洁，不要超六十字",
-            }
-        ],
-        "knowledge_base_param":
-            {
-                "knowledge_base_id": 909825554542772224     #908551508763131904
-            },
+def deepseek_chat(text):
+    api_key = "sk-28cfc16ccddc4134a67590354e51949c"  # 替换为实际DeepSeek API Key
+    url = "https://api.deepseek.com/v1/chat/completions"
+    
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json"
     }
-    request_body["messages"].append(
-        {"sender_type": "USER", "sender_name": "小明", "text": text}
-        )
-    response = requests.post(url, headers=headers, json=request_body)
-    reply = response.json()["reply"]
 
-    date = response.json()
-    # print(date)
+    payload = {
+        "model": "deepseek-chat",  # 使用最新模型
+        "messages": [
+            {"role": "system", "content": "你叫夸父，是由乐聚机器人研发的功能丰富的人形机器人，回答要简洁专业，控制在60字内"},
+            {"role": "user", "content": text}
+        ],
+        "temperature": 0.2,
+        "max_tokens": 1024
+    }
 
-    # 检查余额不足的情况
-    if date.get("base_resp", {}).get("status_code") == 1008:
-        print("错误：余额不足，请充值。")
-    
-        #  将当次的ai回复内容加入messages
-    request_body["messages"].extend(response.json()["choices"][0]["messages"])
-    
-    print("提问：", text, "\n")
-    # 输出回答的内容
-    print("回答:", reply, '\n')
-
-    tts_xunfei(reply)
-
-    os.system("play -q output.mp3")
+    try:
+        response = requests.post(url, headers=headers, json=payload)
+        response.raise_for_status()  # 自动处理HTTP错误
+        reply = response.json()["choices"][0]["message"]["content"]
+        
+        print("提问：", text)
+        print("回答:", reply)
+        
+        # 调用TTS
+        tts_xunfei(reply)
+        os.system("play -q output.mp3")
+        
+    except requests.exceptions.HTTPError as err:
+        print(f"HTTP错误: {err}")
+    except KeyError:
+        print("响应解析失败，检查API返回格式")
 
 class Client():
     def __init__(self):
@@ -241,5 +227,5 @@ if __name__ == '__main__':
         client.trecv.join()  # 确保 recv 线程完
         # 在主函数中调用 minimax
         if client.sentence:
-            minimax(client.sentence)
+            deepseek_chat(client.sentence)
 
