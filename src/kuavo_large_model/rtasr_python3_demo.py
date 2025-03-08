@@ -109,7 +109,7 @@ def deepseek_chat(text):
     payload = {
         "model": "deepseek-chat",  # 使用最新模型
         "messages": [
-            {"role": "system", "content": "你叫夸父，回答要简洁专业，控制在60字内"},
+            {"role": "system", "content": "你叫夸父，是由乐聚机器人研发的功能丰富的人形机器人，回答要简洁专业，控制在60字内"},
             {"role": "user", "content": text}
         ],
         "temperature": 0.2,
