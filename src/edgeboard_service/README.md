@@ -60,11 +60,11 @@ edgeboard_service  # 自定义的服务通信功能包
   - - `python3 scripts/upper_client.py`
 
 # 六、测试结果
-* 图片处理结果
+* 图片处理结果\
 ![](img/vis.jpg)
 
-* 上位机客户端终端（warning是由于未接扬声器，接了之后warning就会消失）
+* 上位机客户端终端（warning是由于未接扬声器，接了之后warning就会消失）\
 ![](img/上位机.png)
 
-* 百度板服务端终端
+* 百度板服务端终端\
 ![](img/百度板终端.png)
