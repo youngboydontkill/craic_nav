@@ -24,8 +24,8 @@ edgeboard_service  # 自定义的服务通信功能包
   └─ yolo  # 模型调用及分析
 ```
 
-# 三、代码下载
-  - `https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git`
+# 三、代码位置
+  - `https://www.lejuhub.com/ros-application-team/kuavo_ros_application/-/tree/test-zhangzhuo/src/edgeboard_service`
 
 # 四、环境配置
 * 百度板：
