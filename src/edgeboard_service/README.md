@@ -29,6 +29,7 @@ edgeboard_service  # 自定义的服务通信功能包
 
 # 四、环境配置
 * 百度板：
+  - 将本功能包（`edgeboard_service`文件夹）拷贝至百度板上
   - 参考`kuavo_ros_application/src/edgeboard_service/yolov3-python/README.md`配置模型部署环境
   - 参考`kuavo_ros_application/src/edgeboard_service/配置功能包.md`配置服务通信功能包
 * 上位机：
