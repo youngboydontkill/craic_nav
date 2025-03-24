@@ -1,0 +1,39 @@
+stages:
+  - deploy_to_opensource
+
+# 监听 dev 和 master 分支
+deploy_to_opensource:
+  stage: deploy_to_opensource
+  script:
+    - echo "Sync to opensource"
+    - cd $CI_PROJECT_DIR
+    - if git remote get-url "opensource_gitee" &>/dev/null; then
+        echo "远程仓库 opensource_gitee 已存在。";
+        git remote remove opensource_gitee;
+      fi
+    - git fetch --all
+    - git clean -dfx && git checkout .
+    - if git show-ref --verify --quiet refs/remotes/origin/$CI_COMMIT_BRANCH; then
+        echo "Branch $CI_COMMIT_BRANCH exists. Checking out.";
+        git checkout -f $CI_COMMIT_BRANCH;
+      else
+        echo "Branch $CI_COMMIT_BRANCH does not exist. Creating and pushing the branch.";
+        git checkout -b $CI_COMMIT_BRANCH;
+        git push origin $CI_COMMIT_BRANCH;
+      fi
+    - git reset --hard origin/$CI_COMMIT_BRANCH
+    - git clean -df
+    - rm .gitlab-ci.yml
+    - git add . && git add -u
+    - git config --global user.email $GIT_USER_EMAIL
+    - git config --global user.name $GIT_USER_NAME
+    - git commit -am "sync $CI_PROJECT_URL/commit/$CI_COMMIT_SHA "
+    - echo "Add remote opensource url"
+    - git remote add opensource_gitee git@gitee.com:leju-robot/kuavo_ros_application.git
+    - echo "远程仓库 opensource_gitee 已成功添加。"
+    # 将最新的代码推送到开源仓库
+    - git push -f opensource_gitee $CI_COMMIT_BRANCH
+    - echo "$CI_COMMIT_BRANCH 同步成功"
+  only:
+    - dev
+    - master
