@@ -15,13 +15,10 @@ edgeboard_service  # 自定义的服务通信功能包
 └─ yolov3-python  # yolo模型部署
   ├─ model  # 模型文件
   ├─ tools
-<<<<<<< HEAD
   │  ├─ edgeboard_server.py   # 可视化服务代码
   │  ├─ edgeboard_server_lite.py   # 轻量级服务代码
-=======
   │  ├─ edgeboard_server.py   # 实时可视化代码
   │  ├─ edgeboard_server——lite.py   # 轻量级代码
->>>>>>> 81b8f4d66614fd0b3576f6d4cc0c093501e011a4
   │  ├─ infer_demo.py  # 测试
   │  ├─ paddle_postprocess.py  # 测试
   │  ├─ paddle_preprocess.py  # 测试
@@ -66,13 +63,8 @@ edgeboard_service  # 自定义的服务通信功能包
   - - `cd kuavo_ros_application`
   - - `cd src/edgeboard_service/yolov3-python/`
   - 根据需求执行代码
-<<<<<<< HEAD
   - - 可视化服务：`python3 tools/edgeboard_server.py --visualize --with_profile`
   - - 轻量级服务：`python3 tools/edgeboard_server_lite.py --visualize --with_profile`
-=======
-  - - `python3 tools/edgeboard_server.py --visualize --with_profile`
-  - - `python3 tools/edgeboard_server_lite.py --visualize --with_profile`
->>>>>>> 81b8f4d66614fd0b3576f6d4cc0c093501e011a4
   - 注意：服务会保持持续开启状态，可多次处理请求
 
 * 上位机:
