@@ -113,14 +113,6 @@ def main():
     # 根据count判断是label还是num
     count=0
 
-    print("检测完成")
-    tts_xunfei("检测完成")
-    os.system("play -q output.mp3")
-
-    print("开始播报")
-    tts_xunfei("开始播报")
-    os.system("play -q output.mp3")
-
     for value in strlist: # 循环输出列表值
         if value.isdigit():
             if(count==0):
@@ -136,10 +128,6 @@ def main():
                 os.system("play -q output.mp3")
         else:
             print("end")
-            
-    print("播报结束")
-    tts_xunfei("播报结束")
-    os.system("play -q output.mp3")
 
 if __name__ == "__main__":
     main()

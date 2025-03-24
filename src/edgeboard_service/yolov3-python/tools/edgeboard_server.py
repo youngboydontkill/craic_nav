@@ -22,8 +22,14 @@ parent_path = os.path.abspath(os.path.join(__file__, *([".."] * 2)))
 sys.path.insert(0, parent_path)
 from yolo import YoloV3, vis, labels
 
+# 定义全局变量 在话题回调函数判断是否有未处理的服务请求
+yolo_result_flag=0
+
 # 解析命令行参数，配置模型参数和优化器等参数
 def argsparser():
+    """
+    解析命令行参数，配置模型参数和优化器等参数
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--config",
@@ -91,89 +97,6 @@ def get_str_results(results, threshold=0.3):
     
     return str_results
 
-# 图像话题订阅
-class SubscriberNode:
-    def __init__(self,detector,with_profile,visualize):
-        # 初始化节点
-        #rospy.init_node('image_subscriber', anonymous=True)
-
-        # 创建一个Subscriber并订阅'topic'
-        # 上位机的摄像头服务
-        self.subscriber = rospy.Subscriber('/camera/color/image_raw', Image, self.callback)
-        # ros自带的摄像头驱动
-        #self.subscriber = rospy.Subscriber('/usb_cam/image_raw', Image, self.callback)
-
-        # 参数配置
-        self.detector=detector
-        self.with_profile=with_profile
-        self.visualize=visualize
-        
-        # 使用一个字符串保存图像处理结果
-        self.str_results = "results init"
-        
-        # 使用一个计数器来控制何时取消订阅
-        self.counter = 0
-        self.counter_flag = 1
-
-        # 设置频率
-        self.rate = rospy.Rate(1) # 1Hz
-
-    def callback(self, data):
-
-        # 处理接收到的数据
-        #rospy.loginfo("Received: %s", data.data)
-        self.counter += 1
-
-        # 生成CvBridge实例
-        bridge = CvBridge()
-
-        # 提取图像话题
-        try:
-            # 将ROS图像消息转换为OpenCV格式
-            cv_image = bridge.imgmsg_to_cv2(data, "bgr8")
-        except CvBridgeError as e:
-            rospy.logerr("CvBridge Error: {0}".format(e))
-        
-        # 处理图像
-        if self.with_profile:
-            results = self.detector.predict_profile(cv_image)
-            print("total time: ", self.detector.total_time)
-            labels_and_xy(results)
-        else:
-            results = self.detector.predict_image(cv_image)
-        
-        # 保存图像处理结果
-        self.str_results = get_str_results(results)
-
-        # 显示图像并保存
-        if self.visualize:
-            render_img = vis(cv_image, results)
-            cv2.imwrite("./vis.jpg", render_img)
-            # 若不接显示屏，需要注释下面这行
-            #cv2.imshow("Camera Image", render_img)
-            
-        rospy.loginfo("test success")
-        cv2.waitKey(1)
-
-        # 设置条件取消订阅
-        print("callback:",self.counter)
-        if self.counter >= self.counter_flag: # 例如：接收5条消息后取消订阅
-            self.unsubscribe()
-
-    def unsubscribe(self):
-        # 取消订阅话题
-        self.subscriber.unregister()
-        rospy.loginfo("Unsubscribed from topic.")
-
-    def run(self):
-        # 任务完成后退出订阅等待循环
-        while not (rospy.is_shutdown() or (self.counter >= self.counter_flag)):
-            # 循环保持节点活着
-            print("while:",self.counter,' ',rospy.is_shutdown())
-            self.rate.sleep()
-        # 退出循环 返回检测结果
-        self.counter = 0
-        return self.str_results
 
 def main(args):
     # 模型参数 使用默认配置即可
@@ -190,23 +113,57 @@ def main(args):
     with_profile = args.with_profile
     visualize = args.visualize
 
+    bridge = CvBridge()
+    
+    # 话题回调函数
+    def image_callback(msg):
+        try:
+            # 将ROS图像消息转换为OpenCV格式
+            cv_image = bridge.imgmsg_to_cv2(msg, "bgr8")
+        except CvBridgeError as e:
+            rospy.logerr("CvBridge Error: {0}".format(e))
+        
+        # 处理图像
+        if with_profile:
+            results = detector.predict_profile(cv_image)
+            print("total time: ", detector.total_time)
+            labels_and_xy(results)
+        else:
+            results = detector.predict_image(cv_image)
+        # 处理后的图像
+        render_img = vis(cv_image, results)
+        # 显示图像 
+        if visualize:
+            cv2.imshow("Camera Image", render_img)
+        # 发布话题
+        image_pub.publish(bridge.cv2_to_imgmsg(render_img, "bgr8")) #发布消息
+        # 服务处理
+        global yolo_result_flag
+        if yolo_result_flag == 1:
+            yolo_result_flag = 0
+            my_result = get_str_results(results)
+            print("Return result:", my_result )
+            EbMessageResponse( my_result )
+        # 结束
+        rospy.loginfo("test success")
+        cv2.waitKey(1)
+    
     # 服务回调函数
     def handle_edgeboard_yolo(req):
-        my_result = "OK"
         print("Accept config:",req.config)
-        # 开始订阅图像信息 等待处理结果
-        node = SubscriberNode( detector , with_profile , visualize )
-        my_result = node.run()
-        
-        print("Return result:", my_result )
-        return EbMessageResponse( my_result )
-
+        global yolo_result_flag
+        yolo_result_flag = 1
+    
     # 启动ros结点 启动服务
-    rospy.init_node('edgeboard_server')
+    rospy.init_node('edgeboard_server', anonymous=True)
     s = rospy.Service('edgeboard_yolo', EbMessage, handle_edgeboard_yolo)
     print("Ready to edgeboard yolo.")
-    rospy.spin()
 
+    #rospy.Subscriber("/usb_cam/image_raw", Image, image_callback)
+    rospy.Subscriber("/camera/color/image_raw", Image, image_callback)
+    image_pub=rospy.Publisher('/image_view/image_raw', Image, queue_size = 1)
+    # 保持节点运行
+    rospy.spin()
 
 if __name__ == "__main__":
     parser = argsparser()
