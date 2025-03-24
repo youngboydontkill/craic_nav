@@ -17,8 +17,6 @@ edgeboard_service  # 自定义的服务通信功能包
   ├─ tools
   │  ├─ edgeboard_server.py   # 可视化服务代码
   │  ├─ edgeboard_server_lite.py   # 轻量级服务代码
-  │  ├─ edgeboard_server.py   # 实时可视化代码
-  │  ├─ edgeboard_server——lite.py   # 轻量级代码
   │  ├─ infer_demo.py  # 测试
   │  ├─ paddle_postprocess.py  # 测试
   │  ├─ paddle_preprocess.py  # 测试
