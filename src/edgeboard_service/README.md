@@ -66,6 +66,11 @@ edgeboard_service  # 自定义的服务通信功能包
   - - 可视化服务：`python3 tools/edgeboard_server.py --visualize --with_profile`
   - - 轻量级服务：`python3 tools/edgeboard_server_lite.py --visualize --with_profile`
   - 注意：服务会保持持续开启状态，可多次处理请求
+  - 参数说明：
+  - - `-- visualize`: 是否可视化
+  - - - 可视化服务：若设置则会在百度板的显示器上显示图像处理结果，默认不显示
+  - - - 轻量级服务：若设置则会在该路径下生成vis.jpg渲染结果，默认不生成
+  - - `-- with_profile`: 是否终端显示模型推理耗时等信息，默认不显示
 
 * 上位机:
   - 启动上位机程序
