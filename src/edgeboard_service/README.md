@@ -92,7 +92,7 @@ edgeboard_service  # 自定义的服务通信功能包
 ![](img/vis.jpg)
 
 * 上位机客户端终端（warning是由于未接扬声器，接了之后warning就会消失）\
-![](img/上位机.png)
+![](img/上位机客户端.png)
 
 * 上位机终端可视化
 ![](img/上位机实时查看功能截图.png)
