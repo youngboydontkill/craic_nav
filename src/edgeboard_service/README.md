@@ -15,7 +15,8 @@ edgeboard_service  # 自定义的服务通信功能包
 └─ yolov3-python  # yolo模型部署
   ├─ model  # 模型文件
   ├─ tools
-  │  ├─ edgeboard_server.py   # 百度板执行此代码
+  │  ├─ edgeboard_server.py   # 实时可视化代码
+  │  ├─ edgeboard_server——lite.py   # 轻量级代码
   │  ├─ infer_demo.py  # 测试
   │  ├─ paddle_postprocess.py  # 测试
   │  ├─ paddle_preprocess.py  # 测试
@@ -39,12 +40,14 @@ edgeboard_service  # 自定义的服务通信功能包
   - 确保上位机与百度板局域网通信正常
   - 如果使用下位机作为ros主机，需启动一个launch或直接在`sudo su`下`roscore`
 * 百度板：
+  - 进入对应路径
   - - `cd kuavo_ros_application`
   - - `cd src/edgeboard_service/yolov3-python/`
-  - - `python3 tools/edgeboard_server.py`
-  - - 使用参数打印信息和可视化`python3 tools/edgeboard_server.py --visualize --with_profile`
-    cd kuavo_ros_application  # 进入下位机工作空间(根据实际部署目录切换)
-    
+  - 根据需求执行代码
+  - - `python3 tools/edgeboard_server.py --visualize --with_profile`
+  - - `python3 tools/edgeboard_server_lite.py --visualize --with_profile`
+  - 注意：服务会保持持续开启状态，可多次处理请求
+
 * 上位机:
   - 启动上位机程序
   - - `cd kuavo_ros_application`
@@ -52,7 +55,7 @@ edgeboard_service  # 自定义的服务通信功能包
   - - `source /opt/ros/noetic/setup.bash`
   - - `source devel/setup.bash`
   - - `roslaunch dynamic_biped load_robot_head.launch`
-  - - 注：如果以其他方式启动摄像头，需相应修改`/src/edgeboard_service/yolov3-python/tools/edgeboard_server.py`文件中`class SubscriberNode:`类初始化时`rospy.Subscriber()`订阅的话题
+  - - 注：如果以其他方式启动摄像头，需相应修改`rospy.Subscriber()`订阅的话题
 
   - 启动服务请求
   - - `cd kuavo_ros_application`
@@ -66,6 +69,9 @@ edgeboard_service  # 自定义的服务通信功能包
 * 上位机客户端终端（warning是由于未接扬声器，接了之后warning就会消失）\
 ![](img/上位机.png)
 
+* 上位机终端可视化
+![](img/上位机实时查看功能截图.png)
+
 * 上位机语音输出内容
   - 检测完成
   - 开始播报
@@ -77,5 +83,5 @@ edgeboard_service  # 自定义的服务通信功能包
 * 百度板服务端终端\
 ![](img/百度板终端.png)
 
-* 百度板流程图\
+* 百度板轻量级代码流程图\
 ![](img/百度板流程图.png)
