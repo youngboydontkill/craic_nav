@@ -9,13 +9,14 @@ edgeboard_service  # 自定义的服务通信功能包
 │  ├─ eb_test_client.py  # 客户端测试
 │  ├─ eb_test_server.py  # 服务端测试
 │  ├─ tts_ws_python3_demo.py  #科大讯飞模型调用案例
-│  └─ upper_client.py    # 上位机执行此代码
+│  └─ upper_client.py    # 客户端处理和语音播报 上位机执行此代码
 ├─ srv
 │  └─ EbMessage.srv  # 服务消息
 └─ yolov3-python  # yolo模型部署
   ├─ model  # 模型文件
   ├─ tools
-  │  ├─ edgeboard_server.py   # 百度板执行此代码
+  │  ├─ edgeboard_server.py   # 可视化服务代码
+  │  ├─ edgeboard_server_lite.py   # 轻量级服务代码
   │  ├─ infer_demo.py  # 测试
   │  ├─ paddle_postprocess.py  # 测试
   │  ├─ paddle_preprocess.py  # 测试
@@ -24,27 +25,46 @@ edgeboard_service  # 自定义的服务通信功能包
   └─ yolo  # 模型调用及分析
 ```
 
-# 三、代码位置
-  - `https://www.lejuhub.com/ros-application-team/kuavo_ros_application/-/tree/test-zhangzhuo/src/edgeboard_service`
+# 三、重要文件说明
+* edgeboard_service/scripts/upper_client.py
+  1. 初始化客户端，发送请求
+  2. 收到处理结果，分析结果，调用科大讯飞模型进行语音播报
+* edgeboard_service/yolov3-python/tools/edgeboard_server_lite.py
+  1. 初始化服务端，监听请求
+  2. 收到请求后，订阅图像话题，进行处理，将处理结果通过服务通信返回
+  3. 取消订阅图像话题，恢复监听状态，等待下一次请求
+  - 特点：仅在收到请求后进行一次图像处理，可以减少百度板的功耗，节省网络占用等
+* edgeboard_service/yolov3-python/tools/edgeboard_server.py
+  1. 初始化服务端，直接开始订阅图像话题，处理后框出检测目标，发布结果图像
+  2. 上位机可以通过rqt_image_view查看这个图像信息
+  3. 服务端接受到请求后，获取下一次图像检测的结果，并将将处理结果通过服务通信返回
+  - 特点：持续进行图像订阅与处理，上位机可以实时可视化观察处理结果
 
-# 四、环境配置
-* 百度板：
-  - 将本功能包（`edgeboard_service`文件夹）拷贝至百度板上
-  - 参考`kuavo_ros_application/src/edgeboard_service/yolov3-python/README.md`配置模型部署环境
-  - 参考`kuavo_ros_application/src/edgeboard_service/配置功能包.md`配置服务通信功能包
+# 四、代码编译
 * 上位机：
-  - 参考`kuavo_ros_application/src/edgeboard_service/配置功能包.md`配置服务通信功能包
+  - 编译代码：
+  - - cd ~/kuavo_ros_application
+  - - source /opt/ros/noetic/setup.bash
+  - - catkin build
+  
+* 百度板：
+  - 编译代码：
+  - - 同上
+  - 配置模型环境：
+  - - 参考`kuavo_ros_application/src/edgeboard_service/yolov3-python/README.md`配置模型部署环境
 
 # 五、运行
   - 确保上位机与百度板局域网通信正常
   - 如果使用下位机作为ros主机，需启动一个launch或直接在`sudo su`下`roscore`
 * 百度板：
+  - 进入对应路径
   - - `cd kuavo_ros_application`
   - - `cd src/edgeboard_service/yolov3-python/`
-  - - `python3 tools/edgeboard_server.py`
-  - - 使用参数打印信息和可视化`python3 tools/edgeboard_server.py --visualize --with_profile`
-    cd kuavo_ros_application  # 进入下位机工作空间(根据实际部署目录切换)
-    
+  - 根据需求执行代码
+  - - 可视化服务：`python3 tools/edgeboard_server.py --visualize --with_profile`
+  - - 轻量级服务：`python3 tools/edgeboard_server_lite.py --visualize --with_profile`
+  - 注意：服务会保持持续开启状态，可多次处理请求
+
 * 上位机:
   - 启动上位机程序
   - - `cd kuavo_ros_application`
@@ -52,12 +72,15 @@ edgeboard_service  # 自定义的服务通信功能包
   - - `source /opt/ros/noetic/setup.bash`
   - - `source devel/setup.bash`
   - - `roslaunch dynamic_biped load_robot_head.launch`
-  - - 注：如果以其他方式启动摄像头，需相应修改`/src/edgeboard_service/yolov3-python/tools/edgeboard_server.py`文件中`class SubscriberNode:`类初始化时`rospy.Subscriber()`订阅的话题
+  - - 注：如果以其他方式启动摄像头，需相应修改`rospy.Subscriber()`订阅的话题
 
   - 启动服务请求
   - - `cd kuavo_ros_application`
   - - `cd src/edgeboard_service/`
   - - `python3 scripts/upper_client.py`
+
+  - 若执行可视化服务
+  - - 在新终端执行`rqt_image_view`
 
 # 六、测试结果
 * 图片处理结果\
@@ -65,6 +88,9 @@ edgeboard_service  # 自定义的服务通信功能包
 
 * 上位机客户端终端（warning是由于未接扬声器，接了之后warning就会消失）\
 ![](img/上位机.png)
+
+* 上位机终端可视化
+![](img/上位机实时查看功能截图.png)
 
 * 上位机语音输出内容
   - 检测完成
@@ -77,5 +103,5 @@ edgeboard_service  # 自定义的服务通信功能包
 * 百度板服务端终端\
 ![](img/百度板终端.png)
 
-* 百度板流程图\
+* 百度板轻量级代码流程图\
 ![](img/百度板流程图.png)
