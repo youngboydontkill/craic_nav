@@ -22,8 +22,11 @@ parent_path = os.path.abspath(os.path.join(__file__, *([".."] * 2)))
 sys.path.insert(0, parent_path)
 from yolo import YoloV3, vis, labels
 
+os.chdir(parent_path)
+
 # 解析命令行参数，配置模型参数和优化器等参数
 def argsparser():
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--config",
@@ -91,18 +94,13 @@ def get_str_results(results, threshold=0.3):
     
     return str_results
 
-# 图像话题订阅
+# 将结点定义为类
 class SubscriberNode:
     def __init__(self,detector,with_profile,visualize):
-        # 初始化节点
-        #rospy.init_node('image_subscriber', anonymous=True)
-
-        # 创建一个Subscriber并订阅'topic'
-        # 上位机的摄像头服务
-        self.subscriber = rospy.Subscriber('/camera/color/image_raw', Image, self.callback)
-        # ros自带的摄像头驱动
-        #self.subscriber = rospy.Subscriber('/usb_cam/image_raw', Image, self.callback)
-
+        # 启动ros结点 启动服务
+        rospy.init_node('edgeboard_server_lite', anonymous=True)
+        self.server = rospy.Service('edgeboard_yolo', EbMessage, self.edgeboard_callback)
+        print("Ready to edgeboard yolo.")
         # 参数配置
         self.detector=detector
         self.with_profile=with_profile
@@ -111,14 +109,22 @@ class SubscriberNode:
         # 使用一个字符串保存图像处理结果
         self.str_results = "results init"
         
+        # 设置频率
+        self.rate = rospy.Rate(1) # 1Hz
+
+    def subscriber_init(self):
+        # 创建一个Subscriber并订阅'topic'
+        # 上位机的摄像头服务
+        self.subscriber = rospy.Subscriber('/camera/color/image_raw', Image, self.image_callback)
+        # ros自带的摄像头驱动
+        #self.subscriber = rospy.Subscriber('/usb_cam/image_raw', Image, self.image_callback)
+        
         # 使用一个计数器来控制何时取消订阅
         self.counter = 0
         self.counter_flag = 1
 
-        # 设置频率
-        self.rate = rospy.Rate(1) # 1Hz
-
-    def callback(self, data):
+    # 图像话题回调函数
+    def image_callback(self, data):
 
         # 处理接收到的数据
         #rospy.loginfo("Received: %s", data.data)
@@ -160,8 +166,19 @@ class SubscriberNode:
         if self.counter >= self.counter_flag: # 例如：接收5条消息s后取消订阅
             self.unsubscribe()
 
+    # 服务回调函数
+    def edgeboard_callback(self, data):
+
+        print("Accept config:",data.config)
+        # 开始订阅图像信息 等待处理结果
+        self.subscriber_init()
+        self.run()
+        
+        print("Return result:", self.my_result )
+        return EbMessageResponse( self.my_result )
+
+    # 取消订阅话题
     def unsubscribe(self):
-        # 取消订阅话题
         self.subscriber.unregister()
         rospy.loginfo("Unsubscribed from topic.")
 
@@ -171,9 +188,9 @@ class SubscriberNode:
             # 循环保持节点活着
             print("while:",self.counter,' ',rospy.is_shutdown())
             self.rate.sleep()
-        # 退出循环 返回检测结果
+        # 退出循环
         self.counter = 0
-        return self.str_results
+        
 
 def main(args):
     # 模型参数 使用默认配置即可
@@ -184,27 +201,18 @@ def main(args):
     assert os.path.exists(infer_yml), "infer_yml does not exist."
     with open(infer_yml, "r") as f:
         infer_yml = yaml.safe_load(f)
-    
+
     # 参数配置
     detector = YoloV3(config, infer_yml)
     with_profile = args.with_profile
     visualize = args.visualize
 
-    # 服务回调函数
-    def handle_edgeboard_yolo(req):
-        my_result = "OK"
-        print("Accept config:",req.config)
-        # 开始订阅图像信息 等待处理结果
-        node = SubscriberNode( detector , with_profile , visualize )
-        my_result = node.run()
-        
-        print("Return result:", my_result )
-        return EbMessageResponse( my_result )
+    # 启动ros结点
+    #rospy.init_node('edgeboard_server')
+    
+    # 初始化结点服务
+    node = SubscriberNode( detector , with_profile , visualize )
 
-    # 启动ros结点 启动服务
-    rospy.init_node('edgeboard_server')
-    s = rospy.Service('edgeboard_yolo', EbMessage, handle_edgeboard_yolo)
-    print("Ready to edgeboard yolo.")
     rospy.spin()
 
 

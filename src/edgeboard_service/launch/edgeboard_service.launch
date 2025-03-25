@@ -1,0 +1,9 @@
+<launch>
+
+	<!-- edgeboard_service Node-->
+
+    <node name="edgeboard_server" pkg="edgeboard_service" type="edgeboard_server.py" output="screen">
+
+    </node>
+
+</launch>
