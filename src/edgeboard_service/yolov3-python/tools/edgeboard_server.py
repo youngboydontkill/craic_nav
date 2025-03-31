@@ -46,6 +46,7 @@ def argsparser():
     parser.add_argument(
         "--with_profile", action="store_true", help="whether to predict with profile."
     )
+    args = parser.parse_args(rospy.myargv(argv=sys.argv)[1:])
     return parser
 
 # 获取检测结果（带坐标，打印到终端）
@@ -200,5 +201,6 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argsparser()
-    args = parser.parse_args()
+    #args = parser.parse_args()
+    args = parser.parse_args(rospy.myargv(argv=sys.argv)[1:])
     main(args)

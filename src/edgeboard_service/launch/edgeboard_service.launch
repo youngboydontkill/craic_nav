@@ -2,8 +2,8 @@
 
 	<!-- edgeboard_service Node-->
 
-    <node name="edgeboard_service" pkg="edgeboard_service" type="ed_test_server.py" output="screen">
-
-    </node>
+    <node name="edgeboard_service" pkg="edgeboard_service" type="edgeboard_server.py" output="screen"/>
+    
+    
 
 </launch>

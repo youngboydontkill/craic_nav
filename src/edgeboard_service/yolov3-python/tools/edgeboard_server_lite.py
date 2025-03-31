@@ -218,5 +218,6 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argsparser()
-    args = parser.parse_args()
+    #args = parser.parse_args()
+    args = parser.parse_args(rospy.myargv(argv=sys.argv)[1:])
     main(args)
