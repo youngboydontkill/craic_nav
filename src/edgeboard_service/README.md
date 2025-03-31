@@ -17,7 +17,16 @@ edgeboard_service  # 自定义的服务通信功能包
 └─ yolov3-python  # yolo模型部署
   ├─ model  # 模型文件
   ├─ tools
+<<<<<<< HEAD
   │  └─ edgeboard_server.py   # 百度板服务端代码
+=======
+  │  ├─ edgeboard_server.py   # 完整版服务代码
+  │  ├─ edgeboard_server_lite.py   # 轻量级服务代码
+  │  ├─ infer_demo.py  # 测试
+  │  ├─ paddle_postprocess.py  # 测试
+  │  ├─ paddle_preprocess.py  # 测试
+  │  └─ test.py  # 测试
+>>>>>>> c74a8ccedd3b9edbdff093a8fb8b7c8b31de7403
   ├─ vis.jpg  # 测试输出结果图片
   └─ yolo  # 模型调用及分析
 ```
@@ -49,11 +58,20 @@ edgeboard_service  # 自定义的服务通信功能包
 
 # 五、launch启动文件参数说明
 - `mode`：选择启动哪一个文件
+<<<<<<< HEAD
   - `mode:=server`:百度板启动服务，程序仅在收到上位机请求后会订阅话题，处理完图像并返回信息后，将会关闭话题订阅，以此降低能耗
   - `mode:=client`:上位机初始化客户端，发送以此请求，并收到返回信息后进行语音播报
 - `visualize`: 是否可视化
   - 若设置则会在百度板的显示器上显示图像处理结果，且在该路径下生成vis.jpg渲染结果
   - 默认为false
+=======
+  - `mode:=full`:百度板启动完整版服务，程序将会持续订阅话题并进行图像处理，在收到上位机请求后会返回信息
+  - `mode:=lite`:百度板启动轻量级服务，程序仅在收到上位机请求后会订阅话题，处理完图像并返回信息后，将会关闭话题订阅，以此降低能耗
+  - `mode:=upper`:上位机初始化客户端，发送以此请求，并收到返回信息后进行语音播报
+- `visualize`: 是否可视化
+  - 完整版服务（mode:=full）：若设置则会在百度板的显示器上显示图像处理结果，默认不显示
+  - 轻量级服务（mode:=lite）：若设置则会在该路径下生成vis.jpg渲染结果，默认不生成
+>>>>>>> c74a8ccedd3b9edbdff093a8fb8b7c8b31de7403
 - `with_profile`: 是否终端显示模型推理耗时等信息，默认不显示
 # 六、运行示例
   - 确保上位机与百度板局域网通信正常
@@ -61,9 +79,18 @@ edgeboard_service  # 自定义的服务通信功能包
 * 百度板：
 - 进入对应路径
   - `cd kuavo_ros_application`
+<<<<<<< HEAD
 - 启动服务端：
   - `roslaunch edgeboard_service edgeboard_service.launch mode:=server visualize:=true with_profile:=true`
 - 注意：服务会保持持续开启状态，可多次处理请求
+=======
+  - `cd src/edgeboard_service/yolov3-python/`
+- 根据需求执行代码
+  - 完整版服务：`roslaunch edgeboard_service edgeboard_service.launch mode:=full visualize:=true with_profile:=true`
+  - 轻量级服务：`roslaunch edgeboard_service edgeboard_service.launch mode:=lite visualize:=true with_profile:=true`
+- 注意：服务会保持持续开启状态，可多次处理请求
+
+>>>>>>> c74a8ccedd3b9edbdff093a8fb8b7c8b31de7403
 
 * 上位机:
 - 启动上位机程序
@@ -77,7 +104,11 @@ edgeboard_service  # 自定义的服务通信功能包
 - 启动服务请求
   - `cd kuavo_ros_application`
   - `source devel/setup.bash`
+<<<<<<< HEAD
   - `roslaunch edgeboard_service edgeboard_service.launch mode:=client`
+=======
+  - `roslaunch edgeboard_service edgeboard_service.launch mode:=upper`
+>>>>>>> c74a8ccedd3b9edbdff093a8fb8b7c8b31de7403
 
 - 若执行可视化服务
   - 在新终端执行`rqt_image_view`
