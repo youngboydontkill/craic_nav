@@ -100,7 +100,7 @@ class SubscriberNode:
         # 启动ros结点 启动服务
         rospy.init_node('edgeboard_server_lite', anonymous=True)
         self.server = rospy.Service('edgeboard_yolo', EbMessage, self.edgeboard_callback)
-        print("Ready to edgeboard yolo.")
+        print("Ready to edgeboard server lite.")
         # 参数配置
         self.detector=detector
         self.with_profile=with_profile
@@ -218,6 +218,6 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argsparser()
-    #args = parser.parse_args()
+    args = parser.parse_args()
     args = parser.parse_args(rospy.myargv(argv=sys.argv)[1:])
     main(args)

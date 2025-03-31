@@ -7,6 +7,13 @@ import rospy
 from edgeboard_service.srv import * #注意是功能包名.srv
 
 import os
+#from tts_ws_python3_demo import tts_xunfei
+
+# 添加路径（可选，确保万无一失）
+script_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, script_dir)
+
+# 导入
 from tts_ws_python3_demo import tts_xunfei
 
 #中文标签

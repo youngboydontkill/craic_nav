@@ -46,7 +46,6 @@ def argsparser():
     parser.add_argument(
         "--with_profile", action="store_true", help="whether to predict with profile."
     )
-    args = parser.parse_args(rospy.myargv(argv=sys.argv)[1:])
     return parser
 
 # 获取检测结果（带坐标，打印到终端）
@@ -101,14 +100,14 @@ class SubscriberNode:
     def __init__(self,detector,with_profile,visualize):
         
         # 启动ros结点
-        rospy.init_node('edgeboard_server_lite', anonymous=True)
+        rospy.init_node('edgeboard_server', anonymous=True)
         # 启动服务端
         self.server = rospy.Service('edgeboard_yolo', EbMessage, self.edgeboard_callback) 
         # 启动话题订阅者
         self.subscriber = rospy.Subscriber('/camera/color/image_raw', Image, self.image_callback)
         # 启动话题发布者
         self.image_pub = rospy.Publisher('/image_view/image_raw', Image, queue_size = 1)
-        print("Ready to edgeboard server lite.")
+        print("Ready to edgeboard server.")
         # 参数配置
         self.detector=detector
         self.with_profile=with_profile

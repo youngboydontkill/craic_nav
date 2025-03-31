@@ -5,6 +5,8 @@
 # 二、项目结构
 ``` bash
 edgeboard_service  # 自定义的服务通信功能包
+├─ launch
+│  └─ edgeboard_service.launch   # 根据参数启动不同的服务
 ├─ scripts
 │  ├─ eb_test_client.py  # 客户端测试
 │  ├─ eb_test_server.py  # 服务端测试
@@ -46,10 +48,10 @@ edgeboard_service  # 自定义的服务通信功能包
   - - cd ~/kuavo_ros_application
   - - source /opt/ros/noetic/setup.bash
   - - catkin build
-  
+
 * 百度板：
-  - 编译代码：
-  - - 同上
+  - 编译此功能包：
+  - - catkin build edgeboard_service
   - 配置模型环境：
   - - 参考`kuavo_ros_application/src/edgeboard_service/yolov3-python/README.md`配置模型部署环境
 
@@ -61,14 +63,14 @@ edgeboard_service  # 自定义的服务通信功能包
   - - `cd kuavo_ros_application`
   - - `cd src/edgeboard_service/yolov3-python/`
   - 根据需求执行代码
-  - - 可视化服务：`python3 tools/edgeboard_server.py --visualize --with_profile`
-  - - 轻量级服务：`python3 tools/edgeboard_server_lite.py --visualize --with_profile`
+  - - 可视化服务：`roslaunch edgeboard_service edgeboard_service.launch mode:=pro visualize:=true with_profile:=true`
+  - - 轻量级服务：`roslaunch edgeboard_service edgeboard_service.launch mode:=lite visualize:=true with_profile:=true`
   - 注意：服务会保持持续开启状态，可多次处理请求
   - 参数说明：
-  - - `-- visualize`: 是否可视化
+  - - `visualize`: 是否可视化
   - - - 可视化服务：若设置则会在百度板的显示器上显示图像处理结果，默认不显示
   - - - 轻量级服务：若设置则会在该路径下生成vis.jpg渲染结果，默认不生成
-  - - `-- with_profile`: 是否终端显示模型推理耗时等信息，默认不显示
+  - - `with_profile`: 是否终端显示模型推理耗时等信息，默认不显示
 
 * 上位机:
   - 启动上位机程序
@@ -81,8 +83,8 @@ edgeboard_service  # 自定义的服务通信功能包
 
   - 启动服务请求
   - - `cd kuavo_ros_application`
-  - - `cd src/edgeboard_service/`
-  - - `python3 scriptcd s/upper_client.py`
+  - - `source devel/setup.bash`
+  - - `roslaunch edgeboard_service edgeboard_service.launch mode:=upper`
 
   - 若执行可视化服务
   - - 在新终端执行`rqt_image_view`
