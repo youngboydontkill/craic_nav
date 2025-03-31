@@ -82,7 +82,7 @@ edgeboard_service  # 自定义的服务通信功能包
   - 启动服务请求
   - - `cd kuavo_ros_application`
   - - `cd src/edgeboard_service/`
-  - - `python3 scripts/upper_client.py`
+  - - `python3 scriptcd s/upper_client.py`
 
   - 若执行可视化服务
   - - 在新终端执行`rqt_image_view`

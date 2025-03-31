@@ -174,8 +174,8 @@ class SubscriberNode:
         self.subscriber_init()
         self.run()
         
-        print("Return result:", self.my_result )
-        return EbMessageResponse( self.my_result )
+        print("Return result:", self.str_results )
+        return EbMessageResponse( self.str_results )
 
     # 取消订阅话题
     def unsubscribe(self):
