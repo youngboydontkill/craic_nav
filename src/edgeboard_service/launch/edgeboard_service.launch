@@ -1,12 +1,12 @@
 <launch>
-  <!-- 定义启动模式参数: lite（轻量版）或 pro（专业版） -->
-  <arg name="mode" default="lite" description="启动模式: lite/pro" />
+  <!-- 定义启动模式参数: lite 或 full -->
+  <arg name="mode" default="server" description="启动模式: server/client" />
 
   <!-- 根据模式选择Python文件 -->
   <arg 
     name="node_script" 
     value="edgeboard_server.py" 
-    if="$(eval mode == 'pro')" 
+    if="$(eval mode == 'server')" 
   />
   <arg 
     name="node_script" 
@@ -17,10 +17,10 @@
   <!-- 验证模式参数合法性 -->
   <param 
     name="mode_validation" 
-    command="echo '错误：无效模式! 可选值: lite/pro/upper'"
-    unless="$(eval mode in ['lite', 'pro', 'upper'])" 
+    command="echo '错误：无效模式! 可选值: server/client'"
+    unless="$(eval mode in ['server', 'client'])" 
   />
-  <group unless="$(eval mode in ['lite', 'pro', 'upper'])">
+  <group unless="$(eval mode in ['server', 'client'])">
     <node pkg="roslib" type="kill" name="invalid_mode_error" args="/" />
   </group>
 
@@ -34,7 +34,7 @@
   <arg name="profile_arg" value="" unless="$(arg with_profile)" />
 
   <!-- 启动节点（仅在模式合法时执行） -->
-  <group if="$(eval mode in ['lite', 'pro', 'upper'])">
+  <group if="$(eval mode in ['server', 'client'])">
     <node 
       pkg="edgeboard_service" 
       type="$(arg node_script)" 
