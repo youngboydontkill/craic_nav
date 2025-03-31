@@ -1,9 +1,0 @@
-<launch>
-  <!-- 定义参数并设置默认值 -->
-  <arg name="user_name" default="Alice" />
-  <arg name="move_speed" default="0.5" />
-
-  <!-- 启动节点并传递参数 -->
-  <node name="my_node" pkg="my_pkg" type="edgeboard_server.py" output="screen"
-        args="--name $(arg user_name) --speed $(arg move_speed)" />
-</launch>
