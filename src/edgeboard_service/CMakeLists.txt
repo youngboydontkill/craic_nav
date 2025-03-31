@@ -163,7 +163,7 @@ include_directories(
  catkin_install_python(PROGRAMS
   scripts/eb_test_server.py scripts/eb_test_client.py
   scripts/tts_ws_python3_demo.py scripts/upper_client.py 
-  yolov3-python/tools/edgeboard_server.py yolov3-python/tools/edgeboard_server_lite.py
+  yolov3-python/tools/edgeboard_server.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
  )
 
