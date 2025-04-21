@@ -1,0 +1,37 @@
+<launch>
+  <arg name="has_head" default="true" />
+  <arg name="has_left_wrist" default="true" />
+  <arg name="has_right_wrist" default="true" />
+  <arg name="left_wrist_camera_sn" default="$(env LEFT_WRIST_CAMERA_SERIAL_NO)" />
+  <arg name="right_wrist_camera_sn" default="$(env RIGHT_WRIST_CAMERA_SERIAL_NO)" />
+  <arg name="rviz" default="true" />
+
+  <group if ="$(arg has_head)">
+    <include file="$(find orbbec_camera)/launch/gemini_330_series.launch" >
+      <arg name="camera_name" value="head_camera" />
+      <arg name="color_fps" value="60" />
+    </include>
+  </group>
+
+  <group if="$(arg has_left_wrist)">
+    <include file="$(find realsense2_camera)/launch/rs_camera.launch" >
+      <arg name="camera" value="left_wrist_camera" />
+      <arg name="tf_prefix" value="left_wrist_camera" />
+      <arg name="serial_no" value="$(arg left_wrist_camera_sn)" />
+    </include>
+   </group>
+
+  <group if="$(arg has_right_wrist)">
+    <include file="$(find realsense2_camera)/launch/rs_camera.launch" >
+      <arg name="camera" value="right_wrist_camera" />
+      <arg name="tf_prefix" value="right_wrist_camera" />
+      <arg name="serial_no" value="$(arg right_wrist_camera_sn)" />
+    </include>
+  </group>
+
+  <group if="$(arg rviz)">
+      <arg name="rvizconfig" default="$(find kuavo_camera)/rviz/camera.rviz" />
+      <node pkg="rviz" type="rviz" name="rviz" args="-d $(arg rvizconfig)" output="screen" />
+  </group>
+
+</launch>
