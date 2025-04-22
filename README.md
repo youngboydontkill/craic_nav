@@ -242,3 +242,77 @@ sudo apt-get install librealsense2-utils
 ```bash
 alias sros1='source ~/ros_catkin_ws/install_isolated/local_setup.bash'
 ```
+
+### 奥比中光相机
+
+`奥比中光(Orbbec)相机驱动`
+  1. 安装依赖
+      ```bash
+      sudo apt install libgflags-dev ros-$ROS_DISTRO-image-geometry ros-$ROS_DISTRO-camera-info-manager \
+      ros-$ROS_DISTRO-image-transport ros-$ROS_DISTRO-image-publisher libgoogle-glog-dev libusb-1.0-0-dev libeigen3-dev \
+      ros-$ROS_DISTRO-diagnostic-updater ros-$ROS_DISTRO-diagnostic-msgs
+      ```
+  2. 编译
+      ```
+      catkin build orbbec_camera
+      ```
+  3. 安装udev规则：
+      ```bash
+      source devel/setup.bash
+      cd src/OrbbecSDK_ROS1/scripts
+      sudo cp 99-obsensor-ros1-libusb.rules /etc/udev/rules.d/99-obsensor-libusb.rules
+      sudo udevadm control --reload && sudo udevadm trigger
+      ```
+  4. 启动摄像头(确保相机已经连接机器)
+      ```
+      source devel/setup.bash
+      roslaunch orbbec_camera gemini_330_series.launch
+      ```
+  5. 更多详情
+      关于相机节点启动配置参数，提供的话题以及服务详情请参阅 [Orbbec ROS SDK](https://www.orbbec.com.cn/index/Gemini330/info.html?cate=119&id=152)
+
+## 启动所有相机
+
+1. 确保完成环境安装以及编译
+
+2. 确保所有相机连接正常
+
+3. 配置 realsense camera serial number
+
+    ```bash
+    cd <kuavo_ros_application>
+    source devel/setup.bash
+    rosrun kuavo_camera scan_realsence.py 
+    ```
+
+    执行完后，会输出
+
+    ```bash
+    Device 0: 230322272727
+    Device 1: 427622272165
+    LEFT_WRIST_CAMERA_SERIAL_NO=230322272727
+    RIGHT_WRIST_CAMERA_SERIAL_NO=427622272165
+    ✅ Environment variables written to ~/.bashrc
+    Please restart your terminal or run 'source ~/.bashrc' to apply the changes.
+    Done.
+    ```
+    如果左右相机序列号相反可以手动修改`~/.bashrc`文件
+
+4. 启动所有相机，打开一个新的终端，执行以下命令：
+    ```bash
+    cd <kuavo_brain>
+    source devel/setup.bash
+    export DISPLAY=:2.0
+    roslaunch kuavo_camera cameras.launch
+    ```
+
+    参数说明：
+
+    - `has_head`：是否有头部相机(默认有, 类型为 **奥比中光**)
+    - `has_left_wrist`：是否有左手腕相机(默认有， 类型为 **Realsense**)
+    - `has_right_wrist`：是否有右手腕相机(默认有， 类型为 **Realsense**)
+    - `rviz`：是否启动rviz(默认开启)
+
+5. 打开 VNC 查看 Rviz 输出
+
+    上位机VNC地址为: IP:5902
