@@ -77,7 +77,7 @@ class MusicPlayerNode:
             return response
 
         except Exception as e:
-            rospy.loginfo(f"Error playing music: {str(e)}")
+            rospy.logerr(f"Error playing music: {str(e)}")
             response = playmusicResponse()
             response.success_flag = False
             return response
