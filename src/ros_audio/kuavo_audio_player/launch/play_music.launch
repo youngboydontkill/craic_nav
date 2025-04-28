@@ -1,5 +1,10 @@
 <!-- ar_track.launch -->
 <launch>
-    <!-- 启动 播放音乐服务 -->
-    <node pkg="kuavo_audio_player" type="loundspeaker.py" name="play_music_node" output="screen" respawn="true" respawn_delay="5"/>
+    <arg name="music" default="enable" />
+    <!-- 当 music 不为 disable 时启动音频服务 -->
+    <group unless="$(eval arg('music') == 'disable')">
+        <!-- 启动 播放音乐服务 -->
+        <node pkg="kuavo_audio_player" type="loundspeaker.py" name="play_music_node" output="screen" respawn="true" respawn_delay="5"/>
+    </group>
+
 </launch>
