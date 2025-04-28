@@ -68,7 +68,7 @@ class MusicPlayerNode:
             play_command = ['play', '-q', music_file]
             subprocess.call(play_command)
 
-            print(f"Playing music {music_file} with volume {volume}%")
+            rospy.loginfo(f"Playing music {music_file} with volume {volume}%")
             
             # 创建 playmusic 类型的响应
             response = playmusicResponse()
@@ -77,7 +77,7 @@ class MusicPlayerNode:
             return response
 
         except Exception as e:
-            print(f"Error playing music: {str(e)}")
+            rospy.loginfo(f"Error playing music: {str(e)}")
             response = playmusicResponse()
             response.success_flag = False
             return response
