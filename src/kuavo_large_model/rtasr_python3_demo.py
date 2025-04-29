@@ -98,7 +98,7 @@ def chat():
         wf.writeframes(b''.join(frames))
 
 def deepseek_chat(text):
-    api_key = "sk-28cfc16ccddc4134a67590354e51949c"  # 替换为实际DeepSeek API Key
+    # api_key = "sk-28cfc16ccddc4134a67590354e51949c"  # 替换为实际DeepSeek API Key
     url = "https://api.deepseek.com/v1/chat/completions"
     
     headers = {
@@ -217,8 +217,8 @@ class Client():
 
 if __name__ == '__main__':
     logging.basicConfig()
-    app_id = "79f3f829"
-    api_key = "66b462375ae69cfce522f6a88dcc21b7"
+    # app_id = "79f3f829"
+    # api_key = "66b462375ae69cfce522f6a88dcc21b7"
     while True:
         chat()
         file_path = "input.pcm"
