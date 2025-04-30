@@ -136,9 +136,9 @@ def on_open(ws):
 
 def tts_xunfei(text):
     global wsParam
-    # wsParam = Ws_Param(APPID='9c020e9a', APISecret='ZGNhMmIxYjJhMDE5OWEwMDZiMTQxYTMx',
-                    #    APIKey='6654a7cb444e3975df0afe862b1be049',
-                    #    Text=text)
+    wsParam = Ws_Param(APPID='XXXXX', APISecret='XXXXXXXXXXXXXX',
+                       APIKey='XXXXXXXXXXXXXXX',
+                       Text=text)
     websocket.enableTrace(False)
     wsUrl = wsParam.create_url()
     ws = websocket.WebSocketApp(wsUrl, on_message=on_message, on_error=on_error, on_close=on_close)
