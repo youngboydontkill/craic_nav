@@ -3,7 +3,7 @@ import time
 import sys
 
 class LEDController:
-    def __init__(self, port='/dev/ttyACM0', baudrate=115200):
+    def __init__(self, port='/dev/ttyLED0', baudrate=115200):
         """
         初始化LED控制器
         :param port: 串口设备路径
