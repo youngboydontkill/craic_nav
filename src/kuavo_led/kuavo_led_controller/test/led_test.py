@@ -12,7 +12,7 @@ def main():
         
         # 测试不同的LED模式
         print("测试常亮模式 (红色)")
-        # led_controller.set_led_mode(0, [(255, 0, 0)] * 10)  # 所有LED设置为红色常亮
+        led_controller.set_led_mode(0, [(255, 0, 0)] * 10)  # 所有LED设置为红色常亮
         time.sleep(3)
         
         print("测试呼吸模式 (绿色)")
