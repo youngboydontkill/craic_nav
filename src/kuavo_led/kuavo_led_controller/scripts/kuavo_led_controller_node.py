@@ -3,8 +3,16 @@
 
 import rospy
 from kuavo_led_controller.srv import SetLEDMode, SetLEDModeResponse
+from std_srvs.srv import Trigger, TriggerResponse
 import os
-import serial
+try:
+    import serial
+except ImportError:
+    import subprocess
+    import sys
+    print("正在安装pyserial库...")
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "pyserial"])
+    import serial
 import time
 import sys
 
@@ -78,7 +86,16 @@ class LEDControllerNode:
         # 创建ROS服务
         self.led_service = rospy.Service('control_led', SetLEDMode, self.handle_led_control)
         
+        self.stop_led_service = rospy.Service('close_led',Trigger,self.handle_close_led)
         rospy.loginfo("LED控制服务已启动，等待请求...")
+    
+    def handle_close_led(self,req):
+        colors = [(0,0,0),(0,0,0),(0,0,0),
+                  (0,0,0),(0,0,0),(0,0,0),
+                  (0,0,0),(0,0,0),(0,0,0),
+                  (0,0,0)]
+        self.led_controller.set_led_mode(0,colors)
+        return TriggerResponse(success=True,message="success")
     
     def handle_led_control(self, req):
         """处理LED控制服务请求"""
