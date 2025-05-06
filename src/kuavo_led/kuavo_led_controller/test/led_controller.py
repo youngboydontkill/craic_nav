@@ -1,4 +1,11 @@
-import serial
+try:
+    import serial
+except ImportError:
+    import subprocess
+    import sys
+    print("正在安装pyserial库...")
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "pyserial"])
+    import serial
 import time
 import sys
 

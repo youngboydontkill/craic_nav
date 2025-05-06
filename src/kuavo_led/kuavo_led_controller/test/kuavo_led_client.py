@@ -3,7 +3,7 @@
 
 import rospy
 from kuavo_led_controller.srv import SetLEDMode, SetLEDModeRequest
-
+from std_srvs.srv import Trigger, TriggerRequest
 def set_led_color(colors):
     """
     调用LED控制服务设置LED颜色
@@ -45,6 +45,31 @@ def set_led_color(colors):
     except rospy.ServiceException as e:
         rospy.logerr("服务调用失败: %s", e)
 
+def close_led():
+    """
+    调用关闭LED服务
+    """
+    rospy.init_node('led_client', anonymous=True)
+    
+    # 等待服务可用
+    rospy.wait_for_service('close_led')
+    
+    try:
+        # 创建服务客户端
+        close_led_service = rospy.ServiceProxy('close_led', Trigger)
+        
+        # 调用服务
+        response = close_led_service()
+        
+        # 输出结果
+        if response.success:
+            rospy.loginfo("LED关闭成功")
+        else:
+            rospy.logerr("LED关闭失败")
+            
+    except rospy.ServiceException as e:
+        rospy.logerr("服务调用失败: %s", e)
+
 if __name__ == '__main__':
     # 示例颜色列表，可以根据需要修改
     # 每个颜色为(R,G,B)元组，值范围为0-255
@@ -65,17 +90,6 @@ if __name__ == '__main__':
 
     rospy.sleep(5)
 
-    colors = [
-            (0, 0, 0),    # 红
-            (0, 0, 0),  # 橙
-            (0, 0, 0),  # 黄
-            (0, 0, 0),    # 绿
-            (0, 0, 0),    # 蓝
-            (0, 0, 0),   # 靛
-            (0, 0, 0),  # 紫
-            (0, 0, 0),  # 粉
-            (0, 0, 0),# 白
-            (0, 0, 0)   # 青
-        ]
+    close_led()
+
     
-    set_led_color(colors)
