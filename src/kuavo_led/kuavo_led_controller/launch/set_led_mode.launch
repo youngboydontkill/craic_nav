@@ -1,0 +1,10 @@
+<!-- ar_track.launch -->
+<launch>
+    <arg name="LED" default="enable" />
+    <!-- 当 music 不为 disable 时启动音频服务 -->
+    <group unless="$(eval arg('LED') == 'disable')">
+        <!-- 启动 播放音乐服务 -->
+        <node pkg="kuavo_led_controller" type="kuavo_led_controller_node.py" name="led_controller_node" output="screen" respawn="true" respawn_delay="5"/>
+    </group>
+
+</launch>
