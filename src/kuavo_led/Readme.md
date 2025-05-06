@@ -5,7 +5,7 @@
 ### 使用说明
 - 将规则文件放到以下目录：
 ```bash
-    /etc/udev/rules.d/
+    cp ~/kuavo_ros_application/src/kuavo_led/rules/99-led.rules /etc/udev/rules.d/
     加载规则：
     sudo udevadm control --reload-rules
     sudo udevadm trigger
@@ -38,7 +38,7 @@
 ```bash
     # 请求部分
 uint8 mode      #用于控制灯带的模式：0 常亮，1 呼吸，2 闪烁，3 律动（该模式下灯带颜色固定）
-uint8[3] color1 #第一颗灯的颜色[r,g,b]--->[(0~255),(0~255),(0~255)]
+uint8[3] color1 #第一颗灯的颜色[r,g,b]--->[(0~255),(0~255),(0~255)],靠近 FPC 连接口的为第一颗灯。
 uint8[3] color2 
 uint8[3] color3 
 uint8[3] color4 
