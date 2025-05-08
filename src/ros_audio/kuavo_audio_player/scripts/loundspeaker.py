@@ -3,16 +3,16 @@ import rospy
 from kuavo_audio_player.srv import playmusic, playmusicResponse, playmusicRequest
 import os
 import subprocess  # 引入 subprocess 模块
-
+import time
 
 audio_path = "/home/kuavo/.config/lejuconfig/music"
 print(audio_path)
 
 class MusicPlayerNode:
     def __init__(self):
-        if not self.check_sound_card():
+        while not self.check_sound_card():
             print("未检测到播音设备，不启用播音功能！")
-            exit()
+            time.sleep(10000)
 
         rospy.init_node('music_player_node')
         self.service = rospy.Service('play_music', playmusic, self.play_music_callback)
