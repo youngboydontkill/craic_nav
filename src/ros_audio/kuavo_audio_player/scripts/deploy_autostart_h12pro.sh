@@ -12,6 +12,30 @@ echo "KUAVO_ROS_APPLICATION_WS_PATH: $KUAVO_ROS_APPLICATION_WS_PATH"
 echo "SERVICE_DIR: $SERVICE_DIR"
 echo "START_H12PRO_PLAY_NODE: $START_H12PRO_PLAY_NODE"
 
+
+if [[ $(lsb_release -rs) == "22.04" ]]; then
+    echo "Ubuntu 22.04 detected."
+    sudo -i <<EOF
+    echo "Installing third_party packages..."
+    rm -rf /tmp/third_party
+    cd /tmp
+    mkdir -p third_party/src
+    cd third_party/src
+    git clone https://gitee.com/leju-robot/ddynamic_reconfigure
+    git clone https://gitee.com/leju-robot/image_common --branch=noetic-devel
+    if [[ ! -d "ddynamic_reconfigure" || ! -d "image_common" ]]; then
+        echo "Error: 网络问题导致无法拉取，请重试"
+        exit 1
+    fi
+    cd ..
+    source /opt/ros/noetic/setup.bash
+    catkin_make install -DCMAKE_INSTALL_PREFIX=/opt/ros/noetic
+    rm -rf /tmp/third_party
+    exit
+EOF
+fi
+
+
 source /opt/ros/noetic/setup.bash
 cd $KUAVO_ROS_APPLICATION_WS_PATH
 catkin build apriltag_ros
