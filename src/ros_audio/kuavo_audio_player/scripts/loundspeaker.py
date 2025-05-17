@@ -11,7 +11,7 @@ print(audio_path)
 class MusicPlayerNode:
     def __init__(self):
         while not self.check_sound_card():
-            print("未检测到播音设备，不启用播音功能！")
+            print("未检测到播音设备，不启用播音功能！",flush=True)
             time.sleep(10000)
 
         rospy.init_node('music_player_node')
