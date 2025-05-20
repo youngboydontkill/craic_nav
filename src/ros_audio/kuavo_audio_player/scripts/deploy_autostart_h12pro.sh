@@ -15,24 +15,60 @@ echo "START_H12PRO_PLAY_NODE: $START_H12PRO_PLAY_NODE"
 
 if [[ $(lsb_release -rs) == "22.04" ]]; then
     echo "Ubuntu 22.04 detected."
-    sudo -i <<EOF
-    echo "Installing third_party packages..."
-    rm -rf /tmp/third_party
-    cd /tmp
-    mkdir -p third_party/src
-    cd third_party/src
-    git clone https://gitee.com/leju-robot/ddynamic_reconfigure
-    git clone https://gitee.com/leju-robot/image_common --branch=noetic-devel
-    if [[ ! -d "ddynamic_reconfigure" || ! -d "image_common" ]]; then
-        echo "Error: 网络问题导致无法拉取，请重试"
-        exit 1
-    fi
-    cd ..
-    source /opt/ros/noetic/setup.bash
-    catkin_make install -DCMAKE_INSTALL_PREFIX=/opt/ros/noetic
-    rm -rf /tmp/third_party
-    exit
+
+    DDYNAMIC_CONFIGURE_PATH=$(rospack find ddynamic_reconfigure 2>/dev/null)
+    if [ -n "$DDYNAMIC_CONFIGURE_PATH" ] && [ "$DDYNAMIC_CONFIGURE_PATH" == "/opt/ros/noetic/share/ddynamic_reconfigure" ]; then
+        echo "ddynamic_reconfigure 库已找到，并且路径为 /opt/ros/noetic/share/ddynamic_reconfigure。跳过下载。"
+    else
+        echo "Installing ddynamic_reconfigure..."
+        sudo -i <<EOF
+        rm -rf /tmp/third_party
+        cd /tmp
+        mkdir -p third_party/src
+        cd third_party/src
+        git clone https://gitee.com/leju-robot/ddynamic_reconfigure
+        if [ $? -ne 0 ]; then
+            echo "Error: 无法从 gitee 仓库拉取 ddynamic_reconfigure，请重试"
+            exit 1
+        fi
+        cd ..
+        source /opt/ros/noetic/setup.bash
+        catkin_make install -DCMAKE_INSTALL_PREFIX=/opt/ros/noetic
+        rm -rf /tmp/third_party
+        exit
 EOF
+    fi
+
+    POLLED_CAMERA_PATH=$(rospack find polled_camera 2>/dev/null)
+    CAMERA_CALIBRATION_PARSERS_PATH=$(rospack find camera_calibration_parsers 2>/dev/null)
+    CAMERA_INFO_MANAGER_PATH=$(rospack find camera_info_manager 2>/dev/null)
+    IMAGE_COMMON_PATH=$(rospack find image_common 2>/dev/null)
+    IMAGE_TRANSPORT_PATH=$(rospack find image_transport 2>/dev/null)
+    if [ -n "$POLLED_CAMERA_PATH" ] && [ "$POLLED_CAMERA_PATH" == "/opt/ros/noetic/share/polled_camera" ] && \
+       [ -n "$CAMERA_CALIBRATION_PARSERS_PATH" ] && [ "$CAMERA_CALIBRATION_PARSERS_PATH" == "/opt/ros/noetic/share/camera_calibration_parsers" ] && \
+       [ -n "$CAMERA_INFO_MANAGER_PATH" ] && [ "$CAMERA_INFO_MANAGER_PATH" == "/opt/ros/noetic/share/camera_info_manager" ] && \
+       [ -n "$IMAGE_COMMON_PATH" ] && [ "$IMAGE_COMMON_PATH" == "/opt/ros/noetic/share/image_common" ] && \
+       [ -n "$IMAGE_TRANSPORT_PATH" ] && [ "$IMAGE_TRANSPORT_PATH" == "/opt/ros/noetic/share/image_transport" ]; then
+        echo "所有图像相关包已找到，并且路径为 /opt/ros/noetic/share/xxx。跳过下载。"
+    else
+        echo "Installing image_common and related packages..."
+        sudo -i <<EOF
+        rm -rf /tmp/third_party
+        cd /tmp
+        mkdir -p third_party/src
+        cd third_party/src
+        git clone https://gitee.com/leju-robot/image_common --branch=noetic-devel
+        if [ $? -ne 0 ]; then
+            echo "Error: 无法从 gitee 仓库拉取 image_common，请重试"
+            exit 1
+        fi
+        cd ..
+        source /opt/ros/noetic/setup.bash
+        catkin_make install -DCMAKE_INSTALL_PREFIX=/opt/ros/noetic
+        rm -rf /tmp/third_party
+        exit
+EOF
+    fi
 fi
 
 
