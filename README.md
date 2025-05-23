@@ -107,17 +107,19 @@ catkin build               # 之前所有功能包进行编译
 ```
 ### (2) Launch启动传感器感知节点 
 
+**需要根据实际机器人版本选择启动参数**
+
 - 启动示例:
 
 ```bash
 cd ~/kuavo_ros_application
 source /opt/ros/noetic/setup.bash
 source ~/kuavo_ros_application/devel/setup.bash 
-# ROBOT_VISION<=45的机器人
+# 旧版4代, 4Pro
 roslaunch dynamic_biped load_robot_head.launch use_orbbec:=false
-# ROBOT_VISION>=49的机器人 无手腕相机
+# 标准版, 进阶版, 展厅版, 展厅算力版
 roslaunch dynamic_biped load_robot_head.launch use_orbbec:=true
-# ROBOT_VISION>=49的机器人 有手腕相机
+# Max版
 roslaunch dynamic_biped load_robot_head.launch use_orbbec:=true enable_wrist_camera:=true
 ```
 
