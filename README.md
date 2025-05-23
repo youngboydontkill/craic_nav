@@ -105,14 +105,26 @@ source /opt/ros/noetic/setup.bash
 catkin build apriltag_ros  # 优先编译apriltag_ros
 catkin build               # 之前所有功能包进行编译
 ```
-### (2) Launch启动传感器感知节点(一键启动launch所有功能)
+### (2) Launch启动传感器感知节点 
+
+- 启动示例:
+
 ```bash
 cd ~/kuavo_ros_application
 source /opt/ros/noetic/setup.bash
-source ~/kuavo_ros_application/devel_isolated/setup.bash 
-
-roslaunch dynamic_biped sensor_robot_enable.launch 
+source ~/kuavo_ros_application/devel/setup.bash 
+# ROBOT_VISION<=45的机器人
+roslaunch dynamic_biped load_robot_head.launch use_orbbec:=false
+# ROBOT_VISION>=49的机器人 无手腕相机
+roslaunch dynamic_biped load_robot_head.launch use_orbbec:=true
+# ROBOT_VISION>=49的机器人 有手腕相机
+roslaunch dynamic_biped load_robot_head.launch use_orbbec:=true enable_wrist_camera:=true
 ```
+
+- 参数说明:(true为是, false为否)
+  - use_orbbec 是否是奥比中光相机
+  - all_enable 启动相机时是否启用yolo检测及二维码检测功能
+  - enable_wrist_camera 是否使用手腕相机
 
 ### (3) `根据个人对于上位机的使用需求，启动不同的demo的launch文件，具体可查看docs/How_to_use_demo的上位机案例`
 
