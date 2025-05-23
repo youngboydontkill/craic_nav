@@ -17,7 +17,7 @@
     </group>
 
     <!-- D435相机 -->
-     <group unless="$(arg use_orbbec)">
+    <group unless="$(arg use_orbbec)">
         <include file="$(find dynamic_biped)/launch/sensor_$(arg which_enable).launch" >
         </include>
     </group>   
