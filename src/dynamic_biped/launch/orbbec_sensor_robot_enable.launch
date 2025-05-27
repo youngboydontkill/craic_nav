@@ -2,9 +2,6 @@
     
     <arg name="with_wrist_camera" default="false" />
 
-    <arg name="left_wrist_camera_sn" default="$(env LEFT_WRIST_CAMERA_SERIAL_NO)" />
-    <arg name="right_wrist_camera_sn" default="$(env RIGHT_WRIST_CAMERA_SERIAL_NO)" />
-
     <!-- 启动 orbbec335L相机 -->
     <include file="$(find orbbec_camera)/launch/gemini_330_series.launch" >
         <arg name="camera_name" value="camera" />
@@ -16,7 +13,7 @@
       <include file="$(find realsense2_camera)/launch/rs_camera.launch" >
         <arg name="camera" value="left_wrist_camera" />
         <arg name="tf_prefix" value="left_wrist_camera" />
-        <arg name="serial_no" value="$(arg left_wrist_camera_sn)" />
+        <arg name="serial_no" value="$(env LEFT_WRIST_CAMERA_SERIAL_NO)" />
       </include>
     </group>
 
@@ -24,7 +21,7 @@
       <include file="$(find realsense2_camera)/launch/rs_camera.launch" >
         <arg name="camera" value="right_wrist_camera" />
         <arg name="tf_prefix" value="right_wrist_camera" />
-        <arg name="serial_no" value="$(arg right_wrist_camera_sn)" />
+        <arg name="serial_no" value="$(env RIGHT_WRIST_CAMERA_SERIAL_NO)" />
       </include>
     </group>
 
@@ -44,17 +41,5 @@
 
     <!-- 启动 ARControlNode -->
     <node pkg="ar_control" type="ar_control_node.py" name="ar_control_node" output="screen" respawn="true" respawn_delay="5" />
-
-    <!-- 启动yolov5 目标检测 及 分割节点 -->
-    <node pkg="kuavo_vision_object" type="realsense_yolo_segment_ros.py" name="realsense_yolo_segment_node" output="screen">
-    </node>
-
-    <!-- 启动yolov5 目标转换功能 -->
-    <node pkg="kuavo_vision_object" type="realsense_yolo_transform_torso.py" name="realsense_yolo_transform_torso_node" output="screen">
-    </node>
-
-    <!-- 启动yolov5 点云分割节点 -->
-    <node pkg="kuavo_yolo_point2d" type="point_cloud_mask_node.py" name="point_cloud_mask_node" output="screen">
-    </node>
 
 </launch>

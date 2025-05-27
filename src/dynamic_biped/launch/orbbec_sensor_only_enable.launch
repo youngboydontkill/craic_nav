@@ -2,9 +2,6 @@
     
     <arg name="with_wrist_camera" default="false" />
 
-    <arg name="left_wrist_camera_sn" default="$(env LEFT_WRIST_CAMERA_SERIAL_NO)" />
-    <arg name="right_wrist_camera_sn" default="$(env RIGHT_WRIST_CAMERA_SERIAL_NO)" />
-
     <!-- 启动 orbbec335L相机 -->
     <include file="$(find orbbec_camera)/launch/gemini_330_series.launch" >
         <arg name="camera_name" value="camera" />
@@ -16,7 +13,7 @@
       <include file="$(find realsense2_camera)/launch/rs_camera.launch" >
         <arg name="camera" value="left_wrist_camera" />
         <arg name="tf_prefix" value="left_wrist_camera" />
-        <arg name="serial_no" value="$(arg left_wrist_camera_sn)" />
+        <arg name="serial_no" value="$(env LEFT_WRIST_CAMERA_SERIAL_NO)" />
       </include>
     </group>
 
@@ -24,7 +21,7 @@
       <include file="$(find realsense2_camera)/launch/rs_camera.launch" >
         <arg name="camera" value="right_wrist_camera" />
         <arg name="tf_prefix" value="right_wrist_camera" />
-        <arg name="serial_no" value="$(arg right_wrist_camera_sn)" />
+        <arg name="serial_no" value="$(env RIGHT_WRIST_CAMERA_SERIAL_NO)" />
       </include>
     </group>
 
