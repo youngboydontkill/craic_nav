@@ -34,6 +34,8 @@ STATUS_FIRST_FRAME = 0  # 第一帧的标识
 STATUS_CONTINUE_FRAME = 1  # 中间帧标识
 STATUS_LAST_FRAME = 2  # 最后一帧的标识
 
+current_dir = os.path.dirname(os.path.abspath(__file__))
+output_mp3_path = os.path.join(current_dir, '..', 'music', 'output.mp3')
 
 class Ws_Param(object):
     # 初始化
@@ -101,7 +103,7 @@ def on_message(ws, message):
             print("sid:%s call error:%s code is:%s" % (sid, errMsg, code))
         else:
 
-            with open('./output.mp3', 'ab') as f:
+            with open(output_mp3_path, 'ab') as f:
                 f.write(audio)
 
     except Exception as e:
@@ -129,15 +131,15 @@ def on_open(ws):
         d = json.dumps(d)
         print("------>开始发送文本数据")
         ws.send(d)
-        if os.path.exists('./output.mp3'):
-            os.remove('./output.mp3')
+        if os.path.exists(output_mp3_path):
+            os.remove(output_mp3_path)
 
     thread.start_new_thread(run, ())
 
 def tts_xunfei(text):
     global wsParam
-    wsParam = Ws_Param(APPID='9c020e9a', APISecret='ZGNhMmIxYjJhMDE5OWEwMDZiMTQxYTMx',
-                       APIKey='6654a7cb444e3975df0afe862b1be049',
+    wsParam = Ws_Param(APPID='XXXXX', APISecret='XXXXXXXXXXXXXX',
+                       APIKey='XXXXXXXXXXXXXXX',
                        Text=text)
     websocket.enableTrace(False)
     wsUrl = wsParam.create_url()
