@@ -5,16 +5,21 @@ from __future__ import print_function
 import sys
 import rospy
 from edgeboard_service.srv import * #注意是功能包名.srv
-
+import pyaudio
+import audioop
+import wave
+import time
+import logging
 import os
-#from tts_ws_python3_demo import tts_xunfei
 
-# 添加路径（可选，确保万无一失）
+# 添加路径
 script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, script_dir)
 
 # 导入
 from tts_ws_python3_demo import tts_xunfei
+current_dir = os.path.dirname(os.path.abspath(__file__))
+output_mp3_path = os.path.join(current_dir, '..', 'music', 'output.mp3')
 
 #中文标签
 labels=[
@@ -100,6 +105,68 @@ labels=[
     "牙刷",
 ]
 
+####录音参数
+FORMAT = pyaudio.paInt16
+CHANNELS = 1
+RATE = 16000
+CHUNK = 1024
+THRESHOLD = 2000  # 音量阈值
+SILENCE_DURATION = 1  # 录音结束后静默持续时间（秒）
+RECORD_SECONDS = 60  # 最大录音时间
+
+def chat():
+    # 初始化PyAudio
+    audio = pyaudio.PyAudio()
+    # 打开流
+    stream = audio.open(format=FORMAT,
+                        channels=CHANNELS,
+                        rate=RATE,
+                        input=True,
+                        frames_per_buffer=CHUNK)
+
+    frames = []
+    recording = False
+    silence_start = None
+    start_time = time.time()
+
+    while True:
+        data = stream.read(CHUNK)
+        rms = audioop.rms(data, 2)  # 计算音量
+
+        if rms > THRESHOLD:
+            if not recording:
+                recording = True
+                start_time = time.time()
+                print("开始收音")
+                silence_start = None
+            frames.append(data)
+            # 更新静默开始时间
+            silence_start = None
+            if time.time() - start_time > RECORD_SECONDS:
+                # 达到最大录音时间，自动停止
+                break
+        else:
+            if recording:
+                if silence_start is None:
+                    silence_start = time.time()
+                elif time.time() - silence_start > SILENCE_DURATION:
+                    # 结束录音
+                    recording = False
+                    break
+
+        if time.time() - start_time > RECORD_SECONDS:
+            # 达到最大录音时间，自动停止
+            return False
+
+    print("收到")
+
+    # 关闭流
+    stream.stop_stream()
+    stream.close()
+    audio.terminate()
+
+    return True
+
 def edgeboard_yolo_client(my_config):
     rospy.wait_for_service('edgeboard_yolo')
     try:
@@ -109,7 +176,7 @@ def edgeboard_yolo_client(my_config):
     except rospy.ServiceException as e:
         print("Service call failed: %s"%e)
 
-def main():
+def edgeboard_service_call():
     # 发送请求
     my_config = "my_config"
     print("Send config:%s",my_config)
@@ -132,9 +199,33 @@ def main():
                 print(text)
                 # 调用TTS
                 tts_xunfei(text)
-                os.system("play -q output.mp3")
+                command = f'play -q "{output_mp3_path}"'
+                # 执行命令
+                os.system(command)
         else:
             print("end")
 
+def main():
+    logging.basicConfig()
+    while True:
+        if chat()==True:
+            # 构建start.mp3的完整路径
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            start_mp3_path = os.path.join(current_dir, '..', 'music', 'start.mp3')
+
+            # 验证文件是否存在
+            if not os.path.exists(start_mp3_path):
+                print(f"错误：文件不存在 - {start_mp3_path}")
+            else:
+                # 构建播放命令
+                command = f'play -q "{start_mp3_path}"'
+                # 执行命令
+                os.system(command)
+            
+            if chat()==True:
+                edgeboard_service_call()
+                #break
+
 if __name__ == "__main__":
     main()
+

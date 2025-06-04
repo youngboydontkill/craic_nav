@@ -1,6 +1,6 @@
 <launch>
   <!-- 定义启动模式参数: lite 或 full -->
-  <arg name="mode" default="server" description="启动模式: server/client" />
+  <arg name="mode" default="server"/>
 
   <!-- 根据模式选择Python文件 -->
   <arg 
