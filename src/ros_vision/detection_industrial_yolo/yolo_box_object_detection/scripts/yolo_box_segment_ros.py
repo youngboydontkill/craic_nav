@@ -241,6 +241,7 @@ def process_frames(model, executor, pub, image_pub, tf_broadcaster):
     global color_image, depth_image, combined_img, camera_info
     while not rospy.is_shutdown():
         if color_image is None or depth_image is None or camera_info is None:
+            rospy.logwarn("Waiting for camera data...")
             continue
         with frame_lock:
             input_image = color_image.copy()
@@ -275,7 +276,11 @@ def main():
 
     # 创建订阅者
     rospy.Subscriber('/camera/color/image_raw', Image, image_callback)
-    rospy.Subscriber('/camera/depth/image_rect_raw', Image, depth_callback)
+    use_orbbec = rospy.get_param('use_orbbec')
+    if use_orbbec:
+        rospy.Subscriber('/camera/depth/image_raw', Image, depth_callback)
+    else:
+        rospy.Subscriber('/camera/depth/image_rect_raw', Image, depth_callback)
     rospy.Subscriber('/camera/color/camera_info', CameraInfo, camera_info_callback)
 
     # 使用 Ultralytics 加载模型
