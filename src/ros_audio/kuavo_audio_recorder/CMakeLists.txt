@@ -219,6 +219,7 @@ install(DIRECTORY launch
 
 catkin_install_python(PROGRAMS
   scripts/musicRecord.py
+  scripts/ros_aidio_record.py
   # scripts/audio_device.py
   # scripts/audio_player.py
   # scripts/audio_tool.py
