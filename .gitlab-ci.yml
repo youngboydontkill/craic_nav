@@ -35,6 +35,6 @@ deploy_to_opensource:
     - git push -f opensource_gitee $CI_COMMIT_BRANCH
     - echo "$CI_COMMIT_BRANCH 同步成功"
   only:
-    # 加一个规则，opensource/ 开头的分支也能触发 AI!
     - dev
     - master
+    - /^opensource\/.*/
