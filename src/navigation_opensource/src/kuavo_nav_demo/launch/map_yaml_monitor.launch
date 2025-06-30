@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- 监控目录参数，默认为kuavo_nav_demo/maps -->
+    <arg name="monitor_dir" default="$(find kuavo_nav_demo)/maps"/>
+    
+    <!-- 启动地图YAML监控器节点 -->
+    <node pkg="kuavo_nav_demo" type="map_yaml_monitor.py" name="map_yaml_monitor" output="screen">
+        <param name="monitor_dir" value="$(arg monitor_dir)"/>
+    </node>
+</launch> 

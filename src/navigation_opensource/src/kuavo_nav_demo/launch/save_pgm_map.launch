@@ -1,0 +1,11 @@
+<launch>
+  <!-- 替换为你地图所在的路径 -->
+  <arg name="map_path" default="$(find kuavo_nav_demo)/maps"/>
+  <arg name="file_name" default="test_map"/>
+
+  <node pkg="map_server" type="map_saver" name="map_saver" output="screen"
+        args="-f $(arg map_path)/$(arg file_name)" >
+    <!-- 重映射地图话题 -->
+    <remap from="/map" to="/projected_map"/>
+  </node>
+</launch>

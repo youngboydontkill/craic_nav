@@ -1,0 +1,162 @@
+<?xml version="1.0"?>
+<launch>
+    <arg name="rviz" default="true" />
+    <arg name="use_sim_time" value="true"/>
+    <arg name="map" default="$(find fast_lio)/PCD/scans.pcd" />
+    <arg name="foxglove" default="false" />
+    
+    <include file="$(find livox_ros_driver2)/launch/msg_MID360.launch">
+    </include>
+    <node name = "livox2pointcloud" pkg = "livox2pointcloud" type = "livox2pointcloud_node" output = "screen">
+    </node>
+    <arg name="cloud_in" default="/livox/pointcloud2" />
+    <arg name="filtered_cloud" default="/filtered_cloud" />
+    <arg name="removed_cloud" default="/removed_cloud" />
+    <arg name="min_angle_deg" default="-150.0" />
+    <arg name="max_angle_deg" default="150.0" />
+    <arg name="use_angle_filter" default="true" />
+    <arg name="invert_filter" default="false" />
+    <arg name="use_height_filter" default="false" />
+    <arg name="min_height" default="-2.0" />
+    <arg name="max_height" default="1.0" />
+    <arg name="use_distance_filter" default="false" />
+    <arg name="min_distance" default="0.0" />
+    <arg name="max_distance" default="100.0" />
+
+    <node pkg="kuavo_nav_demo" type="angle_filter" name="angle_filter" output="screen">
+        <remap from="/angle_filter/cloud_in" to="$(arg cloud_in)" />
+        <remap from="/angle_filter/filtered_cloud" to="$(arg filtered_cloud)" />
+        <remap from="/angle_filter/removed_cloud" to="$(arg removed_cloud)" />
+        <param name="min_angle_deg" value="$(arg min_angle_deg)" />
+        <param name="max_angle_deg" value="$(arg max_angle_deg)" />
+        <param name="use_angle_filter" value="$(arg use_angle_filter)" />
+        <param name="invert_filter" value="$(arg invert_filter)" />
+        <param name="use_height_filter" value="$(arg use_height_filter)" />
+        <param name="min_height" value="$(arg min_height)" />
+        <param name="max_height" value="$(arg max_height)" />
+        <param name="use_distance_filter" value="$(arg use_distance_filter)" />
+        <param name="min_distance" value="$(arg min_distance)" />
+        <param name="max_distance" value="$(arg max_distance)" />
+    </node>
+    
+
+    <!-- FAST_LIO参数配置 -->
+    <rosparam command="load" file="$(find fast_lio)/config/mid360_filter.yaml" />
+    <param name="feature_extract_enable" type="bool" value="0"/>
+    <param name="point_filter_num" type="int" value="3"/>
+    <param name="max_iteration" type="int" value="3" />
+    <param name="filter_size_surf" type="double" value="0.5" />
+    <param name="filter_size_map" type="double" value="0.5" />
+    <param name="cube_side_length" type="double" value="1000" />
+    <param name="runtime_pos_log_enable" type="bool" value="0" />
+
+    <!-- 启动FAST_LIO建图 -->
+    <node pkg="fast_lio" type="fastlio_mapping" name="laserMapping" output="screen" /> 
+
+    <!-- 增强地面邻近滤除器参数 -->
+    <!-- 地面过滤参数 -->
+    <arg name="distance_threshold" default="0.5" />
+    <arg name="normal_distance_weight" default="0.5" />
+    <arg name="max_iterations" default="100" />
+    <arg name="optimize_coefficients" default="true" />
+    <arg name="search_radius" default="0.5" />
+    <arg name="min_neighbors" default="2" />
+    <arg name="consistency_threshold" default="0.6" />
+    <arg name="use_voxel_filter" default="true" />
+    <arg name="voxel_size" default="0.15" />
+    
+    <!-- 动态过滤参数 -->
+    <arg name="resolution" default="0.2" />
+    <arg name="width" default="40.0" />
+    <arg name="beam_num" default="720" />
+    <arg name="log_odds_increase" default="0.4" />
+    <arg name="log_odds_decrease" default="0.2" />
+    <arg name="dynamic_threshold" default="0.2" />
+    <arg name="semi_dynamic_threshold" default="0.4" />
+    <arg name="cluster_tolerance" default="0.1" />
+    <arg name="min_cluster_size" default="5" />
+    <arg name="max_cluster_size" default="10000" />
+    <arg name="dynamic_cluster_ratio" default="0.7" />
+    <arg name="use_clustering" default="false" />
+    <arg name="use_time_window_smooth" default="true" />
+    <arg name="history_size" default="5" />
+    
+    <!-- 点云话题 -->
+    <arg name="cloud_topic" default="/cloud_registered_body" />
+    <arg name="odom_topic" default="Odometry" />
+    
+    <!-- 启动增强地面邻近滤除器节点 -->
+    <node pkg="kuavo_nav_demo" type="enhanced_ground_proximity_filter" name="enhanced_ground_proximity_filter" output="screen">
+        <remap from="~cloud" to="$(arg cloud_topic)" />
+        <remap from="~odom" to="$(arg odom_topic)" />
+        
+        <!-- 地面过滤参数 -->
+        <param name="distance_threshold" value="$(arg distance_threshold)" />
+        <param name="normal_distance_weight" value="$(arg normal_distance_weight)" />
+        <param name="max_iterations" value="$(arg max_iterations)" />
+        <param name="optimize_coefficients" value="$(arg optimize_coefficients)" />
+        <param name="search_radius" value="$(arg search_radius)" />
+        <param name="min_neighbors" value="$(arg min_neighbors)" />
+        <param name="consistency_threshold" value="$(arg consistency_threshold)" />
+        <param name="use_voxel_filter" value="$(arg use_voxel_filter)" />
+        <param name="voxel_size" value="$(arg voxel_size)" />
+        
+        <!-- 动态过滤参数 -->
+        <param name="resolution" value="$(arg resolution)" />
+        <param name="width" value="$(arg width)" />
+        <param name="beam_num" value="$(arg beam_num)" />
+        <param name="log_odds_increase" value="$(arg log_odds_increase)" />
+        <param name="log_odds_decrease" value="$(arg log_odds_decrease)" />
+        <param name="dynamic_threshold" value="$(arg dynamic_threshold)" />
+        <param name="semi_dynamic_threshold" value="$(arg semi_dynamic_threshold)" />
+        <param name="cluster_tolerance" value="$(arg cluster_tolerance)" />
+        <param name="min_cluster_size" value="$(arg min_cluster_size)" />
+        <param name="max_cluster_size" value="$(arg max_cluster_size)" />
+        <param name="dynamic_cluster_ratio" value="$(arg dynamic_cluster_ratio)" />
+        <param name="use_clustering" value="$(arg use_clustering)" />
+        <param name="use_time_window_smooth" value="$(arg use_time_window_smooth)" />
+        <param name="history_size" value="$(arg history_size)" />
+    </node>
+    
+    <!-- 启动2D激光雷达扫描生成 -->
+    <include file="$(find fast_lio_localization)/launch/PointsCloud2toLaserscan.launch">
+    </include>
+    
+    <!-- 启动Octomap建图，使用静态点云 -->
+    <node pkg="octomap_server" type="octomap_server_node" name="octomap_server">
+        <!-- resolution in meters per pixel -->
+        <param name="resolution" value="0.05" />
+
+        <!-- 静态全局地图的frame_id -->
+        <param name="frame_id" type="string" value="robot_foot_init" />
+
+        <!-- 传感器参数设置 -->
+        <param name="sensor_model/max_range" value="10.0" />
+        <param name="sensor_model/min_range" value="0.5" />
+
+        <!-- 高度过滤设置 -->
+        <param name="pointcloud_max_z" type="double" value="0.0" />
+        <param name="pointcloud_min_z" type="double" value="-0.5" />
+
+        <param name="latch" value="true" /> 
+
+        <!-- 使用静态点云作为输入 -->
+        <remap from="cloud_in" to="/cloud_registered_body" />
+    </node>
+    
+    <!-- TF变换 -->
+    <node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_1" args="0.0 0.0 0 0 0 0 body livox_frame" />
+    <node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_2" args="0 0 0 0 0 0 camera_init robot_foot_init" />
+    <node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_3" args="0 0 0 0 0 0 robot_foot_init odom" />
+    
+    <!-- 启动RViz -->
+    <group if="$(arg rviz)">
+        <node launch-prefix="nice" pkg="rviz" type="rviz" name="rviz" args="-d $(find fast_lio_localization)/rviz_cfg/sentry_build_map.rviz" />
+    </group>
+    
+    <!-- 启动Foxglove桥接 -->
+    <group if="$(arg foxglove)">
+        <include file="$(find foxglove_bridge)/launch/foxglove_bridge.launch">
+        </include>
+    </group>
+</launch> 

@@ -1,0 +1,17 @@
+<launch>
+    <node pkg="move_base" type="move_base" respawn="false" name="move_base1" output="screen" clear_params="true" args="/map:=prior_map /odom:=Odometry">
+        <rosparam file="$(find kuavo_nav_demo)/param/costmap_common_params.yaml" command="load" ns="global_costmap" />
+        <rosparam file="$(find kuavo_nav_demo)/param/costmap_common_params.yaml" command="load" ns="local_costmap" />
+        <rosparam file="$(find kuavo_nav_demo)/param/local_costmap_params.yaml" command="load" />
+        <rosparam file="$(find kuavo_nav_demo)/param/global_costmap_params.yaml" command="load" />
+        <rosparam file="$(find kuavo_nav_demo)/param/base_local_planner_params.yaml" command="load" />
+        <rosparam file="$(find kuavo_nav_demo)/param/global_planner_params.yaml" command="load" />
+        <rosparam file="$(find kuavo_nav_demo)/param/move_base_params.yaml" command="load" />
+    </node>
+<!-- 
+    <node pkg="kuavo_nav_demo" type="trans_tf_2d" name="trans_tF_2d" /> -->
+    <!-- <node pkg="kuavo_nav_demo" type="trans_tf_2d_odom" name="trans_tF_2d_odom" />
+    <node pkg="kuavo_nav_demo" type="trans_odom_2d" name="trans_odom_2d" /> -->
+	<include file="$(find velocity_smoother_ema)/launch/velocity_smoother_ema.launch">
+	</include>
+</launch>

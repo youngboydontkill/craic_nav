@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- 替换为你地图所在的路径 -->
+    <arg name="map_path" default="$(find kuavo_nav_demo)/maps"/>
+    <arg name="file_name" default="test_map"/>
+    <arg name="map_topic" default="/projected_map"/>
+
+    <!-- 启动地图YAML监控器 -->
+    <include file="$(find kuavo_nav_demo)/launch/map_yaml_monitor.launch">
+        <arg name="monitor_dir" value="$(arg map_path)"/>
+    </include>
+    
+    <!-- 保存地图 -->
+    <node pkg="map_server" type="map_saver" name="map_saver" output="screen"
+          args="-f $(arg map_path)/$(arg file_name)" >
+        <!-- 重映射地图话题 -->
+        <remap from="/map" to="$(arg map_topic)"/>
+    </node>
+    
+    <!-- 显示保存成功信息 -->
+    <node pkg="rostopic" type="rostopic" name="map_save_info" 
+          args="echo /map_yaml_monitor/status" output="screen" 
+          launch-prefix="bash -c 'sleep 3; $0 $@'" />
+</launch> 
