@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- 参数设置 -->
+    <arg name="distance_threshold" default="0.1" />
+    <arg name="normal_distance_weight" default="0.1" />
+    <arg name="max_iterations" default="100" />
+    <arg name="optimize_coefficients" default="true" />
+    <arg name="search_radius" default="0.3" />
+    <arg name="min_neighbors" default="5" />
+    <arg name="consistency_threshold" default="0.6" />
+    <arg name="use_voxel_filter" default="true" />
+    <arg name="voxel_size" default="0.05" />
+    
+    <!-- 点云话题 -->
+    <arg name="cloud_topic" default="/cloud_registered" />
+    
+    <!-- 地面邻近滤除器节点 -->
+    <node pkg="kuavo_nav_demo" type="ground_proximity_filter" name="ground_proximity_filter" output="screen">
+        <remap from="~cloud" to="$(arg cloud_topic)" />
+        
+        <param name="distance_threshold" value="$(arg distance_threshold)" />
+        <param name="normal_distance_weight" value="$(arg normal_distance_weight)" />
+        <param name="max_iterations" value="$(arg max_iterations)" />
+        <param name="optimize_coefficients" value="$(arg optimize_coefficients)" />
+        <param name="search_radius" value="$(arg search_radius)" />
+        <param name="min_neighbors" value="$(arg min_neighbors)" />
+        <param name="consistency_threshold" value="$(arg consistency_threshold)" />
+        <param name="use_voxel_filter" value="$(arg use_voxel_filter)" />
+        <param name="voxel_size" value="$(arg voxel_size)" />
+    </node>
+</launch> 

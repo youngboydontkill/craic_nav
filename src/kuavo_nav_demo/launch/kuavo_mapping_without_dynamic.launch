@@ -1,0 +1,116 @@
+<launch>
+<!-- Launch file for Livox AVIA LiDAR -->
+	<include file="$(find livox_ros_driver2)/launch/msg_MID360.launch">
+	</include>
+	<arg name="rviz" default="true" />
+	<arg name="use_sim_time" value="true"/>
+	<arg name="map" default="$(find fast_lio)/PCD/scans.pcd" />
+	<arg name="foxglove" default="false" />
+	<!-- fast_lio -->
+	<rosparam command="load" file="$(find fast_lio)/config/mid360.yaml" />
+	<param name="feature_extract_enable" type="bool" value="0"/>
+	<param name="point_filter_num" type="int" value="3"/>
+	<param name="max_iteration" type="int" value="3" />
+	<param name="filter_size_surf" type="double" value="0.5" />
+	<param name="filter_size_map" type="double" value="0.5" />
+	<param name="cube_side_length" type="double" value="1000" />
+	<param name="runtime_pos_log_enable" type="bool" value="0" />
+
+    <node pkg="fast_lio" type="fastlio_mapping" name="laserMapping" output="screen" /> 
+
+    <!-- 参数设置 -->
+    <arg name="resolution" default="0.2" />
+    <arg name="width" default="40.0" />
+    <arg name="beam_num" default="720" />
+    <arg name="log_odds_increase" default="0.4" />
+    <arg name="log_odds_decrease" default="0.2" />
+    <arg name="dynamic_threshold" default="0.5" />
+    <arg name="semi_dynamic_threshold" default="0.2" />
+    <arg name="use_clustering" default="false" />
+    <arg name="cluster_tolerance" default="0.1" />
+    <arg name="min_cluster_size" default="5" />
+    <arg name="max_cluster_size" default="10000" />
+    <arg name="dynamic_cluster_ratio" default="0.7" />
+    <arg name="use_time_window_smooth" default="true" />
+    <arg name="history_size" default="100" />
+    <!-- 点云话题 -->
+    <arg name="cloud_topic" default="/cloud_registered" />
+    <arg name="odom_topic" default="/Odometry" />
+    
+    <!-- 动态点云过滤器节点 -->
+    <node pkg="kuavo_nav_demo" type="dynamic_filter" name="dynamic_pointcloud_filter" output="screen">
+        <remap from="~cloud" to="$(arg cloud_topic)" />
+        <remap from="~odom" to="$(arg odom_topic)" />
+        
+        <param name="resolution" value="$(arg resolution)" />
+        <param name="width" value="$(arg width)" />
+        <param name="beam_num" value="$(arg beam_num)" />
+        <param name="log_odds_increase" value="$(arg log_odds_increase)" />
+        <param name="log_odds_decrease" value="$(arg log_odds_decrease)" />
+        
+        <param name="dynamic_threshold" value="$(arg dynamic_threshold)" />
+        <param name="semi_dynamic_threshold" value="$(arg semi_dynamic_threshold)" />
+        
+        <param name="use_clustering" value="$(arg use_clustering)" />
+        <param name="cluster_tolerance" value="$(arg cluster_tolerance)" />
+        <param name="min_cluster_size" value="$(arg min_cluster_size)" />
+        <param name="max_cluster_size" value="$(arg max_cluster_size)" />
+        <param name="dynamic_cluster_ratio" value="$(arg dynamic_cluster_ratio)" />
+        <param name="use_time_window_smooth" value="$(arg use_time_window_smooth)" />
+        <param name="history_size" value="$(arg history_size)" />
+    </node>
+	<include file="$(find fast_lio_localization)/launch/PointsCloud2toLaserscan.launch">
+	</include>
+    <node pkg="octomap_server" type="octomap_server_node" name="octomap_server">
+        <!-- resolution in meters per pixel -->
+        <param name = "resolution" value = "0.05" />
+
+        <!-- name of the fixed frame, needs to be "/map" for SLAM -->
+        <!-- 静态全局地图的 frame_id，但在增量式构建地图时，需要提供输入的点云帧和静态全局帧之间的 TF 变换 -->
+        <param name = "frame_id" type = "string" value = "robot_foot_init" />
+
+        <!-- set min to speed up! -->
+        <param name = "sensor_model/max_range" value = "10.0" />
+        <param name = "sensor_model/min_range" value = "0.5" />
+        <!-- 机器人坐标系 base_link，滤除地面需要该 frame -->
+        <!-- <param name = "base_frame_id" type = "string" value = "base_link" /> -->
+
+        <!-- filter ground plane, distance value should be big! 项目并不需要滤除地面 -->
+        <!-- <param name = "filter_ground" type = "bool" value = "true" /> -->
+        <!-- <param name = "ground_filter/distance" type = "double" value = "1.0" /> -->
+        <!-- 分割地面的 Z 轴阈值 value 值 -->
+        <!-- <param name = "ground_filter/plane_distance" type = "double" value = "0.3" /> -->
+
+        <!-- 直通滤波的 Z 轴范围，保留 [-1.0, 10.0] 范围内的点 -->
+        <param name = "pointcloud_max_z" type = "double" value = "0.0" />
+        <param name = "pointcloud_min_z" type = "double" value = "-0.5" />
+
+        <!-- <param name = "filter_speckles" type = "bool" value = "true" /> -->
+
+        
+        <!-- 增加了半径滤波器 -->
+        <!-- <param name = "outrem_radius" type = "double" value = "0.5" />
+        <param name = "outrem_neighbors" type = "int" value = "100" /> -->
+
+        <!-- when building map, set to false to speed up!!! -->
+        <param name = "latch" value = "true" /> 
+
+        <!-- topic from where pointcloud2 messages are subscribed -->
+        <!-- 要订阅的点云主题名称 /pointcloud/output -->
+        <!-- 这句话的意思是把当前节点订阅的主题名称从 cloud_in 变为 /pointcloud/output -->
+        <remap from ="cloud_in" to="/dynamic_pointcloud_filter/static_cloud" />
+    
+    </node>
+	<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_1" args="0.0 0.0 0 0 0 0 body body_foot" />
+	<!-- 发布一个雷达初始位置camera_init到机器人足端初始位置body_init的静态映射 -->
+	<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_2" args="0 0 0 0 0 0 camera_init robot_foot_init" />
+
+	<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_3" args="0 0 0 0 0 0 robot_foot_init odom" />
+	<group if="$(arg rviz)">
+	    <node launch-prefix="nice" pkg="rviz" type="rviz" name="rviz" args="-d $(find fast_lio_localization)/rviz_cfg/sentry_build_map.rviz" />
+	</group>
+	<group if="$(arg foxglove)">
+		<include file="$(find foxglove_bridge)/launch/foxglove_bridge.launch">
+		</include>
+	</group>
+</launch> 

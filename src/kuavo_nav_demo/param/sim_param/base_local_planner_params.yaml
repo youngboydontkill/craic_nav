@@ -1,0 +1,49 @@
+base_local_planner: "dwa_local_planner/DWAPlannerROS"
+
+controller_frequency: 20
+
+DWAPlannerROS:
+  odom_topic: odom
+  holonomic_robot: false
+
+  # 目标容差
+  xy_goal_tolerance: 0.2
+  yaw_goal_tolerance: 0.1
+  latch_xy_goal_tolerance: false
+
+  # 前向模拟
+  use_dwa: true
+  sim_time: 2.0
+  sim_granularity: 0.07
+  angular_sim_granularity: 0.1
+  vx_samples: 15
+  vy_samples: 15
+  vth_samples: 15
+
+  # 评分
+  goal_distance_bias: 24
+  scaling_speed: 0.7
+
+  # 加速度和速度限制
+  acc_limit_trans: 10
+  acc_lim_x: 10.0
+  acc_lim_y: 10.0
+
+  max_trans_vel: 1
+  min_trans_vel: 0.0
+  max_vel_x: +0.4
+  min_vel_x: 0.0
+  max_vel_y: 0
+  min_vel_y: 0
+  max_vel_theta: 1.0
+  min_vel_theta: 0.0
+  holonomic_robot: false
+  
+  # 其他
+  oscillation_reset_dist: 0.1
+  publish_traj_pc: true
+  publish_cost_grid_pc: true
+  occdist_scale: 0.08
+  path_distance_bias: 15.0
+  # global_frame_id: camera_init_2d
+  # global_frame_id: robot_foot_init
