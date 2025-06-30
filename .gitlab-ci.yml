@@ -37,3 +37,4 @@ deploy_to_opensource:
   only:
     - dev
     - master
+    - /^opensource\/.*/
