@@ -1,0 +1,13 @@
+    <launch>
+
+
+        <include file="$(find kuavo_nav_demo)/launch/kuavo_localize_gazebo.launch">
+        </include>
+
+
+        <include file="$(find kuavo_nav_demo)/launch/kuavo_movebase_gazebo.launch">
+        </include>
+
+        <!-- <node pkg="fast_lio_localization" type="publish_initial_pose.py" name="publish_initial_pose" output="screen" 
+        args="0 0 0 0 0 0"/> -->
+    </launch>

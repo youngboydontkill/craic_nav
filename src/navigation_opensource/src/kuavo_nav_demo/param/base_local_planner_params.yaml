@@ -39,10 +39,11 @@ controller_frequency: 20      # 20.0
 DWAPlannerROS:
   odom_topic: Odometry
   holonomic_robot: false
-
+  # TF 变换容差 - 增加以处理时间同步问题
+  transform_tolerance: 0.5
   # Tolerances                  Defaults
   xy_goal_tolerance: 0.2 #default:0.1
-  yaw_goal_tolerance: 0.1 #default:0.05
+  yaw_goal_tolerance: 0.2 #default:0.05
   latch_xy_goal_tolerance: false # false
 
   # Forward simulation          Defaults
@@ -59,11 +60,11 @@ DWAPlannerROS:
   # Scoring                     Defaults
   # meter_scoring: false          # Is this even taken into account?
   # path_distance_bias: 1.00      # 32.0
-  goal_distance_bias: 24     # 24.0
+  goal_distance_bias: 16     # 24.0
   # occdist_scale: 0.01           # 0.01
   # forward_point_distance: 0.325 # 0.325
   # stop_time_buffer: 0.20        # 0.20
-  scaling_speed: 0.7           # 0.25
+  scaling_speed: 0.45           # 0.25
   # max_scaling_factor: 0.20      # 0.20
   # heading_lookahead: 0.325
   # heading_scoring_timestep: 0.8
@@ -72,18 +73,18 @@ DWAPlannerROS:
 
   # Acceleration and velocity limits
 
-  acc_limit_trans: 10
-  acc_lim_x: 10.0                # 2.5
-  acc_lim_y: 10.0                # 2.5
-  # acc_lim_theta: 1.0            # 3.2
+  acc_limit_trans: 2           # 从10减少到0.5 m/s²
+  acc_lim_x: 2                 # 从10减少到0.5 m/s²
+  acc_lim_y: 0.0                 # 非全向机器人
+  acc_lim_theta: 1.0             # 角加速度限制
 
   max_trans_vel: 1
-  min_trans_vel: 0.4
+  min_trans_vel: 0.05
   max_vel_x: +0.4
-  min_vel_x: 0.0
+  min_vel_x: -0.2
   max_vel_y: 0
   min_vel_y: 0
-  max_vel_theta: 1.0
+  max_vel_theta: 0.3
   min_vel_theta: 0.0
   holonomic_robot: false
   
@@ -91,6 +92,7 @@ DWAPlannerROS:
   oscillation_reset_dist: 0.1
   publish_traj_pc: true
   publish_cost_grid_pc: true
-  occdist_scale: 0.08
-  path_distance_bias: 15.0
+  occdist_scale: 0.05
+  path_distance_bias: 32.0
   global_frame_id: robot_foot_init
+  penalize_negative_x: true           # 惩罚倒退运动（但仍允许）

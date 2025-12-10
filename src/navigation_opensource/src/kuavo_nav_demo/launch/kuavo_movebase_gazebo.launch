@@ -1,0 +1,14 @@
+<launch>
+    <node pkg="move_base" type="move_base" respawn="false" name="move_base1" output="screen" clear_params="true">
+        <rosparam file="$(find kuavo_nav_demo)/param/gazebo_param/costmap_common_params.yaml" command="load" ns="global_costmap" />
+        <rosparam file="$(find kuavo_nav_demo)/param/gazebo_param/costmap_common_params.yaml" command="load" ns="local_costmap" />
+        <rosparam file="$(find kuavo_nav_demo)/param/gazebo_param/local_costmap_params.yaml" command="load" />
+        <rosparam file="$(find kuavo_nav_demo)/param/gazebo_param/global_costmap_params.yaml" command="load" />
+        <rosparam file="$(find kuavo_nav_demo)/param/gazebo_param/base_local_planner_params.yaml" command="load" />
+        <rosparam file="$(find kuavo_nav_demo)/param/gazebo_param/global_planner_params.yaml" command="load" />
+        <rosparam file="$(find kuavo_nav_demo)/param/gazebo_param/move_base_params.yaml" command="load" />
+    </node>
+
+    <include file="$(find velocity_smoother_ema)/launch/velocity_smoother_ema.launch">
+    </include>
+</launch> 
