@@ -35,7 +35,7 @@
 
 	<!-- load 2d map -->
 	<arg name="2dmap" default="test_map.yaml" />
-	<node name = "map_server" pkg = "map_server" type = "map_server" args="$(find kuavo_nav_demo)/maps/map.yaml /map:=prior_map"/>
+	<node name = "map_server" pkg = "map_server" type = "map_server" args="$(find kuavo_nav_demo)/maps/test_map.yaml /map:=prior_map"/>
 
 	<!-- pointscloud2 to laserscans -->
 	<include file="$(find fast_lio)/launch/point2laser_gazebo.launch">
