@@ -1,5 +1,8 @@
 <launch>
     <node pkg="move_base" type="move_base" respawn="false" name="move_base1" output="screen" clear_params="true">
+        <!-- 重映射 /map 话题到 /prior_map -->
+        <remap from="map" to="prior_map" />
+        
         <rosparam file="$(find kuavo_nav_demo)/param/gazebo_param/costmap_common_params.yaml" command="load" ns="global_costmap" />
         <rosparam file="$(find kuavo_nav_demo)/param/gazebo_param/costmap_common_params.yaml" command="load" ns="local_costmap" />
         <rosparam file="$(find kuavo_nav_demo)/param/gazebo_param/local_costmap_params.yaml" command="load" />
