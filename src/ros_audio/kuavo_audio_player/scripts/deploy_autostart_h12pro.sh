@@ -1,6 +1,15 @@
 #!/bin/bash
 set -e
 
+# 解析命令行参数
+CI_MODE=false
+for arg in "$@"; do
+  if [ "$arg" == "-ci" ]; then
+    CI_MODE=true
+    echo "CI 模式已启用，将跳过所有交互式命令"
+  fi
+done
+
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
 SERVICE_DIR=$(dirname $SCRIPT_DIR)/service
 START_H12PRO_PLAY_NODE_SERVICE=$SERVICE_DIR/start_h12pro_play_node.service
@@ -11,6 +20,39 @@ KUAVO_ROS_APPLICATION_WS_PATH=$(dirname $(dirname $(dirname $(dirname $SCRIPT_DI
 echo "KUAVO_ROS_APPLICATION_WS_PATH: $KUAVO_ROS_APPLICATION_WS_PATH"
 echo "SERVICE_DIR: $SERVICE_DIR"
 echo "START_H12PRO_PLAY_NODE: $START_H12PRO_PLAY_NODE"
+
+CURRENT_USER="${SUDO_USER:-$(id -un)}"
+if [ -z "$CURRENT_USER" ]; then
+  echo "警告：无法检测到当前用户，将回退为 kuavo"
+  CURRENT_USER="kuavo"
+fi
+echo "将把 service 的 User 设置为: $CURRENT_USER"
+
+# 询问相机型号
+    echo
+    echo "请选择相机型号："
+    echo "1. realsense"
+    echo "2. orbbec"
+    echo "3. 不启用相机"
+    read -p "请输入数字 (1 或 2 或 3): " camera_choice
+
+    case $camera_choice in
+        1)
+            CAMERA_MODEL="realsense"
+            ;;
+        2)
+            CAMERA_MODEL="orbbec"
+            ;;
+        3)
+            CAMERA_MODEL="none"
+            ;;
+        *)
+            echo "无效的输入，不启用相机"
+            CAMERA_MODEL="none"
+            ;;
+    esac
+
+echo "已选择相机型号: $CAMERA_MODEL"
 
 
 if [[ $(lsb_release -rs) == "22.04" ]]; then
@@ -91,45 +133,51 @@ echo "Current ROS_IP: $ROS_IP"
 
 sed -i "s|^Environment=ROS_MASTER_URI=.*|Environment=ROS_MASTER_URI=$ROS_MASTER_URI|" $START_H12PRO_PLAY_NODE_SERVICE
 sed -i "s|^Environment=ROS_IP=.*|Environment=ROS_IP=$ROS_IP|" $START_H12PRO_PLAY_NODE_SERVICE
+sed -i "s|^Environment=CAMERA_TYPE=.*|Environment=CAMERA_TYPE=$CAMERA_MODEL|" $START_H12PRO_PLAY_NODE_SERVICE
 sed -i "s|^Environment=KUAVO_ROS_APPLICATION_WS_PATH=.*|Environment=KUAVO_ROS_APPLICATION_WS_PATH=$KUAVO_ROS_APPLICATION_WS_PATH|" $START_H12PRO_PLAY_NODE_SERVICE
 sed -i "s|^ExecStart=.*|ExecStart=$START_H12PRO_PLAY_NODE|" $START_H12PRO_PLAY_NODE_SERVICE
+sed -i "s|^User=.*|User=$CURRENT_USER|" $START_H12PRO_PLAY_NODE_SERVICE
 
 
 sudo cp $START_H12PRO_PLAY_NODE_SERVICE /etc/systemd/system/
 sudo systemctl daemon-reload
 
-read -p "Do you want to enable h12pro play service to start on boot? (y/n): " enable_response
-case $enable_response in
-    [Yy]* )
-        sudo systemctl enable start_h12pro_play_node.service
-        echo "Service enabled successfully"
-        ;;
-    * )
-        echo "Skipping service enable"
-        ;;
-esac
+if [ "$CI_MODE" == "false" ]; then
+    read -p "Do you want to enable h12pro play service to start on boot? (y/n): " enable_response
+    case $enable_response in
+        [Yy]* )
+            sudo systemctl enable start_h12pro_play_node.service
+            echo "Service enabled successfully"
+            ;;
+        * )
+            echo "Skipping service enable"
+            ;;
+    esac
 
-read -p "Do you want to start h12pro play service now? (y/n): " start_response
-case $start_response in
-    [Yy]* )
-        sudo systemctl start start_h12pro_play_node.service
-        echo "Service started successfully"
-        ;;
-    * )
-        echo "Skipping service start"
-        ;;
-esac
+    read -p "Do you want to start h12pro play service now? (y/n): " start_response
+    case $start_response in
+        [Yy]* )
+            sudo systemctl start start_h12pro_play_node.service
+            echo "Service started successfully"
+            ;;
+        * )
+            echo "Skipping service start"
+            ;;
+    esac
+fi
 
 echo
 echo "Note: Some changes (udev rules and service autostart) will take effect after system reboot."
-read -p "Do you want to reboot the system now? (y/n): " reboot_response
-case $reboot_response in
-    [Yy]* )
-        echo "System will reboot in 5 seconds..."
-        sleep 5
-        sudo reboot
-        ;;
-    * )
-        echo "Skipping reboot. Please remember to reboot later for the changes to take full effect."
-        ;;
-esac
+if [ "$CI_MODE" == "false" ]; then
+    read -p "Do you want to reboot the system now? (y/n): " reboot_response
+    case $reboot_response in
+        [Yy]* )
+            echo "System will reboot in 5 seconds..."
+            sleep 5
+            sudo reboot
+            ;;
+        * )
+            echo "Skipping reboot. Please remember to reboot later for the changes to take full effect."
+            ;;
+    esac
+fi
