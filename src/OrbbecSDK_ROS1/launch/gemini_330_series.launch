@@ -20,8 +20,8 @@
     <arg name="enable_hardware_d2d" default="true"/>
 
     <!-- Color camera parameters -->
-    <arg name="color_width" default="0"/>
-    <arg name="color_height" default="0"/>
+    <arg name="color_width" default="1280"/>
+    <arg name="color_height" default="800"/>
     <arg name="color_fps" default="0"/>
     <arg name="enable_color" default="true"/>
     <arg name="color_format" default="MJPG"/>
