@@ -25,12 +25,6 @@ class YoloTransform:
 
         # TF广播器
         self.tf_broadcaster = tf2_ros.TransformBroadcaster()
-        
-        # 获取机器人版本，49系列相机倒置需要特殊处理
-        self.robot_series = rospy.get_param('/robot_series', 45)
-        self.camera_inverted = (self.robot_series == 49)
-        if self.camera_inverted:
-            rospy.loginfo("49 series detected: camera coordinate inversion enabled")
 
     def normalize_quaternion(self, quat):
         length = math.sqrt(quat.x**2 + quat.y**2 + quat.z**2 + quat.w**2)
@@ -70,11 +64,6 @@ class YoloTransform:
             pose_stamped = PoseStamped()
             pose_stamped.header = msg.header
             pose_stamped.pose = detection.results[0].pose.pose
-            
-            # 49系列相机倒置，TF树未更新，需要手动翻转相机坐标系的x,y
-            if self.camera_inverted:
-                pose_stamped.pose.position.x = -pose_stamped.pose.position.x
-                pose_stamped.pose.position.y = -pose_stamped.pose.position.y
 
             # 使用TF变换坐标 -- 设置抓取位姿初始化，位置发送变换，姿态保持不变
             transformed_pose = tf2_geometry_msgs.do_transform_pose(pose_stamped, transform)
