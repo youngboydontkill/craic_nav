@@ -28,6 +28,8 @@ class VelocitySmootherEma
         geometry_msgs::Twist cmd_vel_msg_;
         ros::Time last_cmd_time;
         double cmd_timeout;  // 超时时间，单位秒
+        ros::Time zero_cmd_start_time;  // 零速度开始时间
+        bool is_zero_cmd;  // 是否处于零速度状态
 };
 
 #endif

@@ -21,6 +21,8 @@ VelocitySmootherEma::VelocitySmootherEma(ros::NodeHandle* nh):nh_(*nh)
     smoothed_x_vel = 0.0;
     smoothed_y_vel = 0.0;
     smoothed_w_vel = 0.0;
+    zero_cmd_start_time = ros::Time(0);
+    is_zero_cmd = false;
 }
 
 VelocitySmootherEma::~VelocitySmootherEma()
@@ -37,11 +39,28 @@ void VelocitySmootherEma::twist_callback(const geometry_msgs::Twist::ConstPtr ms
 
 void VelocitySmootherEma::update(const ros::TimerEvent&)
 {
-    if ((ros::Time::now() - last_cmd_time).toSec() > cmd_timeout) {
+    bool timeout = (ros::Time::now() - last_cmd_time).toSec() > cmd_timeout;
+    
+    if (timeout) {
         cmd_vel_msg_.linear.x = 0.0;
         cmd_vel_msg_.linear.y = 0.0;
         cmd_vel_msg_.angular.z = 0.0;
+        
+        // 记录第一次设为0的时间
+        if (!is_zero_cmd) {
+            zero_cmd_start_time = ros::Time::now();
+            is_zero_cmd = true;
+        }
+        
+        // 如果已经发送0速度超过1秒，停止发布
+        if ((ros::Time::now() - zero_cmd_start_time).toSec() > 1.0) {
+            return;
+        }
+    } else {
+        // 收到新指令，重置零速度标志
+        is_zero_cmd = false;
     }
+    
     x_vel = cmd_vel_msg_.linear.x;
     y_vel = cmd_vel_msg_.linear.y;
     w_vel = cmd_vel_msg_.angular.z;
