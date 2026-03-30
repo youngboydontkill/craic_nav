@@ -1,6 +1,7 @@
 <launch>
 <!-- Launch file for Livox AVIA LiDAR -->
 	<include file="$(find livox_ros_driver2)/launch/msg_MID360.launch">
+		<arg name="robot_version" value="$(arg robot_version)" />
 	</include>
 	<arg name="rviz" default="true" />
 	<arg name="use_sim_time" value="true"/>

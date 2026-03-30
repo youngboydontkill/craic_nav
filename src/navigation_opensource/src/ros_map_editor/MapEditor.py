@@ -51,7 +51,7 @@ class MapEditor(QtWidgets.QMainWindow):
 
         self.draw_map()
         
-        self.ui.closeButton.clicked.connect(self.closeEvent)
+        self.ui.closeButton.clicked.connect(self.close)
         self.ui.saveButton.clicked.connect(self.saveEvent)
 
         self.ui.graphicsView.horizontalScrollBar().valueChanged.connect(self.scrollChanged)
@@ -68,6 +68,8 @@ class MapEditor(QtWidgets.QMainWindow):
             y = pos.y() + self.ui.graphicsView.verticalScrollBar().value()
             x = math.floor(x / self.pixels_per_cell)
             y = math.floor(y / self.pixels_per_cell)
+            if not self.in_bounds(x, y):
+                return super(MapEditor, self).eventFilter(source, event)
             val = self.im.getpixel((x,y))
 
             if self.color == 'occupied':
@@ -124,6 +126,9 @@ class MapEditor(QtWidgets.QMainWindow):
         self.zoom = self.ui.zoomBox.currentData()
         self.pixels_per_cell = self.min_multiplier * self.zoom 
         self.draw_map()
+
+    def in_bounds(self, x, y):
+        return 0 <= x < self.map_width_cells and 0 <= y < self.map_height_cells
         
 
     def read(self, fn):
@@ -157,17 +162,16 @@ class MapEditor(QtWidgets.QMainWindow):
         self.ui.width_lbl.setText(str(self.map_width_cells))
         self.ui.height_lbl.setText(str(self.map_height_cells))
 
-        fn_yaml = os.path.splitext(fn)[0] + '.yaml'
+        fn_yaml = os.path.splitext(self.fn)[0] + '.yaml'
         try:
-            stream = open(fn_yaml, "r")
-            docs = yaml.load_all(stream)
-            for doc in docs:
-                self.occupied_thresh = doc['occupied_thresh']  # probability its occupied
-                self.free_thresh = doc['free_thresh']  # probability its uncertain or occupied
-                self.resolution = doc['resolution']    # in meters per cell
-                self.origin_x = doc['origin'][0]
-                self.origin_y = doc['origin'][1]
-        except:
+            with open(fn_yaml, "r") as stream:
+                doc = yaml.safe_load(stream)
+            self.occupied_thresh = doc['occupied_thresh']  # probability its occupied
+            self.free_thresh = doc['free_thresh']  # probability its uncertain or occupied
+            self.resolution = doc['resolution']    # in meters per cell
+            self.origin_x = doc['origin'][0]
+            self.origin_y = doc['origin'][1]
+        except Exception:
             print("ERROR:  Corresponding YAML file", fn_yaml, "is missing or incorrectly formatted.")
             sys.exit(1) 
 
@@ -176,6 +180,8 @@ class MapEditor(QtWidgets.QMainWindow):
         # get current model value
         x = math.floor(event.scenePos().x() / self.pixels_per_cell)
         y = math.floor(event.scenePos().y() / self.pixels_per_cell)
+        if not self.in_bounds(x, y):
+            return
         val = self.im.getpixel((x,y))
 
         if self.color == 'occupied':
@@ -264,7 +270,7 @@ class MapEditor(QtWidgets.QMainWindow):
                 self.scene.addLine(0, y, pixel_width, y, pen)
 
     def closeEvent(self, event):
-        self.close()
+        event.accept()
 
     def saveEvent(self, event):
         #self.im.save("map_old.pgm")
