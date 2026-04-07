@@ -43,7 +43,7 @@ DWAPlannerROS:
   transform_tolerance: 0.5
   # Tolerances                  Defaults
   xy_goal_tolerance: 0.2 #default:0.1
-  yaw_goal_tolerance: 0.2 #default:0.05
+  yaw_goal_tolerance: 0.3 #default:0.05
   latch_xy_goal_tolerance: false # false
 
   # Forward simulation          Defaults
