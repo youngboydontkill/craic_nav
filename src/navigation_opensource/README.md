@@ -89,9 +89,9 @@ roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=52
 roslaunch kuavo_nav_demo kuavo_build_map.launch robot_version:=45
 ```
 
-#### 建图两种模式
+#### 建图模式说明
 
-1. 未站立 / 纯雷达建图
+当前版本仅保留纯雷达建图链路。
 
 ```bash
 roslaunch kuavo_nav_demo kuavo_build_map.launch robot_version:=45
@@ -100,43 +100,19 @@ roslaunch kuavo_nav_demo kuavo_build_map.launch robot_version:=45
 特点：
 
 - 不依赖整机 `base_link` TF
-- 保留纯雷达链路，适合机器人未站立、只有雷达自身定位时使用
+- 保留纯雷达链路，适合只有雷达定位链路时使用
 - `Pointcloud2Map.launch` 中默认不启用 `filter_ground`
 - 地面和障碍物主要通过固定高度窗区分：
   - `pointcloud_min_z_hang=-0.5`
   - `pointcloud_max_z_hang=0.0`
-
-2. 站立后建图
-
-```bash
-roslaunch kuavo_nav_demo kuavo_build_map.launch stand:=true robot_version:=52
-```
-
-如果站立模式下稳定机身坐标系不是 `base_link`，可以显式指定：
-
-```bash
-roslaunch kuavo_nav_demo kuavo_build_map.launch stand:=true robot_version:=52 mapping_base_frame:=body
-```
-
-特点：
-
-- 假设机器人自身已经发布真实的整机 TF
-- `Pointcloud2Map.launch` 中启用 `filter_ground`
-- 使用稳定机身系做地面平面分割，默认：
-  - `base_frame_id_stand=base_link`
-  - `ground_filter_distance_stand=0.12`
-  - `ground_filter_plane_distance_stand=0.20`
-  - `ground_filter_angle_stand=0.15`
-- 同时放宽点云高度窗，主要依赖平面分割而不是死阈值：
-  - `pointcloud_min_z_stand=-1.0`
-  - `pointcloud_max_z_stand=1.5`
+- 当前 `kuavo_build_map.launch` 参数以 launch 文件中已声明项为准
 
 #### 建图相关说明
 
 - 2D投影建图节点使用的是 [Pointcloud2Map.launch](src/FAST_LIO/launch/Pointcloud2Map.launch)
 - 点云输入默认来自 `/cloud_registered_body`
 - 固定帧默认是 `robot_foot_init`
-- 站立模式下，`base_link -> radar` 由机器人自身 TF 提供；launch 中只补 `radar -> livox_frame` 的兼容关系
+- launch 中会补充静态 TF：`body -> livox_frame`、`camera_init -> robot_foot_init`、`robot_foot_init -> odom`
 
 #### 地图保存
 
@@ -165,14 +141,29 @@ roslaunch kuavo_nav_demo map_yaml_monitor.launch monitor_dir:=/your/maps/directo
 
 #### 地图编辑
 
-保存后的地图可以继续手动修正：
+保存后的地图可以继续手动修正。仓库自带 `ros_map_editor`（`MapEditor.py`）的实际使用方式如下。
 
-1. 使用 `kolourpaint` 等图片工具直接编辑 `.pgm`
-2. 使用仓库自带的 `ros_map_editor`
+1. 准备同名地图文件对：`xxx.pgm` 与 `xxx.yaml` 必须在同一目录下。
+1. 建议先备份原图，`Save` 会直接覆盖原始 `.pgm` 文件。
+1. 若依赖缺失，请先安装：`python3-pyqt5`、`python3-pil`、`python3-yaml`。
+1. 启动编辑器（文件名可带或不带 `.pgm` 后缀）：
 
 ```bash
-python3 MapEditor.py test_map.pgm
+cd src/navigation_opensource/src/ros_map_editor
+python3 MapEditor.py /absolute/path/to/your_map.pgm
+# 或
+python3 MapEditor.py /absolute/path/to/your_map
 ```
+
+1. 界面操作：`Color=alternate` 时，左键单击按 `白 -> 黑 -> 灰 -> 白` 循环切换单元格。
+1. 界面操作：`Color=occupied` 时，左键拖动涂黑（占据，像素值 0）。
+1. 界面操作：`Color=unoccupied` 时，左键拖动涂白（空闲，像素值 255）。
+1. 界面操作：`Color=uncertain` 时，左键拖动涂灰（未知，像素值 200）。
+1. 界面操作：`Zoom` 可调整显示倍率（100% 到 1600%）。
+1. 界面操作：点击 `Save` 会保存到当前打开的 `.pgm` 文件；对应 `.yaml` 内容不会被修改。
+1. 常见报错：`Cannot open file ...`，通常是输入路径不对或文件不存在。
+1. 常见报错：`This is not a PGM formatted file.`，通常是输入不是可识别的 PGM 灰度地图。
+1. 常见报错：`Corresponding YAML file ... is missing or incorrectly formatted.`，通常是缺少同名 `.yaml` 或 YAML 格式错误。
 
 ### 定位与导航
 
@@ -189,9 +180,9 @@ roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=45
 - `move_base` 导航
 - `velocity_smoother_ema`
 
-#### 导航两种模式
+#### 导航模式说明
 
-1. 纯雷达导航
+当前版本仅保留纯雷达导航链路：
 
 ```bash
 roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=45
@@ -201,19 +192,8 @@ roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=45
 
 - 不依赖 `base_link`
 - 默认以 `body` 作为机器人本体参考
-- 适合机器人未站立、只有雷达定位链路时使用
-
-2. 站立后绑定机身导航
-
-```bash
-roslaunch kuavo_nav_demo kuavo_nav_test.launch stand:=true bind_base_link:=true robot_version:=52
-```
-
-特点：
-
-- 只有在 `stand:=true` 时，`bind_base_link:=true` 才有意义
-- 此时导航会把 `robot_base_frame` 切到 `base_link`
-- 要求机器人自身已经发布有效的整机 TF，否则导航坐标链会断开
+- 适合只有雷达定位链路时使用
+- 当前 `kuavo_nav_test.launch` 参数以 launch 文件中已声明项为准
 
 #### 导航说明
 
@@ -225,7 +205,7 @@ roslaunch kuavo_nav_demo kuavo_nav_test.launch stand:=true bind_base_link:=true 
 #### 注意事项
 
 - 建议在实物上始终显式传 `robot_version`
-- `stand:=true` 模式下，请先确认机器人已经开始发布真实的站立 TF
+- 当前仓库导航入口参数以现有 launch 与配置文件为准
 - 地图应尽量在静态环境下采集；动态障碍物建议在保存后进一步修图
 - 如果局部障碍层仍把地面当作障碍，下一步建议继续区分 `PointsCloud2toLaserscan.launch` 中的 `min_height/max_height`
 ## To Do

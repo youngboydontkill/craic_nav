@@ -15,7 +15,7 @@
 	<arg name="lidar_bag" default="true"/>
 	<arg name="imu_bag" default="true"/>
 	<arg name="robot_version" default="45"/>
-	<arg name="mid360_config_path" default="$(eval '$(find livox_ros_driver2)/config/MID360_config_52.json' if arg('robot_version') == '52' else '$(find livox_ros_driver2)/config/MID360_config.json')"/>
+	<arg name="mid360_config_path" default="$(eval find('livox_ros_driver2') + '/config/MID360_config_52.json' if str(arg('robot_version')) == '52' else find('livox_ros_driver2') + '/config/MID360_config.json')"/>
 	<!--user configure parameters for ros end--> 
 
 	<param name="xfer_format" value="$(arg xfer_format)"/>
