@@ -443,19 +443,115 @@ Visualization Manager:
       Filter (whitelist): ""
       Frame Timeout: 15
       Frames:
-        All Enabled: true
+        All Enabled: false
+        base_link:
+          Value: false
         body:
           Value: true
-        body_2d:
-          Value: true
-        body_foot:
-          Value: true
+        camera_base:
+          Value: false
         camera_init:
           Value: true
+        dummy_link:
+          Value: false
+        head_rader:
+          Value: false
+        l_foot_heel:
+          Value: false
+        l_foot_toe:
+          Value: false
+        leg_l1_link:
+          Value: false
+        leg_l2_link:
+          Value: false
+        leg_l3_link:
+          Value: false
+        leg_l4_link:
+          Value: false
+        leg_l5_link:
+          Value: false
+        leg_l6_link:
+          Value: false
+        leg_r1_link:
+          Value: false
+        leg_r2_link:
+          Value: false
+        leg_r3_link:
+          Value: false
+        leg_r4_link:
+          Value: false
+        leg_r5_link:
+          Value: false
+        leg_r6_link:
+          Value: false
+        livox_frame:
+          Value: false
+        ll_foot_heel:
+          Value: false
+        ll_foot_toe:
+          Value: false
+        lr_foot_heel:
+          Value: false
+        lr_foot_toe:
+          Value: false
         map:
-          Value: true
+          Value: false
+        odom:
+          Value: false
+        r_foot_heel:
+          Value: false
+        r_foot_toe:
+          Value: false
+        rl_foot_heel:
+          Value: false
+        rl_foot_toe:
+          Value: false
         robot_foot_init:
-          Value: true
+          Value: false
+        rr_foot_heel:
+          Value: false
+        rr_foot_toe:
+          Value: false
+        waist_camera:
+          Value: false
+        waist_yaw_link:
+          Value: false
+        zarm_l1_link:
+          Value: false
+        zarm_l2_link:
+          Value: false
+        zarm_l3_link:
+          Value: false
+        zarm_l4_link:
+          Value: false
+        zarm_l5_link:
+          Value: false
+        zarm_l6_link:
+          Value: false
+        zarm_l7_end_effector:
+          Value: false
+        zarm_l7_link:
+          Value: false
+        zarm_r1_link:
+          Value: false
+        zarm_r2_link:
+          Value: false
+        zarm_r3_link:
+          Value: false
+        zarm_r4_link:
+          Value: false
+        zarm_r5_link:
+          Value: false
+        zarm_r6_link:
+          Value: false
+        zarm_r7_end_effector:
+          Value: false
+        zarm_r7_link:
+          Value: false
+        zhead_1_link:
+          Value: false
+        zhead_2_link:
+          Value: false
       Marker Alpha: 1
       Marker Scale: 1
       Name: TF
@@ -463,15 +559,79 @@ Visualization Manager:
       Show Axes: true
       Show Names: true
       Tree:
+        dummy_link:
+          {}
         map:
-          body_2d:
-            {}
           camera_init:
             body:
-              body_foot:
+              livox_frame:
                 {}
             robot_foot_init:
-              {}
+              odom:
+                base_link:
+                  leg_l1_link:
+                    leg_l2_link:
+                      leg_l3_link:
+                        leg_l4_link:
+                          leg_l5_link:
+                            leg_l6_link:
+                              l_foot_heel:
+                                {}
+                              l_foot_toe:
+                                {}
+                              ll_foot_heel:
+                                {}
+                              ll_foot_toe:
+                                {}
+                              lr_foot_heel:
+                                {}
+                              lr_foot_toe:
+                                {}
+                  leg_r1_link:
+                    leg_r2_link:
+                      leg_r3_link:
+                        leg_r4_link:
+                          leg_r5_link:
+                            leg_r6_link:
+                              r_foot_heel:
+                                {}
+                              r_foot_toe:
+                                {}
+                              rl_foot_heel:
+                                {}
+                              rl_foot_toe:
+                                {}
+                              rr_foot_heel:
+                                {}
+                              rr_foot_toe:
+                                {}
+                  waist_yaw_link:
+                    waist_camera:
+                      {}
+                    zarm_l1_link:
+                      zarm_l2_link:
+                        zarm_l3_link:
+                          zarm_l4_link:
+                            zarm_l5_link:
+                              zarm_l6_link:
+                                zarm_l7_link:
+                                  zarm_l7_end_effector:
+                                    {}
+                    zarm_r1_link:
+                      zarm_r2_link:
+                        zarm_r3_link:
+                          zarm_r4_link:
+                            zarm_r5_link:
+                              zarm_r6_link:
+                                zarm_r7_link:
+                                  zarm_r7_end_effector:
+                                    {}
+                    zhead_1_link:
+                      head_rader:
+                        {}
+                      zhead_2_link:
+                        camera_base:
+                          {}
       Update Interval: 0
       Value: true
     - Alpha: 1
@@ -497,6 +657,16 @@ Visualization Manager:
       Shaft Length: 0.10000000149011612
       Topic: /move_base1/NavfnROS/plan
       Unreliable: false
+      Value: true
+    - Alpha: 0.5
+      Class: rviz/Map
+      Color Scheme: costmap
+      Draw Behind: false
+      Enabled: true
+      Name: Map
+      Topic: /move_base1/global_costmap/costmap
+      Unreliable: false
+      Use Timestamp: false
       Value: true
   Enabled: true
   Global Options:
@@ -526,7 +696,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 9.772259712219238
+      Distance: 11.536056518554688
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -534,17 +704,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 1.974967360496521
-        Y: -0.12288086116313934
-        Z: -0.07930535078048706
+        X: 1.829879641532898
+        Y: -2.1996805667877197
+        Z: 1.9765006303787231
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 1.0747967958450317
+      Pitch: 1.4247968196868896
       Target Frame: <Fixed Frame>
-      Yaw: 3.1467628479003906
+      Yaw: 4.136762619018555
     Saved: ~
 Window Geometry:
   Displays:
@@ -552,7 +722,7 @@ Window Geometry:
   Height: 656
   Hide Left Dock: false
   Hide Right Dock: false
-  QMainWindow State: 000000ff00000000fd000000040000000000000156000001defc020000000dfb0000001200530065006c0065006300740069006f006e00000001e10000009b0000005c00fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed000001df00000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073010000003d000001de000000c900fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000a0049006d0061006700650000000297000001dc0000000000000000fb0000000a0049006d0061006700650000000394000001600000000000000000fb0000000a0049006d00610067006501000002c5000000c70000000000000000fb0000000a0049006d00610067006501000002c5000000c70000000000000000fb0000000a0049006d00610067006501000002c5000000c700000000000000000000000100000152000001defc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fb0000000a00560069006500770073000000003d000001de000000a400fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e10000019700000003000004b800000052fc0100000002fb0000000800540069006d00650100000000000004b8000003bc00fffffffb0000000800540069006d006501000000000000045000000000000000000000035c000001de00000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+  QMainWindow State: 000000ff00000000fd000000040000000000000156000001defc020000000dfb0000001200530065006c0065006300740069006f006e00000001e10000009b0000005c00fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed000001df00000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073010000003d000001de000000c900fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000a0049006d0061006700650000000297000001dc0000000000000000fb0000000a0049006d0061006700650000000394000001600000000000000000fb0000000a0049006d00610067006501000002c5000000c70000000000000000fb0000000a0049006d00610067006501000002c5000000c70000000000000000fb0000000a0049006d00610067006501000002c5000000c700000000000000000000000100000152000001defc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fb0000000a00560069006500770073000000003d000001de000000a400fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e10000019700000003000004b800000052fc0100000002fb0000000800540069006d00650100000000000004b80000033700fffffffb0000000800540069006d006501000000000000045000000000000000000000035c000001de00000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
   Selection:
     collapsed: false
   Time:
@@ -562,5 +732,5 @@ Window Geometry:
   Views:
     collapsed: false
   Width: 1208
-  X: 72
-  Y: 27
+  X: 129
+  Y: 344
