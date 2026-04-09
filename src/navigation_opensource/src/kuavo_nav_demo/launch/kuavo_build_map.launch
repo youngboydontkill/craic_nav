@@ -1,5 +1,6 @@
 <launch>
 <!-- Launch file for Livox AVIA LiDAR -->
+	<arg name="robot_version" default="45" />
 	<include file="$(find livox_ros_driver2)/launch/msg_MID360.launch">
 		<arg name="robot_version" value="$(arg robot_version)" />
 	</include>
@@ -7,8 +8,9 @@
 	<arg name="use_sim_time" value="true"/>
 	<arg name="map" default="$(find fast_lio)/PCD/scans.pcd" />
 	<arg name="foxglove" default="false" />
+	<arg name="fastlio_config_path" default="$(eval find('fast_lio') + '/config/mid360_52.yaml' if str(arg('robot_version')) == '52' else find('fast_lio') + '/config/mid360.yaml')" />
 	<!-- fast_lio -->
-	<rosparam command="load" file="$(find fast_lio)/config/mid360.yaml" />
+	<rosparam command="load" file="$(arg fastlio_config_path)" />
 	<param name="feature_extract_enable" type="bool" value="0"/>
 	<param name="point_filter_num" type="int" value="3"/>
 	<param name="max_iteration" type="int" value="3" />

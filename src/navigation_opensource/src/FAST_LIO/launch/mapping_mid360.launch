@@ -3,8 +3,10 @@
 
 	<arg name="rviz" default="true" />
 	<arg name="use_sim_time" value="true"/>
+	<arg name="robot_version" default="45" />
+	<arg name="fastlio_config_path" default="$(eval find('fast_lio') + '/config/mid360_52.yaml' if str(arg('robot_version')) == '52' else find('fast_lio') + '/config/mid360.yaml')" />
 
-	<rosparam command="load" file="$(find fast_lio)/config/mid360.yaml" />
+	<rosparam command="load" file="$(arg fastlio_config_path)" />
 
 	<param name="feature_extract_enable" type="bool" value="0"/>
 	<param name="point_filter_num" type="int" value="3"/>
