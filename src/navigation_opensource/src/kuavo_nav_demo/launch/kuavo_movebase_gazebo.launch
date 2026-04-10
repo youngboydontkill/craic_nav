@@ -1,5 +1,5 @@
 <launch>
-    <node pkg="move_base" type="move_base" respawn="false" name="move_base1" output="screen" clear_params="true">
+    <node pkg="move_base" type="move_base" respawn="false" name="move_base" output="screen" clear_params="true">
         <!-- 重映射 /map 话题到 /prior_map -->
         <remap from="map" to="prior_map" />
         

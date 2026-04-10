@@ -1,5 +1,5 @@
 <launch>
-    <node pkg="move_base" type="move_base" respawn="false" name="move_base1" output="screen" clear_params="true">
+    <node pkg="move_base" type="move_base" respawn="false" name="move_base" output="screen" clear_params="true">
         <rosparam file="$(find kuavo_nav_demo)/param/sim_param/costmap_common_params.yaml" command="load" ns="global_costmap" />
         <rosparam file="$(find kuavo_nav_demo)/param/sim_param/costmap_common_params.yaml" command="load" ns="local_costmap" />
         <rosparam file="$(find kuavo_nav_demo)/param/sim_param/local_costmap_params.yaml" command="load" />

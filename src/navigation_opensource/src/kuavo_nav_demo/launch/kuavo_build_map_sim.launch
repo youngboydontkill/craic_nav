@@ -46,10 +46,8 @@
 	<!-- 连接FAST_LIO的body坐标系到Gazebo的base_link -->
 	<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_body_to_livox" args="0.0 0.0 0.7 0 0 0 body livox_frame" />
 
-	<!-- 发布雷达到机器人足端初始位置的静态映射 -->
-	<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_radar_to_foot" args="0 0 0 0 0 0 camera_init robot_foot_init" />
 
-	<!-- Foxglove配置 -->
+<!-- Foxglove配置 -->
 	<group if="$(arg foxglove)">
 		<include file="$(find foxglove_bridge)/launch/foxglove_bridge.launch">
 		</include>

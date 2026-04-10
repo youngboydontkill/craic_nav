@@ -1,5 +1,5 @@
 <launch>
-    <node pkg="move_base" type="move_base" respawn="false" name="move_base1" output="screen" clear_params="true" args="/map:=prior_map /odom:=Odometry">
+    <node pkg="move_base" type="move_base" respawn="false" name="move_base" output="screen" clear_params="true" args="/map:=prior_map /odom:=Odometry">
         <rosparam file="$(find kuavo_nav_demo)/param/costmap_common_params.yaml" command="load" ns="global_costmap" />
         <rosparam file="$(find kuavo_nav_demo)/param/costmap_common_params.yaml" command="load" ns="local_costmap" />
         <rosparam file="$(find kuavo_nav_demo)/param/local_costmap_params.yaml" command="load" />

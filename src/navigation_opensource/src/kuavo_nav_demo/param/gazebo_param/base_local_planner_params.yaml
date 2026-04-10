@@ -93,5 +93,5 @@ DWAPlannerROS:
   publish_cost_grid_pc: true
   occdist_scale: 0.05
   path_distance_bias: 32.0
-  global_frame_id: robot_foot_init
+  global_frame_id: camera_init
   penalize_negative_x: true           # 惩罚倒退运动（但仍允许）
