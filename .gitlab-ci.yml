@@ -1,5 +1,52 @@
 stages:
+  - build_verify
   - deploy_to_opensource
+
+# 纯编译验证：MR 事件 + 分支 push（自动去重，避免双跑）
+# 用于校验待合并分支能否成功 catkin build，不做任何部署
+build_verify:
+  stage: build_verify
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - if: $CI_COMMIT_BRANCH
+  script:
+    - |
+      echo "========== Build Verify: 纯编译验证 =========="
+      echo "Branch: ${CI_COMMIT_BRANCH:-$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME}"
+      echo "SHA: $CI_COMMIT_SHA"
+      cd "$CI_PROJECT_DIR"
+
+      source /opt/ros/noetic/setup.bash
+      pip3 install --user --upgrade catkin-tools
+      export PATH=$HOME/.local/bin:$PATH
+      catkin --version
+
+      if ! command -v catkin > /dev/null; then
+        echo "catkin 命令未找到，构建失败"
+        exit 1
+      fi
+
+      if [ -d ".catkin_tools" ]; then
+        echo "检测到已初始化的 catkin workspace，执行 clean..."
+        catkin clean --workspace $CI_PROJECT_DIR -y
+      fi
+
+      if [ -f ./src/ros_audio/kuavo_audio_player/scripts/deploy_autostart_h12pro.sh ]; then
+        chmod +x ./src/ros_audio/kuavo_audio_player/scripts/deploy_autostart_h12pro.sh
+        ./src/ros_audio/kuavo_audio_player/scripts/deploy_autostart_h12pro.sh -ci || echo "依赖安装脚本执行失败，但继续执行后续步骤"
+      fi
+
+      if [ -f ./src/kuavo_speech_synthesis/install.sh ]; then
+        chmod +x ./src/kuavo_speech_synthesis/install.sh
+        sudo ./src/kuavo_speech_synthesis/install.sh || echo "speech_synthesis 安装失败，继续"
+      fi
+
+      catkin build --workspace $CI_PROJECT_DIR apriltag_ros
+      echo "编译 apriltag_ros 完成"
+      catkin build --workspace $CI_PROJECT_DIR
+      echo "编译 kuavo_ros_application 完成"
 
 # 监听 dev 和 master 分支
 deploy_to_opensource:
