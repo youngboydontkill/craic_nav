@@ -1,4 +1,5 @@
 #include <ros/ros.h>
+#include <limits>
 
 #include <nav_msgs/GetMap.h>
 #include <nav_msgs/OccupancyGrid.h>
@@ -29,12 +30,25 @@ double thre_z_max = 2.0;
 int flag_pass_through = 0;
 double map_resolution = 0.05;
 double thre_radius = 0.1;
+bool enable_voxel_filter = true;
+double voxel_leaf_size = 0.08;
+bool enable_radius_filter = true;
 //半径滤波的点数阈值
 int thres_point_count = 10;
+
+// 地面自动检测参数
+// 以 floor_band_thickness 为步长从最低点开始搜索，
+// 找到第一个点数 >= floor_min_points 的 z 分段即为地面
+double floor_band_thickness = 0.05; // 每段厚度(m)
+int    floor_min_points     = 1000; // 地面判定最小点数
+double floor_clip_offset    = 0.02; // 地面顶端向上偏移(m)，地面本身不保留
 
 //直通滤波后数据指针
 pcl::PointCloud<pcl::PointXYZ>::Ptr
     cloud_after_PassThrough(new pcl::PointCloud<pcl::PointXYZ>);
+//体素降采样后数据指针
+pcl::PointCloud<pcl::PointXYZ>::Ptr
+    cloud_after_Voxel(new pcl::PointCloud<pcl::PointXYZ>);
 //半径滤波后数据指针
 pcl::PointCloud<pcl::PointXYZ>::Ptr
     cloud_after_Radius(new pcl::PointCloud<pcl::PointXYZ>);
@@ -47,6 +61,14 @@ void PassThroughFilter(const double &thre_low, const double &thre_high,
 //半径滤波
 void RadiusOutlierFilter(const pcl::PointCloud<pcl::PointXYZ>::Ptr &pcd_cloud,
                          const double &radius, const int &thre_count);
+//体素降采样
+void VoxelGridFilter(const pcl::PointCloud<pcl::PointXYZ>::Ptr &pcd_cloud,
+                     const double &leaf_size);
+// 地面检测：从最低点往上搜索，返回地面顶端 + offset 的 z 值
+// 若未找到满足 min_points 的地面段则返回 fallback
+double DetectFloorZ(const pcl::PointCloud<pcl::PointXYZ>::Ptr &cloud,
+                    double band_thickness, int min_points, double offset,
+                    double fallback);
 //转换为栅格地图数据并发布
 void SetMapTopicMsg(const pcl::PointCloud<pcl::PointXYZ>::Ptr cloud,
                     nav_msgs::OccupancyGrid &msg);
@@ -67,10 +89,16 @@ int main(int argc, char **argv) {
   private_nh.param("thre_z_min", thre_z_min, 0.2);
   private_nh.param("thre_z_max", thre_z_max, 2.0);
   private_nh.param("flag_pass_through", flag_pass_through, 0);
+  private_nh.param("enable_voxel_filter", enable_voxel_filter, true);
+  private_nh.param("voxel_leaf_size", voxel_leaf_size, 0.08);
+  private_nh.param("enable_radius_filter", enable_radius_filter, true);
   private_nh.param("thre_radius", thre_radius, 0.5);
   private_nh.param("map_resolution", map_resolution, 0.05);
   private_nh.param("thres_point_count", thres_point_count, 10);
   private_nh.param("map_topic_name", map_topic_name, std::string("map"));
+  private_nh.param("floor_band_thickness", floor_band_thickness, 0.05);
+  private_nh.param("floor_min_points",     floor_min_points,     1000);
+  private_nh.param("floor_clip_offset",    floor_clip_offset,    0.02);
 
   ros::Publisher map_topic_pub =
       nh.advertise<nav_msgs::OccupancyGrid>(map_topic_name, 1);
@@ -82,13 +110,45 @@ int main(int argc, char **argv) {
   }
 
   std::cout << "初始点云数据点数：" << pcd_cloud->points.size() << std::endl;
-  //对数据进行直通滤波
+
+  // 第一步：粗直通滤波（用配置的 thre_z_min/max 先粗裁）
   PassThroughFilter(thre_z_min, thre_z_max, bool(flag_pass_through));
-  //对数据进行半径滤波
-  RadiusOutlierFilter(cloud_after_PassThrough, thre_radius, thres_point_count);
-  //转换为栅格地图数据并发布
-  SetMapTopicMsg(cloud_after_Radius, map_topic_msg);
-  // SetMapTopicMsg(cloud_after_PassThrough, map_topic_msg);
+  pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_for_map = cloud_after_PassThrough;
+
+  // 第二步：自动地面检测，基于最低点向上搜索找到点数>=floor_min_points的面
+  double auto_z_min = DetectFloorZ(cloud_for_map, floor_band_thickness,
+                                   floor_min_points, floor_clip_offset,
+                                   thre_z_min);
+  if (auto_z_min > thre_z_min) {
+    // 用检测到的地面上沿重新做一次直通滤波
+    pcl::PassThrough<pcl::PointXYZ> pass2;
+    pass2.setInputCloud(cloud_for_map);
+    pass2.setFilterFieldName("z");
+    pass2.setFilterLimits(auto_z_min, thre_z_max);
+    pass2.setFilterLimitsNegative(false);
+    pass2.filter(*cloud_after_PassThrough);
+    cloud_for_map = cloud_after_PassThrough;
+    std::cout << "地面裁切后点云数据点数：" << cloud_for_map->points.size() << std::endl;
+  }
+
+  // 保存地面裁切后的点云（供定位使用）
+  pcl::io::savePCDFile<pcl::PointXYZ>(file_directory + "map_filter.pcd",
+                                      *cloud_for_map);
+
+  // 第三步：可选体素降采样（大点云建议开启）
+  if (enable_voxel_filter) {
+    VoxelGridFilter(cloud_for_map, voxel_leaf_size);
+    cloud_for_map = cloud_after_Voxel;
+  }
+
+  // 第四步：可选半径滤波（速度较慢，默认关闭）
+  if (enable_radius_filter) {
+    RadiusOutlierFilter(cloud_for_map, thre_radius, thres_point_count);
+    cloud_for_map = cloud_after_Radius;
+  }
+
+  // 转换为栅格地图数据并发布
+  SetMapTopicMsg(cloud_for_map, map_topic_msg);
 
   while (ros::ok()) {
     map_topic_pub.publish(map_topic_msg);
@@ -116,11 +176,21 @@ void PassThroughFilter(const double &thre_low, const double &thre_high,
   passthrough.setFilterLimitsNegative(flag_in);
   //执行滤波并存储
   passthrough.filter(*cloud_after_PassThrough);
-  // test 保存滤波后的点云到文件
-  pcl::io::savePCDFile<pcl::PointXYZ>(file_directory + "map_filter.pcd",
-                                      *cloud_after_PassThrough);
   std::cout << "直通滤波后点云数据点数："
             << cloud_after_PassThrough->points.size() << std::endl;
+}
+
+//体素降采样
+void VoxelGridFilter(const pcl::PointCloud<pcl::PointXYZ>::Ptr &pcd_cloud0,
+                     const double &leaf_size) {
+  pcl::VoxelGrid<pcl::PointXYZ> voxel;
+  voxel.setInputCloud(pcd_cloud0);
+  voxel.setLeafSize(leaf_size, leaf_size, leaf_size);
+  voxel.filter(*cloud_after_Voxel);
+  pcl::io::savePCDFile<pcl::PointXYZ>(file_directory + "map_voxel_filter.pcd",
+                                      *cloud_after_Voxel);
+  std::cout << "体素降采样后点云数据点数："
+            << cloud_after_Voxel->points.size() << std::endl;
 }
 
 //半径滤波
@@ -140,6 +210,38 @@ void RadiusOutlierFilter(const pcl::PointCloud<pcl::PointXYZ>::Ptr &pcd_cloud0,
                                       *cloud_after_Radius);
   std::cout << "半径滤波后点云数据点数：" << cloud_after_Radius->points.size()
             << std::endl;
+}
+
+// 地面检测：从最低点开始，以 band_thickness 为步长往上搜索，
+// 找到第一个点数 >= min_points 的 z 分段视为地面，
+// 返回该分段顶端 + offset（即地面裁切下限）。
+// 若未找到则返回 fallback。
+double DetectFloorZ(const pcl::PointCloud<pcl::PointXYZ>::Ptr &cloud,
+                    double band_thickness, int min_points, double offset,
+                    double fallback) {
+  if (cloud->empty()) return fallback;
+
+  double z_min = std::numeric_limits<double>::max();
+  for (const auto &pt : cloud->points)
+    if (pt.z < z_min) z_min = pt.z;
+
+  // 最多往上搜 2m，超出则认为没有明显地面
+  double z_search_max = z_min + 2.0;
+  for (double z = z_min; z < z_search_max; z += band_thickness) {
+    int count = 0;
+    for (const auto &pt : cloud->points)
+      if (pt.z >= z && pt.z < z + band_thickness) count++;
+    if (count >= min_points) {
+      double floor_clip = z + band_thickness + offset;
+      std::cout << "检测到地面: z=[" << z << ", " << z + band_thickness
+                << "), 点数=" << count
+                << ", 裁切下限=" << floor_clip << std::endl;
+      return floor_clip;
+    }
+  }
+  std::cout << "未检测到地面（各段点数均不足 " << min_points
+            << "），使用默认 thre_z_min=" << fallback << std::endl;
+  return fallback;
 }
 
 //转换为栅格地图数据并发布

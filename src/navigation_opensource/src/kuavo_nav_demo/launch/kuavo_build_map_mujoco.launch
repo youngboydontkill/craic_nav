@@ -1,0 +1,42 @@
+<launch>
+<!-- 建图 launch（MuJoCo仿真版本，不启动雷达驱动） -->
+	<arg name="robot_version" default="52" />
+	<!-- 仿真不需要启动 livox 驱动，点云由仿真节点提供 -->
+	<!-- <include file="$(find livox_ros_driver2)/launch/msg_MID360.launch">
+		<arg name="robot_version" value="$(arg robot_version)" />
+	</include> -->
+	<arg name="rviz" default="true" />
+	<arg name="use_sim_time" value="true"/>
+	<arg name="map" default="$(find fast_lio)/PCD/scans.pcd" />
+	<arg name="foxglove" default="false" />
+	<arg name="fastlio_config_path" default="$(find fast_lio)/config/mid360_52_mujoco.yaml" />
+	<!-- fast_lio -->
+	<rosparam command="load" file="$(arg fastlio_config_path)" />
+	<param name="feature_extract_enable" type="bool" value="0"/>
+	<param name="point_filter_num" type="int" value="3"/>
+	<param name="max_iteration" type="int" value="3" />
+	<param name="filter_size_surf" type="double" value="0.5" />
+	<param name="filter_size_map" type="double" value="0.5" />
+	<param name="cube_side_length" type="double" value="1000" />
+	<param name="runtime_pos_log_enable" type="bool" value="0" />
+
+    <node pkg="fast_lio" type="fastlio_mapping" name="laserMapping" output="screen" />
+
+	<!-- build 2d map -->
+	<include file="$(find fast_lio)/launch/Pointcloud2Map.launch">
+	</include>
+
+	<!-- pointscloud2 to laserscans (mujoco版本) -->
+	<include file="$(find fast_lio_localization)/launch/PointsCloud2toLaserscan_mujoco.launch">
+	</include>
+
+	<!-- 发布一个雷达body到机器人足端body_foot的静态映射 -->
+	<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_1" args="0.0 0.0 0 0 0 0 body livox_frame" />
+	<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_2" args="0 0 0 0 0 0 camera_init odom" />
+
+	<!-- Foxglove配置 -->
+	<group if="$(arg foxglove)">
+		<include file="$(find foxglove_bridge)/launch/foxglove_bridge.launch">
+		</include>
+	</group>
+</launch>

@@ -1,0 +1,13 @@
+    <launch>
+        <arg name="robot_version" default="52" />
+        <include file="$(find fast_lio_localization)/launch/kuavo_localize_mujoco.launch">
+            <arg name="robot_version" value="$(arg robot_version)" />
+        </include>
+
+
+        <include file="$(find kuavo_nav_demo)/launch/kuavo_movebase_mujoco.launch">
+        </include>
+
+        <!-- <node pkg="fast_lio_localization" type="publish_initial_pose.py" name="publish_initial_pose" output="screen" 
+        args="0 0 0 0 0 0"/> -->
+    </launch>
