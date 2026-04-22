@@ -60,123 +60,154 @@ source devel/setup.bash
 
 ## 使用方法
 
-- 建图
+### 版本与安装方向说明
+
+MID360目前区分两类安装方式，驱动层会根据 `robot_version` 自动选择配置文件：
+
+- `robot_version=45` 或 `49`
+  使用 [MID360_config.json](src/livox_ros_driver2/config/MID360_config.json)，对应“反装”版本。
+- `robot_version=52`
+  使用 [MID360_config_52.json](src/livox_ros_driver2/config/MID360_config_52.json)，对应“反装并且前后旋转180度”的版本。
+
+当前约定的驱动外参为：
+
+- `45/49`: `roll=180, pitch=0, yaw=0`
+- `52`: `roll=180, pitch=0, yaw=180`
+
+推荐在所有实物启动命令里都显式传入 `robot_version`，例如：
+
+```bash
+roslaunch kuavo_nav_demo kuavo_build_map.launch robot_version:=45
+roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=52
 ```
-# 推荐建图流程（以Livox激光雷达为例，支持地面滤波与动态点剔除）
-# 1. 启动地面滤波与建图launch文件
-roslaunch kuavo_nav_demo kuavo_mapping_with_ground_filter.launch
 
-# 2. 采集点云数据，系统会自动完成地面点滤除、动态点剔除、地图构建等
+### 建图
 
-# 3. 建图完成后，可在fast_lio/PCD/scans.pcd等路径下获得点云地图
+实物建图主入口：
+
+```bash
+roslaunch kuavo_nav_demo kuavo_build_map.launch robot_version:=45
 ```
 
-### kuavo_mapping_with_ground_filter.launch 主要功能说明
-- 启动Livox驱动与点云转换（livox_ros_driver2 + livox2pointcloud）
-- 角度/高度/距离等多重点云滤波（angle_filter节点）
-- FAST_LIO实时建图（fastlio_mapping节点）
-- 增强地面邻近滤除（enhanced_ground_proximity_filter节点），可有效去除地面点和部分动态点
-- Octomap三维栅格地图构建（octomap_server节点，输入为地面点）
-- 可选RViz/foxglove可视化
+#### 建图模式说明
 
-### 主要参数说明（可在launch文件中调整）
-- 点云滤波相关：min_angle_deg/max_angle_deg、min_height/max_height、min_distance/max_distance等
-- 地面滤波相关：distance_threshold、normal_distance_weight、use_voxel_filter、voxel_size等
-- 动态点剔除相关：resolution、dynamic_threshold、use_clustering等
-- Octomap相关：resolution、pointcloud_max_z/pointcloud_min_z等
+当前版本仅保留纯雷达建图链路。
 
-### 典型应用场景
-- 针对有地面、动态障碍物的室内外环境，自动完成地面点和动态点的滤除，获得高质量静态地图
-- 地图可用于后续AMCL定位、move_base导航等任务
+```bash
+roslaunch kuavo_nav_demo kuavo_build_map.launch robot_version:=45
+```
 
-### 注意事项
-- 建图完成后可用地图编辑工具进一步修正栅格地图，去除残留动态障碍物。
+特点：
 
-推荐两种地图修正方式：
-1. 使用kolourpaint等图片编辑软件，直接对.pgm地图文件进行像素级编辑，适合简单的障碍物擦除、区域填充等操作。
-2. 使用本仓库自带的ros_map_editor工具，支持更专业的地图可视化编辑：
-   - 进入ros_map_editor目录，运行：
-     ```bash
-     python3 MapEditor.py test_map.pgm
-     ```
-   - 支持加载.pgm地图文件，鼠标涂抹、橡皮擦、区域填充、保存等功能
+- 不依赖整机 `base_link` TF
+- 保留纯雷达链路，适合只有雷达定位链路时使用
+- `Pointcloud2Map.launch` 中默认不启用 `filter_ground`
+- 地面和障碍物主要通过固定高度窗区分：
+  - `pointcloud_min_z_hang=-0.5`
+  - `pointcloud_max_z_hang=0.0`
+- 当前 `kuavo_build_map.launch` 参数以 launch 文件中已声明项为准
 
-### 地图保存
+#### 建图相关说明
 
-建图或地图修正完成后，可以使用如下方法将ROS中的地图话题保存为标准的.pgm和.yaml格式：
+- 2D投影建图节点使用的是 [Pointcloud2Map.launch](src/FAST_LIO/launch/Pointcloud2Map.launch)
+- 点云输入默认来自 `/cloud_registered_body`
+- 固定帧默认是 `robot_foot_init`
+- launch 中会补充静态 TF：`body -> livox_frame`、`camera_init -> robot_foot_init`、`robot_foot_init -> odom`
 
-1. 推荐使用本仓库自带的自动修正launch文件进行保存：
+#### 地图保存
 
-   ```bash
-   roslaunch kuavo_nav_demo save_pgm_map_auto_fix.launch map_path:=/your/save/path file_name:=your_map_name
-   ```
+建图完成后，可以将 ROS 中的地图话题保存为标准 `.pgm` 和 `.yaml` 文件：
 
-   - `map_path`：保存地图的文件夹路径（默认为`kuavo_nav_demo/maps`）
-   - `file_name`：保存的地图文件名（不带扩展名）
-   - `map_topic`：地图话题名称（默认为`/projected_map`）
+```bash
+roslaunch kuavo_nav_demo save_pgm_map_auto_fix.launch map_path:=/your/save/path file_name:=your_map_name
+```
 
-2. 该launch文件会自动完成以下操作：
-   - 启动地图YAML监控器，持续监控地图文件变化
-   - 调用`map_server`包的`map_saver`节点保存地图
-   - 自动检测并修正YAML文件中的NaN值问题
-   - 显示处理结果
+常用参数：
 
-3. 也可以单独启动地图监控器，持续监控并修正指定目录中的地图文件：
+- `map_path`：保存目录，默认是 `kuavo_nav_demo/maps`
+- `file_name`：保存文件名，不带扩展名
 
-   ```bash
-   roslaunch kuavo_nav_demo map_yaml_monitor.launch monitor_dir:=/your/maps/directory
-   ```
+该 launch 会自动：
 
-4. 这种方式解决了地图保存时`origin: [x, y, nan]`导致`map_server`读取报错的问题，无需手动修改。
+- 调用 `map_server/map_saver` 保存地图
+- 监控并修正 YAML 中可能出现的 `nan`
+- 避免 `origin: [x, y, nan]` 导致 `map_server` 读取失败
 
-### 地图编辑
+也可以单独运行监控器：
 
-保存后的地图如需进一步修正，可使用以下工具：
+```bash
+roslaunch kuavo_nav_demo map_yaml_monitor.launch monitor_dir:=/your/maps/directory
+```
 
-1. 使用kolourpaint等图片编辑软件，直接对.pgm地图文件进行像素级编辑，适合简单的障碍物擦除、区域填充等操作。
-2. 使用本仓库自带的ros_map_editor工具，支持更专业的地图可视化编辑：
-   - 进入ros_map_editor目录，运行：
-     ```bash
-     python3 MapEditor.py test_map.pgm
-     ```
-   - 支持加载.pgm地图文件，鼠标涂抹、橡皮擦、区域填充、保存等功能
+#### 地图编辑
 
-## 导航与自动路径规划
+保存后的地图可以继续手动修正。仓库自带 `ros_map_editor`（`MapEditor.py`）的实际使用方式如下。
 
-完成建图、地图保存与修正后，可使用本仓库的导航功能实现自主路径规划与移动。
+1. 准备同名地图文件对：`xxx.pgm` 与 `xxx.yaml` 必须在同一目录下。
+1. 建议先备份原图，`Save` 会直接覆盖原始 `.pgm` 文件。
+1. 若依赖缺失，请先安装：`python3-pyqt5`、`python3-pil`、`python3-yaml`。
+1. 启动编辑器（文件名可带或不带 `.pgm` 后缀）：
 
-#### 推荐导航启动流程
+```bash
+cd src/navigation_opensource/src/ros_map_editor
+python3 MapEditor.py /absolute/path/to/your_map.pgm
+# 或
+python3 MapEditor.py /absolute/path/to/your_map
+```
 
-1. 启动一键导航launch文件：
+1. 界面操作：`Color=alternate` 时，左键单击按 `白 -> 黑 -> 灰 -> 白` 循环切换单元格。
+1. 界面操作：`Color=occupied` 时，左键拖动涂黑（占据，像素值 0）。
+1. 界面操作：`Color=unoccupied` 时，左键拖动涂白（空闲，像素值 255）。
+1. 界面操作：`Color=uncertain` 时，左键拖动涂灰（未知，像素值 200）。
+1. 界面操作：`Zoom` 可调整显示倍率（100% 到 1600%）。
+1. 界面操作：点击 `Save` 会保存到当前打开的 `.pgm` 文件；对应 `.yaml` 内容不会被修改。
+1. 常见报错：`Cannot open file ...`，通常是输入路径不对或文件不存在。
+1. 常见报错：`This is not a PGM formatted file.`，通常是输入不是可识别的 PGM 灰度地图。
+1. 常见报错：`Corresponding YAML file ... is missing or incorrectly formatted.`，通常是缺少同名 `.yaml` 或 YAML 格式错误。
 
-   ```bash
-   roslaunch kuavo_nav_demo kuavo_test.launch
-   ```
+### 定位与导航
 
-   该launch文件会自动完成以下操作：
-   - 启动Livox激光雷达驱动（livox_ros_driver2）
-   - 启动定位模块（fast_lio_localization/kuavo_localize.launch），实现基于点云地图的AMCL定位
-   - 启动move_base导航（kuavo_movebase.launch），加载多种costmap和规划器参数
-   - 自动发布初始位姿（publish_initial_pose.py），可根据实际情况修改初始位姿参数
+实物导航推荐入口：
 
-2. 也可单独启动move_base导航：
+```bash
+roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=45
+```
 
-   ```bash
-   roslaunch kuavo_nav_demo kuavo_movebase.launch
-   ```
+该入口会自动启动：
 
-   - move_base节点会加载kuavo_nav_demo/param目录下的各种参数文件，包括全局/局部代价地图、局部/全局规划器、运动约束等
-   - 默认订阅/map（可通过args重映射为prior_map）、/Odometry等话题
-   - 支持velocity_smoother_ema进行速度平滑处理
+- Livox MID360 驱动
+- 基于 FAST-LIO 的定位模块
+- `move_base` 导航
+- `velocity_smoother_ema`
 
-#### 典型应用说明
-- 启动导航后，可在RViz中设置目标点，机器人将自动规划路径并避障前往目标
-- 支持多种地图来源（如prior_map），可根据实际需求调整
-- 参数可在param目录下灵活配置，适应不同机器人和场景
+#### 导航模式说明
+
+当前版本仅保留纯雷达导航链路：
+
+```bash
+roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=45
+```
+
+特点：
+
+- 不依赖 `base_link`
+- 默认以 `body` 作为机器人本体参考
+- 适合只有雷达定位链路时使用
+- 当前 `kuavo_nav_test.launch` 参数以 launch 文件中已声明项为准
+
+#### 导航说明
+
+- `move_base` 入口是 [kuavo_movebase.launch](src/kuavo_nav_demo/launch/kuavo_movebase.launch)
+- 默认会加载 `kuavo_nav_demo/param` 下的 costmap、局部规划器、全局规划器和运动约束参数
+- 规划器订阅的里程计话题是 `Odometry`
+- 当前实物配置下，局部导航主要围绕 `camera_init / robot_foot_init` 这套参考系工作，而不是传统 AMCL 的 `map -> odom -> base_link`
 
 #### 注意事项
-- 初始位姿建议根据实际环境设置，确保定位收敛
-- 地图需为静态高质量地图，动态障碍物建议提前修正
+
+- 建议在实物上始终显式传 `robot_version`
+- 当前仓库导航入口参数以现有 launch 与配置文件为准
+- 地图应尽量在静态环境下采集；动态障碍物建议在保存后进一步修图
+- 如果局部障碍层仍把地面当作障碍，下一步建议继续区分 `PointsCloud2toLaserscan.launch` 中的 `min_height/max_height`
 ## To Do
 - 优化局部路径规划效果
 - 尝试不同的建图（或者优化效果）

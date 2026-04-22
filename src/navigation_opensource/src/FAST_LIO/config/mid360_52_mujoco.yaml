@@ -1,0 +1,96 @@
+# ==========================================
+# FAST_LIO 参数文件（Kuavo5 / robot_version=52 / 仿真）
+# 文件作用：
+# 1) 指定 LiDAR/IMU 话题与时间配置
+# 2) 指定预处理参数（点云字段、线数、盲区）
+# 3) 指定 LiDAR->IMU 外参与滤波噪声
+#
+# 重要说明（和"转圈漂移"强相关）：
+# - FAST_LIO 对点云"每点时间戳"非常敏感。PointCloud2 分支依赖 time/ring 字段做去畸变。
+# - 若 time 字段缺失或全 0，会明显削弱去畸变能力，机器人"平移后原地转圈"时更容易漂移。
+# - 若 LiDAR 与 IMU 时间基不一致，再叠加 time_offset 设置不当，也会出现旋转漂移。
+# ==========================================
+
+# MID360 parameter profile for robot_version=52
+common:
+    # LiDAR 点云话题（PointCloud2，lidar_type=2）
+    lid_topic:  "/lidar/points"
+
+    # IMU 话题（sensor_msgs/Imu）
+    # /lidar_imu：由 lidar_mid360_node 从 /sensors_data_raw 提取原始 IMU 发布，stamp=sensor_time。
+    imu_topic:  "/lidar_imu"
+
+    # 软件对时开关（仅在"确实无法硬件对时"时再打开）
+    # 官方建议：优先硬件/驱动层对时，软件对时精度有限。
+    time_sync_en: false
+
+    # LiDAR->IMU 的时间偏移（单位：秒）
+    # 含义：FAST_LIO 内部会按该偏移修正时间戳对齐。
+    # 经验：不确定就先 0.0；若确认存在固定时延，可由 LI_Init 标定后填入。
+    time_offset_lidar_to_imu: 0.0
+
+preprocess:
+    # LiDAR 数据类型：
+    # 1=Livox CustomMsg, 2=Velodyne(PointCloud2), 3=Ouster(PointCloud2)
+    lidar_type: 2
+
+    # PointCloud2 分支需要的线数配置；mid360 仿真这里按 4 线处理
+    scan_line: 4
+
+    # PointCloud2 的 time 字段单位：0-second, 1-millisecond, 2-microsecond, 3-nanosecond
+    timestamp_unit: 2
+
+    # 盲区半径（米）：小于该距离的点直接丢弃
+    # 过大：近处结构缺失；过小：噪声增多。
+    blind: 0.5
+
+mapping:
+    # IMU 白噪声协方差（越大=越不信任IMU测量）
+    # 旋转漂移明显时，通常应先排查"时间戳/外参/每点时间"，再微调这些噪声。
+    # 仿真 IMU（MuJoCo BodyAcc/BodyGyro）为数学精确值，噪声极小，故协方差设低
+    acc_cov: 0.01
+    gyr_cov: 0.01
+
+    # IMU 零偏随机游走：仿真无真实偏置，设小以避免估计器引入虚假 bias 漂移
+    b_acc_cov: 0.00001
+    b_gyr_cov: 0.00001
+
+    # 视场角（度）与最大探测距离（米）
+    # det_range 过大可能引入远处稀疏噪声；过小会损失约束。
+    fov_degree:    360
+    det_range:     100.0
+
+    # 是否在线估计外参：
+    # false=使用固定外参（推荐先固定，保证可重复）
+    # true=在线估计（运动激励不足时可能不稳定）
+    extrinsic_est_en:  false
+
+    # 外参说明：
+    # lidar_mid360_node.py 已在发布前将点云从 lidar_site 局部系变换到 base_link 系。
+    # base_link 与 IMU(dummy_link) 位置完全重合（URDF 零偏移固定关节）。
+    # 因此 FAST_LIO 侧外参为 identity，无需再做任何旋转/平移补偿。
+    extrinsic_T: [ 0.0, 0.0, 0.0 ]
+    extrinsic_R: [1.0, 0.0, 0.0,
+                  0.0, 1.0, 0.0,
+                  0.0, 0.0, 1.0]
+
+publish:
+    # 是否发布轨迹（nav_msgs/Path）
+    path_en:  false
+
+    # 是否发布点云结果
+    scan_publish_en:  true
+
+    # 是否发布稠密点云（true 更完整，但算力/带宽开销更高）
+    dense_publish_en: true
+
+    # 是否发布 IMU 机体系下点云（调试外参与去畸变时有帮助）
+    scan_bodyframe_pub_en: true
+
+pcd_save:
+    # 是否保存累计地图到 PCD
+    pcd_save_en: true
+
+    # 每个 PCD 文件保存的帧数：
+    # -1 表示全部累积到一个文件（地图大时可能占用内存较高）
+    interval: -1

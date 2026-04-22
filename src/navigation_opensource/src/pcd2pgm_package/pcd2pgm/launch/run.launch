@@ -6,15 +6,28 @@
 <!-- pcd文件名称-->
 <param name="file_name" value= "scans" />
 <!-- 选取的范围　最小的高度-->
-<param name="thre_z_min" value= "0.1" />
+<param name="thre_z_min" value= "-0.85" />
 <!-- 选取的范围　最大的高度-->
-<param name="thre_z_max" value= "0.2" />
+<param name="thre_z_max" value= "0.35" />
 <!--0 选取高度范围内的，１选取高度范围外的-->
 <param name="flag_pass_through" value= "0" />
+<!-- 是否启用体素降采样 -->
+<param name="enable_voxel_filter" value= "false" />
+<!-- 体素大小（米），越大越快但细节越少 -->
+<param name="voxel_leaf_size" value= "0.08" />
 <!-- 半径滤波的半径-->
 <param name="thre_radius" value= "0.5" />
 <!-- 半径滤波的要求点数个数-->
 <param name="thres_point_count" value= "10" />
+<!-- 是否启用半径滤波（速度慢，默认关闭） -->
+<param name="enable_radius_filter" value= "false" />
+<!-- 地面自动检测参数 -->
+<!-- 检测地面的z分段厚度(m) -->
+<param name="floor_band_thickness" value= "0.05" />
+<!-- 地面判定最小点数，低于此值认为是杂点跳过 -->
+<param name="floor_min_points" value= "1000" />
+<!-- 地面顶端向上偏移(m)，地面本身不保留 -->
+<param name="floor_clip_offset" value= "0.02" />
 <!-- 存储的栅格map的分辨率-->
 <param name="map_resolution" value= "0.05" />
 <!-- 转换后发布的二维地图的topic，默认使用map即可，可使用map_server保存-->

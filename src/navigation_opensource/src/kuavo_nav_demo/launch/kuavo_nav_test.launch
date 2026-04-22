@@ -1,8 +1,10 @@
     <launch>
-
+        <arg name="robot_version" default="45" />
         <include file="$(find livox_ros_driver2)/launch/msg_MID360.launch">
+            <arg name="robot_version" value="$(arg robot_version)" />
         </include>
         <include file="$(find fast_lio_localization)/launch/kuavo_localize.launch">
+            <arg name="robot_version" value="$(arg robot_version)" />
         </include>
 
 

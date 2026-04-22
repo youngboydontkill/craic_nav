@@ -4,9 +4,11 @@
 	<arg name="rviz" default="true" />
 	<arg name="use_sim_time" value="true"/>
 	<arg name="map" default="$(find fast_lio)/PCD/scans.pcd" />
+	<arg name="robot_version" default="45" />
+	<arg name="fastlio_config_path" default="$(eval find('fast_lio') + '/config/mid360_52.yaml' if str(arg('robot_version')) == '52' else find('fast_lio') + '/config/mid360.yaml')" />
 
 	<!-- fast_lio -->
-	<rosparam command="load" file="$(find fast_lio)/config/mid360.yaml" />
+	<rosparam command="load" file="$(arg fastlio_config_path)" />
 	<param name="feature_extract_enable" type="bool" value="0"/>
 	<param name="point_filter_num" type="int" value="3"/>
 	<param name="max_iteration" type="int" value="3" />
@@ -42,7 +44,6 @@
 	<!-- 发布一个雷达body到机器人足端body_foot的静态映射 -->
 	<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_1" args="0.0 0.0 0 0 0 0 body body_foot" />
 	<!-- 发布一个雷达初始位置camera_init到机器人足端初始位置body_init的静态映射 -->
-	<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_2" args="0 0 0 0 0 0 camera_init robot_foot_init" />
 
-	<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_3" args="0 0 0 0 0 0 robot_foot_init odom" />
+	<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_3" args="0 0 0 0 0 0 camera_init odom" />
 </launch>

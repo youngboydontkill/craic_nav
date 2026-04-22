@@ -1,0 +1,30 @@
+<launch>
+<!-- Launch file for Livox MID360 LiDAR (MuJoCo仿真版本) -->
+
+	<arg name="rviz" default="true" />
+	<arg name="use_sim_time" value="true"/>
+	<arg name="robot_version" default="52" />
+	<arg name="fastlio_config_path" default="$(find fast_lio)/config/mid360_52_mujoco.yaml" />
+	<!-- publish_base_dummy_tf：发布 base_link -> dummy_link 静态 TF，统一由建图 launch 管理 -->
+	<arg name="publish_base_dummy_tf" default="true" />
+
+	<rosparam command="load" file="$(arg fastlio_config_path)" />
+
+	<param name="feature_extract_enable" type="bool" value="0"/>
+	<param name="point_filter_num" type="int" value="3"/>
+	<param name="max_iteration" type="int" value="3" />
+	<param name="filter_size_surf" type="double" value="0.2" />
+	<param name="filter_size_map" type="double" value="0.2" />
+	<param name="cube_side_length" type="double" value="1000" />
+	<param name="runtime_pos_log_enable" type="bool" value="0" />
+    <node pkg="fast_lio" type="fastlio_mapping" name="laserMapping" output="screen" />
+	<group if="$(arg publish_base_dummy_tf)">
+		<node pkg="tf2_ros" type="static_transform_publisher" name="tf_pub_base_to_dummy"
+			  args="0 0 0 0 0 0 base_link dummy_link" />
+	</group>
+
+	<group if="$(arg rviz)">
+	<node launch-prefix="nice" pkg="rviz" type="rviz" name="rviz" args="-d $(find fast_lio)/rviz_cfg/loam_livox.rviz" />
+	</group>
+
+</launch>

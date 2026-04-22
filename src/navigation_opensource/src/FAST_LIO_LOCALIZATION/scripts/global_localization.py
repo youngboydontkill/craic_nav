@@ -205,14 +205,14 @@ def thread_localization():
 
 if __name__ == '__main__':
     MAP_VOXEL_SIZE = 0.4
-    SCAN_VOXEL_SIZE = 0.1
+    SCAN_VOXEL_SIZE = 0.08
 
     # Global localization frequency (HZ)
-    FREQ_LOCALIZATION = 0.5
+    FREQ_LOCALIZATION = 0.2
 
     # The threshold of global localization,
     # only those scan2map-matching with higher fitness than LOCALIZATION_TH will be taken
-    LOCALIZATION_TH = 0.95
+    LOCALIZATION_TH = 0.98
 
     # FOV(rad), modify this according to your LiDAR type
     FOV = 6.28
