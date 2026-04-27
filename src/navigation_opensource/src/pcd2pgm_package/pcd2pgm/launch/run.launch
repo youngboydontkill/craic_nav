@@ -7,8 +7,8 @@
 <param name="file_name" value= "scans" />
 <!-- 选取的范围　最小的高度-->
 <param name="thre_z_min" value= "-0.85" />
-<!-- 选取的范围　最大的高度-->
-<param name="thre_z_max" value= "0.35" />
+<!-- 选取的范围　最大的高度（需覆盖头部雷达高度，约1.5m以上）-->
+<param name="thre_z_max" value= "2.0" />
 <!--0 选取高度范围内的，１选取高度范围外的-->
 <param name="flag_pass_through" value= "0" />
 <!-- 是否启用体素降采样 -->

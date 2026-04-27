@@ -3,7 +3,7 @@
 
 	<arg name="rviz" default="true" />
 	<arg name="use_sim_time" value="true"/>
-	<arg name="map" default="$(find fast_lio)/PCD/map_filter.pcd" />
+	<arg name="map" default="$(find fast_lio)/PCD/scans.pcd" />
 	<arg name="robot_version" default="52" />
 	<arg name="fastlio_localize_config_path" default="$(find fast_lio_localization)/config/mid360_52_mujoco.yaml" />
 
@@ -23,10 +23,10 @@
 
 
 	<!-- localization -->
-    <node pkg="fast_lio_localization" type="global_localization.py" name="global_localization" output="screen" />
+    <node pkg="fast_lio_localization" type="global_localization_mujoco.py" name="global_localization" output="screen" />
 
 	<!-- transform fusion -->
-    <node pkg="fast_lio_localization" type="transform_fusion.py" name="transform_fusion" output="screen" />
+    <node pkg="fast_lio_localization" type="transform_fusion_mujoco.py" name="transform_fusion" output="screen" />
 
 	<!-- global map -->
     <node pkg="pcl_ros" type="pcd_to_pointcloud" name="map_publishe" output="screen"

@@ -26,7 +26,7 @@
     </group>
 
     <!-- tf2_ros 静态转换 机器人坐标系下的camera_base 和 相机urdf里面的camera_link 进行对齐 -->
-    <node pkg="tf2_ros" type="static_transform_publisher" name="camera_to_real_frame" args="0 0 0 0 0 0 camera_base camera_link" />
+    <node pkg="tf2_ros" type="static_transform_publisher" name="camera_to_real_frame" args="-0.00408 0 0 0 0 0 camera camera_link" />
 
     <!-- tf2_ros 静态转换 适配旧版本仓库代码 -->
     <node pkg="tf2_ros" type="static_transform_publisher" name="base_link_to_torso" args="0 0 0 0 0 0 base_link torso" /> 

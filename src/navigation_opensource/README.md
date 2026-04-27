@@ -62,7 +62,10 @@ source devel/setup.bash
 
 ### 版本与安装方向说明
 
-MID360目前区分两类安装方式，驱动层会根据 `robot_version` 自动选择配置文件：
+KUAVO不同机型对应不同的MID360安装方向，驱动层会根据 `robot_version` 自动选择配置文件：
+
+- kuavo4：`robot_version=45` 或 `49`
+- kuavo5：`robot_version=52`
 
 - `robot_version=45` 或 `49`
   使用 [MID360_config.json](src/livox_ros_driver2/config/MID360_config.json)，对应“反装”版本。
@@ -74,10 +77,10 @@ MID360目前区分两类安装方式，驱动层会根据 `robot_version` 自动
 - `45/49`: `roll=180, pitch=0, yaw=0`
 - `52`: `roll=180, pitch=0, yaw=180`
 
-推荐在所有实物启动命令里都显式传入 `robot_version`，例如：
+默认参数是 `robot_version=45`（兼容45/49），所以 kuavo4 常规可以不传；kuavo5 需要显式传 `robot_version:=52`。例如：
 
 ```bash
-roslaunch kuavo_nav_demo kuavo_build_map.launch robot_version:=45
+roslaunch kuavo_nav_demo kuavo_build_map.launch
 roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=52
 ```
 
@@ -86,15 +89,16 @@ roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=52
 实物建图主入口：
 
 ```bash
-roslaunch kuavo_nav_demo kuavo_build_map.launch robot_version:=45
+roslaunch kuavo_nav_demo kuavo_build_map.launch
 ```
+kuavo5请改为：`roslaunch kuavo_nav_demo kuavo_build_map.launch robot_version:=52`
 
 #### 建图模式说明
 
 当前版本仅保留纯雷达建图链路。
 
 ```bash
-roslaunch kuavo_nav_demo kuavo_build_map.launch robot_version:=45
+roslaunch kuavo_nav_demo kuavo_build_map.launch
 ```
 
 特点：
@@ -170,8 +174,9 @@ python3 MapEditor.py /absolute/path/to/your_map
 实物导航推荐入口：
 
 ```bash
-roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=45
+roslaunch kuavo_nav_demo kuavo_nav_test.launch
 ```
+kuavo5请改为：`roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=52`
 
 该入口会自动启动：
 
@@ -185,7 +190,7 @@ roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=45
 当前版本仅保留纯雷达导航链路：
 
 ```bash
-roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=45
+roslaunch kuavo_nav_demo kuavo_nav_test.launch
 ```
 
 特点：
@@ -204,7 +209,7 @@ roslaunch kuavo_nav_demo kuavo_nav_test.launch robot_version:=45
 
 #### 注意事项
 
-- 建议在实物上始终显式传 `robot_version`
+- kuavo4 默认可不传 `robot_version`；kuavo5 需要显式传 `robot_version:=52`
 - 当前仓库导航入口参数以现有 launch 与配置文件为准
 - 地图应尽量在静态环境下采集；动态障碍物建议在保存后进一步修图
 - 如果局部障碍层仍把地面当作障碍，下一步建议继续区分 `PointsCloud2toLaserscan.launch` 中的 `min_height/max_height`
