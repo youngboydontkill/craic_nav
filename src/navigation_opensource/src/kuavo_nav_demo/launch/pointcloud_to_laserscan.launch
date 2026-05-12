@@ -1,0 +1,29 @@
+<launch>
+    <!-- 点云转激光扫描节点 (用于rm_sentry_localization动态避障) -->
+    <!-- 将 /lidar/points (原始LiDAR点云) 转换为2D激光扫描 -->
+
+    <node pkg="pointcloud_to_laserscan" type="pointcloud_to_laserscan_node" name="pointcloud_to_laserscan">
+        <!-- 输入点云topic - 使用 LiDAR 原始点云 -->
+        <remap from="cloud_in" to="/cloud_registered_body"/>
+        <!-- 输出激光扫描topic -->
+        <remap from="scan" to="/scan"/>
+
+        <rosparam>
+            target_frame: body  # 输出激光扫描在body坐标系下，与costmap的sensor_frame匹配
+            transform_tolerance: 0.01
+            min_height: -0.5  # 过滤地面以下点
+            max_height: 0.3   # 过滤高度以上的点
+
+            angle_min: -3.14159  # -M_PI
+            angle_max: 3.14159   # M_PI
+            angle_increment: 0.0087  # 约0.5度
+            scan_time: 0.1
+            range_min: 0.40
+            range_max: 30.0
+            use_inf: true
+            inf_epsilon: 1.0
+
+            concurrency_level: 1
+        </rosparam>
+    </node>
+</launch>

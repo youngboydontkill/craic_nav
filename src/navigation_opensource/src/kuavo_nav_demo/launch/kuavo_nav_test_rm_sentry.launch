@@ -1,0 +1,53 @@
+<launch>
+    <!-- CRAIC仿真导航 - 使用 robots_localization 定位 (简化版) -->
+
+    <arg name="rviz" default="false" />
+    <arg name="map" default="$(find robots_localization)/map/sim_correct.pcd" />
+    <arg name="2dmap" default="$(find kuavo_nav_demo)/maps/new_sim.yaml" />
+
+    <!-- ===================================================== -->
+    <!-- 1. 启动 robots_localization 定位模块 -->
+    <!-- ===================================================== -->
+    <include file="$(find robots_localization)/launch/localization_craic_sim.launch">
+        <arg name="rviz" value="false" />
+        <arg name="map" value="$(arg map)" />
+    </include>
+
+    <!-- ===================================================== -->
+    <!-- 2. 发布必要的静态TF -->
+    <!-- ===================================================== -->
+    <!-- map -> camera_init (静态，将camera_init视为世界坐标系) -->
+    <node pkg="tf2_ros" type="static_transform_publisher" name="tf_map_camera_init"
+          args="0 0 0 0 0 0 map camera_init" />
+
+    <!-- camera_init -> body 由 robots_localization 动态发布 -->
+
+    <!-- 注意：不使用body->base_link，costmap直接使用body作为robot_base_frame -->
+
+    <!-- ===================================================== -->
+    <!-- 3. 加载2D地图 -->
+    <!-- ===================================================== -->
+    <node name="map_server" pkg="map_server" type="map_server" args="$(arg 2dmap)" />
+
+    <!-- ===================================================== -->
+    <!-- 4. 点云转激光扫描 (用于move_base) -->
+    <!-- ===================================================== -->
+    <include file="$(find kuavo_nav_demo)/launch/pointcloud_to_laserscan.launch" />
+
+    <!-- ===================================================== -->
+    <!-- 5. 启动 move_base 导航 -->
+    <!-- ===================================================== -->
+    <include file="$(find kuavo_nav_demo)/launch/kuavo_movebase_sim.launch">
+        <!-- 重映射：robots_localization发布的/odometry_imu作为move_base的/odom -->
+        <remap from="/odom" to="/odometry_imu" />
+    </include>
+
+    <!-- ===================================================== -->
+    <!-- 6. RViz可视化 (可选) -->
+    <!-- ===================================================== -->
+    <group if="$(arg rviz)">
+        <node pkg="rviz" type="rviz" name="rviz"
+              args="-d $(find robots_localization)/rviz/localization.rviz" />
+    </group>
+
+</launch>

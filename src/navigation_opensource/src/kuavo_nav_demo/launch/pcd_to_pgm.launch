@@ -1,0 +1,44 @@
+<launch>
+    <arg name="pcd_file" default="$(find robots_localization)/map/sim_r.pcd" />
+    <arg name="output_dir" default="$(find kuavo_nav_demo)/maps/" />
+    <arg name="map_name" default="sim_r" />
+    <arg name="save_map" default="true" />
+
+    <!-- pcd2pgm节点 -->
+    <node pkg="pcd2pgm" name="pcd2pgm" type="pcd2pgm" output="screen">
+        <!-- PCD文件路径和名称 -->
+        <param name="file_directory" value="$(dirname $(arg pcd_file))/" />
+        <param name="file_name" value="$(basename $(arg pcd_file) .pcd)" />
+        <!-- 高度范围 -->
+        <param name="thre_z_min" value="-0.5" />
+        <param name="thre_z_max" value="2.0" />
+        <!-- 0=选取高度范围内的，1=选取高度范围外的 -->
+        <param name="flag_pass_through" value="0" />
+        <!-- 体素降采样 -->
+        <param name="enable_voxel_filter" value="false" />
+        <param name="voxel_leaf_size" value="0.08" />
+        <!-- 半径滤波 -->
+        <param name="thre_radius" value="0.5" />
+        <param name="thres_point_count" value="10" />
+        <param name="enable_radius_filter" value="false" />
+        <!-- 地面自动检测 -->
+        <param name="floor_band_thickness" value="0.05" />
+        <param name="floor_min_points" value="1000" />
+        <param name="floor_clip_offset" value="0.02" />
+        <!-- 地图分辨率 -->
+        <param name="map_resolution" value="0.05" />
+        <!-- 发布的地图topic -->
+        <param name="map_topic_name" value="map" />
+    </node>
+
+    <!-- 保存地图到文件 -->
+    <group if="$(arg save_map)">
+        <node pkg="map_server" type="map_saver" name="map_saver" args="-f $(arg output_dir)/$(arg map_name)">
+            <remap from="map" to="map" />
+        </node>
+    </group>
+
+    <!-- RViz可视化（可选） -->
+    <node pkg="rviz" type="rviz" name="rviz" required="false"
+          args="-d $(find fast_lio_localization)/rviz_cfg/localization.rviz" />
+</launch>

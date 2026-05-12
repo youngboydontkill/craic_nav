@@ -221,6 +221,7 @@ endif()
 ## in contrast to setup.py, you can choose the destination
 catkin_install_python(PROGRAMS
   scripts/map_yaml_monitor.py
+  scripts/pcd_to_pgm.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
