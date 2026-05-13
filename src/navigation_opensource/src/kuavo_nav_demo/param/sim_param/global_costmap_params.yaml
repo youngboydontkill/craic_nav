@@ -7,8 +7,8 @@ global_costmap:
   publish_frequency: 1.0 #代价地图的发布频率
   transform_tolerance: 2 #等待坐标变换发布信息的超时时间
 
-  static_map: true # 是否使用一个地图或者地图服务器来初始化全局代价地图，如果不使用静态地图，这个参数为false.
-  inflation_radius: 1.0
+  # static_map: true # 是否使用一个地图或者地图服务器来初始化全局代价地图，如果不使用静态地图，这个参数为false. (注释掉避免警告)
+  inflation_radius: 0.35 # 减小全局地图膨胀半径 (原为1.0)
 
   plugins:
     - {name: static_layer, type: "costmap_2d::StaticLayer"}
@@ -27,5 +27,5 @@ global_costmap:
 
   inflation_layer:
     enabled: true
-    inflation_radius: 1.0
-    cost_scaling_factor: 1.0 
+    inflation_radius: 0.35 # 减小膨胀层的半径 (原为1.0)
+    cost_scaling_factor: 2.5 # 增大因子，使膨胀梯度更陡峭，可行驶区域更宽 (原为1.0)  
