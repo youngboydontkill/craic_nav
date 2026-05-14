@@ -29,13 +29,13 @@ DWAPlannerROS:
   acc_lim_x: 0.2
   acc_lim_y: 0.2
 
-  max_trans_vel: 0.4  # 与max_vel_x保持一致，避免参数冲突
+  max_trans_vel: 0.2  # 【已调低】最大平移速度 (原为0.4)
   min_trans_vel: 0.0
-  max_vel_x: +0.4
+  max_vel_x: 0.2      # 【已调低】最大X轴线速度 (原为0.4)
   min_vel_x: 0.0
-  max_vel_y: 0
+  max_vel_y: 0.1
   min_vel_y: 0
-  max_vel_theta: 1.0
+  max_vel_theta: 0.2  # 【已调低】最大自转角速度 (原为1.0)
   min_vel_theta: 0.0
   holonomic_robot: false
   
